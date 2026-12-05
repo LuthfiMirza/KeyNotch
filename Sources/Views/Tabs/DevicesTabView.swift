@@ -4,124 +4,151 @@ import IOBluetooth
 public struct DevicesTabView: View {
     @ObservedObject var battery = BatteryService.shared
     @ObservedObject var bluetooth = BluetoothService.shared
-    @ObservedObject var mic = MicrophoneService.shared
-    @ObservedObject var hud = HUDInterceptorService.shared
+    @ObservedObject var audio = AudioDeviceService.shared
+    @State private var audioMode: Int = 0 // 0 = Output, 1 = Input
     
     public init() {}
     
     public var body: some View {
-        VStack(spacing: 12) {
-            // MARK: - Row 1: Mac Power & Battery Card
-            macBatteryCard
+        VStack(spacing: 9) {
+            // MARK: - Row 1: Compact Mac Power & Battery Card
+            macBatteryBar
             
-            // MARK: - Row 2: Bluetooth Peripherals Matrix
+            // MARK: - Row 2: 1-Click Audio Output / Input Switcher
+            audioSwitcherSection
+            
+            // MARK: - Row 3: Real Bluetooth Peripherals (Zero Dummy Data)
             peripheralsSection
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 14)
+        .padding(.top, 2)
+        .padding(.bottom, 6)
+        .onAppear {
+            audio.refreshDevices()
+            bluetooth.refreshPeripherals()
+        }
     }
     
-    // MARK: - Mac Battery Card
+    // MARK: - Row 1: Compact Mac Battery Bar
     
-    private var macBatteryCard: some View {
-        HStack(spacing: 14) {
+    private var macBatteryBar: some View {
+        HStack(spacing: 10) {
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.12), lineWidth: 4)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 3)
                 
                 Circle()
                     .trim(from: 0, to: CGFloat(battery.batteryPercentage) / 100.0)
                     .stroke(
                         battery.isCharging ? Color.green : (battery.batteryPercentage <= 20 ? Color.red : Color.blue),
-                        style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                        style: StrokeStyle(lineWidth: 3, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
                 
                 Image(systemName: battery.isCharging || battery.isConnectedToAC ? "bolt.fill" : "laptopcomputer")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundColor(battery.isCharging ? .green : .white)
             }
-            .frame(width: 38, height: 38)
+            .frame(width: 26, height: 26)
             
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text("MacBook Pro")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
-                    
-                    if battery.isCharging {
-                        Text("CHARGING")
-                            .font(.system(size: 8.5, weight: .heavy, design: .rounded))
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Color.green)
-                            .clipShape(Capsule())
-                    }
-                }
+            HStack(spacing: 6) {
+                Text("MacBook")
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundColor(.white)
                 
-                Text("\(battery.batteryPercentage)% · \(battery.powerSourceState)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white.opacity(0.65))
+                if battery.isCharging {
+                    Text("CHARGING")
+                        .font(.system(size: 8, weight: .heavy, design: .rounded))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.green)
+                        .clipShape(Capsule())
+                } else {
+                    Text(battery.powerSourceState)
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.5))
+                }
             }
             
             Spacer()
             
             Text("\(battery.batteryPercentage)%")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Color.white.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color.white.opacity(0.07))
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
     
-    // MARK: - Peripherals Section
+    // MARK: - Row 2: 1-Click Audio Output & Input Switcher
     
-    private var peripheralsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Connected Peripherals")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.white.opacity(0.6))
+    private var audioSwitcherSection: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                HStack(spacing: 2) {
+                    modeChip(title: "Output", icon: "speaker.wave.2.fill", selected: audioMode == 0) {
+                        audioMode = 0
+                    }
+                    modeChip(title: "Mic", icon: "mic.fill", selected: audioMode == 1) {
+                        audioMode = 1
+                    }
+                }
+                .padding(2)
+                .background(Color.white.opacity(0.06))
+                .clipShape(Capsule())
                 
                 Spacer()
                 
-                Text("\(bluetooth.connectedDevices.count) Active")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.4))
-            }
-            .padding(.horizontal, 4)
-            
-            if bluetooth.connectedDevices.isEmpty {
-                // Default / Paired Devices Quick Preview (AirPods Demo / Placeholder)
-                HStack(spacing: 10) {
-                    peripheralPill(
-                        name: "AirPods Pro",
-                        icon: "headphones",
-                        batteryPercent: 78,
-                        isConnected: true
-                    )
-                    
-                    peripheralPill(
-                        name: "Magic Mouse",
-                        icon: "magicmouse",
-                        batteryPercent: 84,
-                        isConnected: true
-                    )
+                let activeName = audioMode == 0
+                    ? audio.outputDevices.first(where: { $0.id == audio.defaultOutputID })?.name
+                    : audio.inputDevices.first(where: { $0.id == audio.defaultInputID })?.name
+                if let activeName = activeName {
+                    Text(activeName)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundColor(.cyan.opacity(0.9))
+                        .lineLimit(1)
                 }
+            }
+            
+            let devices = audioMode == 0 ? audio.outputDevices : audio.inputDevices
+            let activeID = audioMode == 0 ? audio.defaultOutputID : audio.defaultInputID
+            
+            if devices.isEmpty {
+                Text("No audio devices detected")
+                    .font(.system(size: 10))
+                    .foregroundColor(.white.opacity(0.4))
+                    .padding(.vertical, 4)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(bluetooth.connectedDevices, id: \.self) { devName in
-                            peripheralPill(
-                                name: devName,
-                                icon: deduceDeviceIcon(devName),
-                                batteryPercent: 70,
-                                isConnected: true
-                            )
+                    HStack(spacing: 6) {
+                        ForEach(devices) { device in
+                            let isSelected = device.id == activeID
+                            Button(action: {
+                                if audioMode == 0 {
+                                    audio.setDefaultOutput(device)
+                                } else {
+                                    audio.setDefaultInput(device)
+                                }
+                            }) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: device.iconName)
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundColor(isSelected ? .black : .white.opacity(0.75))
+                                    
+                                    Text(device.name)
+                                        .font(.system(size: 10.5, weight: isSelected ? .bold : .medium))
+                                        .foregroundColor(isSelected ? .black : .white.opacity(0.88))
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 6)
+                                .background(isSelected ? Color.cyan : Color.white.opacity(0.08))
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                            .buttonStyle(PlainButtonStyle())
                         }
                     }
                 }
@@ -129,50 +156,132 @@ public struct DevicesTabView: View {
         }
     }
     
-    private func peripheralPill(name: String, icon: String, batteryPercent: Int, isConnected: Bool) -> some View {
-        HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(Color.blue.opacity(0.2))
-                    .frame(width: 32, height: 32)
+    private func modeChip(title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.blue)
+                    .font(.system(size: 8.5, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 9.5, weight: .semibold))
             }
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                
-                Text("\(batteryPercent)% Battery")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.white.opacity(0.6))
-            }
-            
-            Spacer(minLength: 4)
-            
-            Circle()
-                .fill(Color.green)
-                .frame(width: 6, height: 6)
+            .foregroundColor(selected ? .white : .white.opacity(0.5))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(selected ? Color.white.opacity(0.16) : Color.clear)
+            .clipShape(Capsule())
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .buttonStyle(PlainButtonStyle())
     }
     
-    private func deduceDeviceIcon(_ name: String) -> String {
-        let l = name.lowercased()
-        if l.contains("bud") || l.contains("pod") || l.contains("headphone") || l.contains("wh-") || l.contains("bose") || l.contains("sony") {
-            return "headphones"
-        } else if l.contains("mouse") || l.contains("trackpad") {
-            return "magicmouse"
-        } else if l.contains("keyboard") || l.contains("keychron") {
-            return "keyboard"
+    // MARK: - Row 3: Real Bluetooth Peripherals
+    
+    private var peripheralsSection: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("Bluetooth Devices")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(.white.opacity(0.6))
+                
+                Spacer()
+                
+                Text("\(bluetooth.connectedDevices.count) connected")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(bluetooth.connectedDevices.isEmpty ? .white.opacity(0.35) : .green.opacity(0.85))
+                
+                Button(action: {
+                    bluetooth.refreshPeripherals()
+                }) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.5))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("Refresh Bluetooth devices")
+            }
+            .padding(.horizontal, 2)
+            
+            if bluetooth.peripherals.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "wave.3.forward.circle")
+                        .font(.system(size: 13))
+                        .foregroundColor(.white.opacity(0.3))
+                    Text("No paired Bluetooth devices found")
+                        .font(.system(size: 10.5))
+                        .foregroundColor(.white.opacity(0.45))
+                    Spacer()
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 10)
+                .background(Color.white.opacity(0.05))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(bluetooth.peripherals) { device in
+                            peripheralPill(device)
+                        }
+                    }
+                }
+            }
         }
-        return "wave.3.forward"
+    }
+    
+    private func peripheralPill(_ device: BluetoothPeripheral) -> some View {
+        let isBusy = bluetooth.busyDeviceID == device.id
+        return Button(action: {
+            bluetooth.toggleConnection(for: device)
+        }) {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(device.isConnected ? Color.blue.opacity(0.24) : Color.white.opacity(0.08))
+                        .frame(width: 28, height: 28)
+                    Image(systemName: device.iconName)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(device.isConnected ? .blue : .white.opacity(0.5))
+                }
+                
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(device.name)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(device.isConnected ? .white : .white.opacity(0.75))
+                        .lineLimit(1)
+                    
+                    if isBusy {
+                        Text(device.isConnected ? "Disconnecting…" : "Connecting…")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundColor(.yellow)
+                    } else if device.isConnected {
+                        if let pct = device.batteryPercent {
+                            Text("Connected · \(pct)%")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundColor(pct <= 20 ? .orange : .green)
+                        } else {
+                            Text("Connected")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundColor(.green)
+                        }
+                    } else {
+                        Text("Tap to Connect")
+                            .font(.system(size: 9.5))
+                            .foregroundColor(.white.opacity(0.42))
+                    }
+                }
+                
+                Circle()
+                    .fill(device.isConnected ? Color.green : Color.white.opacity(0.18))
+                    .frame(width: 6, height: 6)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(device.isConnected ? Color.white.opacity(0.10) : Color.white.opacity(0.05))
+            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(device.isConnected ? Color.blue.opacity(0.3) : Color.clear, lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+        .disabled(isBusy)
     }
 }
