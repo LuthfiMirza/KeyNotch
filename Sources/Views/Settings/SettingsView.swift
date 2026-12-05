@@ -32,10 +32,9 @@ public struct SettingsRootView: View {
         HStack(spacing: 0) {
             // MARK: Left Sidebar (macOS System Settings Style)
             sidebarView
-                .frame(width: 210)
+                .frame(width: 215)
                 .background(VisualEffectBlur(material: .sidebar, blendingMode: .behindWindow))
             
-            // Hairline Vertical Separator
             Rectangle()
                 .fill(Color.white.opacity(0.08))
                 .frame(width: 1)
@@ -58,14 +57,13 @@ public struct SettingsRootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(red: 0.11, green: 0.11, blue: 0.125))
         }
-        .frame(minWidth: 680, minHeight: 470)
+        .frame(minWidth: 700, minHeight: 490)
     }
     
     // MARK: - Sidebar
     
     private var sidebarView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Space for macOS traffic light buttons + App Identity Header
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -97,9 +95,8 @@ public struct SettingsRootView: View {
             }
             .padding(.top, 38)
             .padding(.horizontal, 14)
-            .padding(.bottom, 16)
+            .padding(.bottom, 14)
             
-            // Sidebar Navigation List
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 3) {
                     ForEach(SettingsSection.allCases) { section in
@@ -111,7 +108,6 @@ public struct SettingsRootView: View {
             
             Spacer()
             
-            // Footer quick status & Quit
             Divider()
                 .background(Color.white.opacity(0.08))
                 .padding(.horizontal, 12)
@@ -217,14 +213,16 @@ public struct SettingsRootView: View {
         switch nav.selectedSection {
         case .general:
             GeneralSettingsSection()
+        case .dailyInfo:
+            DailyInfoSettingsSection()
         case .notchHUD:
             NotchHUDSettingsSection()
+        case .productivity:
+            ProductivitySettingsSection()
         case .whatsapp:
             WhatsAppSettingsSection()
-        case .aiPets:
-            AIPetsSettingsSection()
-        case .clipboard:
-            ClipboardSettingsSection()
+        case .aiDev:
+            AIDevSettingsSection()
         case .shortcuts:
             ShortcutsSettingsSection()
         case .permissions:
@@ -408,7 +406,21 @@ private struct GeneralSettingsSection: View {
                 }
             }
             
-            SettingsCard("Notch Behavior") {
+            SettingsCard("Notch Behavior & Size") {
+                SettingsRow(
+                    title: "Expanded Island Width",
+                    subtitle: "Customize how wide the Dynamic Island opens on your display",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $state.expandedWidthPreset) {
+                        Text("Compact (520px)").tag(520)
+                        Text("Standard (540px)").tag(540)
+                        Text("Wide (600px)").tag(600)
+                    }
+                    .labelsHidden()
+                    .frame(width: 165)
+                }
+                
                 SettingsRow(
                     title: "Hover Peek Mode",
                     subtitle: "Tuck into a slim 4px bezel lip when idle; reveal smoothly on hover",
@@ -449,36 +461,6 @@ private struct GeneralSettingsSection: View {
                 }
             }
             
-            SettingsCard("System Utilities") {
-                SettingsRow(
-                    title: "Caffeinate (Prevent Sleep)",
-                    subtitle: "Keep your Mac display awake without changing Energy Saver settings",
-                    showDivider: true
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { caffeinate.isCaffeinated },
-                        set: { enable in
-                            if enable { caffeinate.activate() } else { caffeinate.deactivate() }
-                        }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                }
-                
-                SettingsRow(
-                    title: "Global Microphone Mute",
-                    subtitle: "Mute or unmute your system audio input across all meeting apps",
-                    showDivider: false
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { mic.isMuted },
-                        set: { mic.setMute($0) }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                }
-            }
-            
             SettingsCard("Tabs & Navigation") {
                 SettingsRow(
                     title: "Default Tab on Expand",
@@ -511,23 +493,188 @@ private struct GeneralSettingsSection: View {
                     }
                 }
             }
+            
+            SettingsCard("System Utilities") {
+                SettingsRow(
+                    title: "Caffeinate (Prevent Sleep)",
+                    subtitle: "Keep your Mac display awake without changing Energy Saver settings",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { caffeinate.isCaffeinated },
+                        set: { enable in
+                            if enable { caffeinate.activate() } else { caffeinate.deactivate() }
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Global Microphone Mute",
+                    subtitle: "Mute or unmute your system audio input across all meeting apps",
+                    showDivider: false
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { mic.isMuted },
+                        set: { mic.setMute($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                }
+            }
         }
     }
 }
 
-// MARK: - 2. Notch & HUD Settings Section
+// MARK: - 2. Daily Info (Jadwal Sholat & Mini Cuaca) Settings Section
 
-private struct NotchHUDSettingsSection: View {
-    @ObservedObject var network = NetworkMonitorService.shared
-    @ObservedObject var market = MarketTickerService.shared
+private struct DailyInfoSettingsSection: View {
     @ObservedObject var daily = DailyInfoService.shared
+    @State private var cityDraft: String = DailyInfoService.shared.city
+    @State private var countryDraft: String = DailyInfoService.shared.country
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Daily Info (Jadwal Sholat & Cuaca)") {
+            // Live Today's Schedule Preview
+            SettingsCard("Jadwal Sholat Hari Ini · \(daily.city)") {
+                VStack(spacing: 10) {
+                    if daily.prayers.isEmpty {
+                        HStack {
+                            Text(daily.isRefreshing ? "Mengambil jadwal sholat…" : "Jadwal belum tersedia")
+                                .font(.system(size: 11.5))
+                                .foregroundColor(.white.opacity(0.5))
+                            Spacer()
+                            SettingsPillButton("Refresh", icon: "arrow.clockwise") {
+                                daily.refresh(force: true)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            ForEach(daily.prayers) { item in
+                                let isNext = item.name == daily.nextPrayerName
+                                VStack(spacing: 3) {
+                                    Text(item.name)
+                                        .font(.system(size: 10, weight: isNext ? .bold : .medium))
+                                        .foregroundColor(isNext ? .mint : .white.opacity(0.55))
+                                    Text(item.timeString)
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .foregroundColor(isNext ? .white : .white.opacity(0.82))
+                                        .monospacedDigit()
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(isNext ? Color.mint.opacity(0.18) : Color.white.opacity(0.04))
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .stroke(isNext ? Color.mint.opacity(0.45) : Color.clear, lineWidth: 1)
+                                )
+                            }
+                        }
+                        
+                        HStack {
+                            if let nextName = daily.nextPrayerName, let cd = daily.nextPrayerCountdown {
+                                Label("Berikutnya: \(nextName) dalam \(cd)", systemImage: "moon.stars.fill")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(.mint)
+                            }
+                            Spacer()
+                            if let w = daily.weather {
+                                Label("\(daily.city) \(w.tempString(useFahrenheit: daily.useFahrenheit))", systemImage: w.iconName)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(.yellow)
+                            }
+                            SettingsPillButton("Refresh", icon: "arrow.clockwise") {
+                                daily.refresh(force: true)
+                            }
+                        }
+                    }
+                }
+                .padding(12)
+            }
+            
+            // Location Customization
+            SettingsCard("Lokasi & Metode Perhitungan") {
                 SettingsRow(
-                    title: "Jadwal Sholat + Countdown",
-                    subtitle: "Kemenag RI · \(daily.nextPrayerName.map { "\($0) \(daily.nextPrayerTime ?? "")" } ?? "Menunggu sinkronisasi")",
+                    title: "Kota (Custom / Bebas)",
+                    subtitle: "Ketik nama kota Anda lalu tekan Simpan atau pilih kota cepat di bawah",
+                    showDivider: true
+                ) {
+                    HStack(spacing: 6) {
+                        TextField("Nama kota...", text: $cityDraft, onCommit: applyLocation)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 140)
+                        
+                        SettingsPillButton("Simpan", icon: "checkmark", tint: .mint) {
+                            applyLocation()
+                        }
+                    }
+                }
+                
+                // Quick City Chips
+                VStack(alignment: .leading, spacing: 6) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(DailyInfoService.presetCities, id: \.self) { preset in
+                                let active = daily.city.caseInsensitiveCompare(preset) == .orderedSame
+                                Button(action: {
+                                    cityDraft = preset
+                                    countryDraft = "Indonesia"
+                                    daily.country = "Indonesia"
+                                    daily.city = preset
+                                }) {
+                                    Text(preset)
+                                        .font(.system(size: 10.5, weight: active ? .bold : .medium))
+                                        .foregroundColor(active ? .black : .white.opacity(0.75))
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 4)
+                                        .background(active ? Color.mint : Color.white.opacity(0.08))
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                
+                Rectangle()
+                    .fill(Color.white.opacity(0.065))
+                    .frame(height: 1)
+                    .padding(.leading, 14)
+                
+                SettingsRow(
+                    title: "Negara",
+                    subtitle: "Default: Indonesia (ubah jika sedang berada di luar negeri)",
+                    showDivider: true
+                ) {
+                    TextField("Negara...", text: $countryDraft, onCommit: applyLocation)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 140)
+                }
+                
+                SettingsRow(
+                    title: "Metode Hisab / Perhitungan",
+                    subtitle: "Kemenag RI (Method 20) direkomendasikan untuk seluruh wilayah Indonesia",
+                    showDivider: false
+                ) {
+                    Picker("", selection: $daily.calculationMethodRaw) {
+                        ForEach(PrayerCalculationMethod.allCases) { method in
+                            Text(method.displayName).tag(method.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 190)
+                }
+            }
+            
+            // Prayer Alerts & Display Toggles
+            SettingsCard("Pengingat Adzan & Tampilan Notch") {
+                SettingsRow(
+                    title: "Tampilkan Jadwal Sholat di Header Notch",
+                    subtitle: "Menampilkan waktu sholat berikutnya & countdown saat notch dibuka",
                     showDivider: true
                 ) {
                     Toggle("", isOn: $daily.showPrayerTimes)
@@ -536,8 +683,62 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Mini Cuaca (Open-Meteo)",
-                    subtitle: daily.weather.map { "\(daily.city) · \($0.tempString) (refresh 1x/jam)" } ?? "Gratis tanpa API key · 0% idle CPU",
+                    title: "Pengingat Masuk Waktu Sholat (HUD)",
+                    subtitle: "Munculkan notifikasi halus di Dynamic Island menjelang atau saat adzan",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $daily.prayerReminderEnabled)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Waktu Pengingat Sebelum Adzan",
+                    subtitle: "Pilih kapan HUD pengingat muncul sebelum waktu sholat tiba",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $daily.prayerReminderMinutesBefore) {
+                        Text("Tepat Waktu (0m)").tag(0)
+                        Text("5 menit sebelum").tag(5)
+                        Text("10 menit sebelum").tag(10)
+                        Text("15 menit sebelum").tag(15)
+                    }
+                    .labelsHidden()
+                    .frame(width: 155)
+                    .disabled(!daily.prayerReminderEnabled)
+                }
+                
+                SettingsRow(
+                    title: "Bunyi Notifikasi Pengingat",
+                    subtitle: "Mainkan bunyi halus saat pengingat waktu sholat muncul",
+                    showDivider: true
+                ) {
+                    HStack(spacing: 8) {
+                        SettingsPillButton("Test HUD", icon: "bell.fill", tint: .mint) {
+                            daily.testPrayerAlertHUD()
+                        }
+                        Toggle("", isOn: $daily.prayerReminderSound)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+                }
+                
+                SettingsRow(
+                    title: "Tampilkan Ringkas di Compact Notch",
+                    subtitle: "Tampilkan waktu sholat berikutnya / suhu saat notch dalam mode idle",
+                    showDivider: false
+                ) {
+                    Toggle("", isOn: $daily.showInCompactNotch)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+            
+            // Mini Weather Settings
+            SettingsCard("Mini Cuaca (Open-Meteo)") {
+                SettingsRow(
+                    title: "Tampilkan Suhu Cuaca",
+                    subtitle: "Fetch otomatis 1x per jam secara gratis tanpa API key",
                     showDivider: true
                 ) {
                     Toggle("", isOn: $daily.showWeather)
@@ -546,27 +747,70 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Kota / Lokasi",
-                    subtitle: "Digunakan untuk jadwal sholat & suhu cuaca saat ini",
+                    title: "Satuan Suhu",
+                    subtitle: "Pilih Celsius (°C) atau Fahrenheit (°F)",
                     showDivider: false
                 ) {
-                    HStack(spacing: 8) {
-                        Picker("", selection: $daily.city) {
-                            ForEach(DailyInfoService.presetCities, id: \.self) { cityName in
-                                Text(cityName).tag(cityName)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(width: 135)
-                        
-                        SettingsPillButton("Refresh", icon: "arrow.clockwise") {
-                            daily.refresh(force: true)
-                        }
+                    Picker("", selection: $daily.useFahrenheit) {
+                        Text("Celsius (°C)").tag(false)
+                        Text("Fahrenheit (°F)").tag(true)
                     }
+                    .pickerStyle(.segmented)
+                    .frame(width: 185)
                 }
             }
-            
+        }
+        .onAppear {
+            cityDraft = daily.city
+            countryDraft = daily.country
+            daily.recomputeNextPrayer()
+        }
+    }
+    
+    private func applyLocation() {
+        let c = cityDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let co = countryDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !co.isEmpty && co != daily.country {
+            daily.country = co
+        }
+        if !c.isEmpty {
+            daily.city = c
+        }
+    }
+}
+
+// MARK: - 3. Notch & HUD Settings Section
+
+private struct NotchHUDSettingsSection: View {
+    @ObservedObject var state = IslandState.shared
+    @ObservedObject var network = NetworkMonitorService.shared
+    @ObservedObject var market = MarketTickerService.shared
+    @ObservedObject var bluetooth = BluetoothService.shared
+    @ObservedObject var audio = AudioDeviceService.shared
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
             SettingsCard("Compact Notch Widgets") {
+                SettingsRow(
+                    title: "Show AI Pets in Compact Notch",
+                    subtitle: "Display Claude & Codex pixel pets and remaining quota in compact notch",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $state.showAIPetsInCompactNotch)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Show Timer Countdown in Compact Notch",
+                    subtitle: "Display live MM:SS ring & countdown while Focus/Quick Timer is running",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $state.showTimerInCompactNotch)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
                 SettingsRow(
                     title: "Show Network Speed in Notch",
                     subtitle: "Display live download speed and latency indicator in the compact notch",
@@ -608,78 +852,86 @@ private struct NotchHUDSettingsSection: View {
                 }
             }
             
+            SettingsCard("Audio & Bluetooth HUD") {
+                SettingsRow(
+                    title: "Default Audio Output",
+                    subtitle: "Switch Mac output speakers, AirPods, or HDMI directly",
+                    showDivider: true
+                ) {
+                    Picker("", selection: Binding(
+                        get: { audio.defaultOutputID },
+                        set: { id in
+                            if let dev = audio.outputDevices.first(where: { $0.id == id }) {
+                                audio.setDefaultOutput(dev)
+                            }
+                        }
+                    )) {
+                        ForEach(audio.outputDevices) { dev in
+                            Text(dev.name).tag(dev.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 185)
+                }
+                
+                SettingsRow(
+                    title: "Default Microphone Input",
+                    subtitle: "Switch active system microphone input device",
+                    showDivider: true
+                ) {
+                    Picker("", selection: Binding(
+                        get: { audio.defaultInputID },
+                        set: { id in
+                            if let dev = audio.inputDevices.first(where: { $0.id == id }) {
+                                audio.setDefaultInput(dev)
+                            }
+                        }
+                    )) {
+                        ForEach(audio.inputDevices) { dev in
+                            Text(dev.name).tag(dev.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 185)
+                }
+                
+                SettingsRow(
+                    title: "Bluetooth Connect Popup HUD",
+                    subtitle: "Show animated notch capsule whenever a Bluetooth device connects",
+                    showDivider: false
+                ) {
+                    Toggle("", isOn: $bluetooth.showConnectHUD)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+            
             SettingsCard("Live HUD Previews") {
                 VStack(spacing: 10) {
                     HStack(spacing: 10) {
-                        previewCardButton(
-                            title: "Charging HUD",
-                            subtitle: "MagSafe 70%",
-                            icon: "bolt.fill",
-                            color: .green
-                        ) {
+                        previewCardButton(title: "Charging HUD", subtitle: "MagSafe 70%", icon: "bolt.fill", color: .green) {
                             BatteryService.shared.triggerTestChargingHUD(percent: 70)
                         }
-                        
-                        previewCardButton(
-                            title: "Bluetooth HUD",
-                            subtitle: "AirBuds Pro",
-                            icon: "headphones",
-                            color: .blue
-                        ) {
+                        previewCardButton(title: "Bluetooth HUD", subtitle: "AirBuds Pro", icon: "headphones", color: .blue) {
                             BluetoothService.shared.triggerTestBluetoothHUD(name: "AirBuds Pro", battery: 70)
                         }
                     }
                     
                     HStack(spacing: 10) {
-                        previewCardButton(
-                            title: "WhatsApp Toast",
-                            subtitle: "Quick Reply HUD",
-                            icon: "message.fill",
-                            color: Color(red: 0.16, green: 0.80, blue: 0.44)
-                        ) {
+                        previewCardButton(title: "WhatsApp Toast", subtitle: "Quick Reply HUD", icon: "message.fill", color: Color(red: 0.16, green: 0.80, blue: 0.44)) {
                             WhatsAppNotificationService.shared.simulateIncomingMessage()
                         }
-                        
-                        previewCardButton(
-                            title: "Incoming Audio Call",
-                            subtitle: "Compact Call Banner",
-                            icon: "phone.fill",
-                            color: .orange
-                        ) {
-                            WhatsAppNotificationService.shared.simulateIncomingCall(
-                                caller: "Wesley Tingey",
-                                isVideo: false,
-                                source: "from iPhone"
-                            )
+                        previewCardButton(title: "Incoming Audio Call", subtitle: "Compact Call Banner", icon: "phone.fill", color: .orange) {
+                            WhatsAppNotificationService.shared.simulateIncomingCall(caller: "Wesley Tingey", isVideo: false, source: "from iPhone")
                         }
                     }
                     
                     HStack(spacing: 10) {
-                        previewCardButton(
-                            title: "Incoming Video Call",
-                            subtitle: "Widescreen + Camera",
-                            icon: "video.fill",
-                            color: .purple
-                        ) {
-                            WhatsAppNotificationService.shared.simulateIncomingCall(
-                                caller: "fuad UGSI",
-                                isVideo: true,
-                                source: "WhatsApp Video"
-                            )
+                        previewCardButton(title: "Incoming Video Call", subtitle: "Widescreen + Camera", icon: "video.fill", color: .purple) {
+                            WhatsAppNotificationService.shared.simulateIncomingCall(caller: "fuad UGSI", isVideo: true, source: "WhatsApp Video")
                         }
-                        
-                        previewCardButton(
-                            title: "Active Call Timer",
-                            subtitle: "Waveform Pill",
-                            icon: "waveform",
-                            color: .cyan
-                        ) {
-                            IslandState.shared.startActiveCall(
-                                caller: "Wesley Tingey",
-                                source: "from iPhone",
-                                isVideo: false,
-                                avatarImagePath: WhatsAppNotificationService.shared.findAnyAvatar()
-                            )
+                        previewCardButton(title: "Active Call Timer", subtitle: "Waveform Pill", icon: "waveform", color: .cyan) {
+                            IslandState.shared.startActiveCall(caller: "Wesley Tingey", source: "from iPhone", isVideo: false, avatarImagePath: WhatsAppNotificationService.shared.findAnyAvatar())
                         }
                     }
                 }
@@ -734,7 +986,135 @@ private struct NotchHUDSettingsSection: View {
     }
 }
 
-// MARK: - 3. WhatsApp & Calls Settings Section
+// MARK: - 4. Productivity (Timer, OCR, Clipboard & Tools) Settings Section
+
+private struct ProductivitySettingsSection: View {
+    @ObservedObject var pomodoro = PomodoroService.shared
+    @ObservedObject var converter = FileConverterService.shared
+    @ObservedObject var clipboard = ClipboardService.shared
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsCard("Focus & Quick Timer") {
+                SettingsRow(
+                    title: "Default Pomodoro Duration",
+                    subtitle: "Starting duration for the primary Focus Timer preset",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $pomodoro.defaultPomodoroMinutes) {
+                        Text("15 min").tag(15)
+                        Text("20 min").tag(20)
+                        Text("25 min (Default)").tag(25)
+                        Text("30 min").tag(30)
+                        Text("45 min").tag(45)
+                        Text("50 min").tag(50)
+                    }
+                    .labelsHidden()
+                    .frame(width: 155)
+                }
+                
+                SettingsRow(
+                    title: "Play Sound When Timer Finishes",
+                    subtitle: "Emit a gentle system beep alongside the completion HUD",
+                    showDivider: false
+                ) {
+                    Toggle("", isOn: $pomodoro.playSoundOnFinish)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+            
+            SettingsCard("1-Click Screen OCR (⌥ ⇧ O)") {
+                SettingsRow(
+                    title: "Recognition Engine Mode",
+                    subtitle: "Accurate gives best quality for code & small fonts; Fast prioritizes speed",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $converter.ocrAccurateMode) {
+                        Text("Accurate").tag(true)
+                        Text("Fast").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 165)
+                }
+                
+                SettingsRow(
+                    title: "Test Interactive Screen OCR",
+                    subtitle: "Select any region on screen and automatically copy extracted text",
+                    showDivider: false
+                ) {
+                    SettingsPillButton("Snip OCR Now", icon: "text.viewfinder", tint: .cyan) {
+                        SettingsWindowController.shared.close()
+                        FileConverterService.shared.captureScreenAndOCR()
+                    }
+                }
+            }
+            
+            SettingsCard("Clipboard & Quick Tools") {
+                SettingsRow(
+                    title: "Clean Plain-Text Sanitizer",
+                    subtitle: "Automatically strip rich text styles and hidden formatting when copying",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { clipboard.autoCleanPlainText },
+                        set: { _ in clipboard.toggleAutoCleanPlainText() }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Sequential Auto-Queue Mode",
+                    subtitle: "Queue copied snippets automatically for ordered pasting via ⌥ ⇧ V",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { clipboard.autoQueueMode },
+                        set: { _ in clipboard.toggleAutoQueueMode() }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Stored Clipboard Data",
+                    subtitle: "\(clipboard.history.count) history items · \(clipboard.pasteQueue.count) queued",
+                    showDivider: true
+                ) {
+                    HStack(spacing: 6) {
+                        SettingsPillButton("Clear History", icon: "trash", tint: .red) {
+                            clipboard.clearHistory()
+                        }
+                        .opacity(clipboard.history.isEmpty ? 0.45 : 1.0)
+                        .disabled(clipboard.history.isEmpty)
+                        
+                        SettingsPillButton("Clear Queue", icon: "xmark.circle", tint: .orange) {
+                            clipboard.clearQueue()
+                        }
+                        .opacity(clipboard.pasteQueue.isEmpty ? 0.45 : 1.0)
+                        .disabled(clipboard.pasteQueue.isEmpty)
+                    }
+                }
+                
+                SettingsRow(
+                    title: "Screen Color Picker (Loupe)",
+                    subtitle: "Sample any pixel on screen and copy its HEX color immediately",
+                    showDivider: false
+                ) {
+                    SettingsPillButton("Pick Color", icon: "eyedropper") {
+                        SettingsWindowController.shared.close()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            DevToolsService.shared.pickColor()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 5. WhatsApp & Calls Settings Section
 
 private struct WhatsAppSettingsSection: View {
     @ObservedObject var wa = WhatsAppNotificationService.shared
@@ -799,9 +1179,9 @@ private struct WhatsAppSettingsSection: View {
     }
 }
 
-// MARK: - 4. AI & Pets Settings Section
+// MARK: - 6. AI & Dev Settings Section
 
-private struct AIPetsSettingsSection: View {
+private struct AIDevSettingsSection: View {
     @ObservedObject var ai = AIUsageService.shared
     @ObservedObject var agents = AgentStatusService.shared
     @ObservedObject var devTools = DevToolsService.shared
@@ -824,52 +1204,31 @@ private struct AIPetsSettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Claude Code") {
+            SettingsCard("Claude Code & 9router") {
                 SettingsRow(
-                    title: "Hook & Status Line Scripts",
-                    subtitle: "~/.keynotch/claude-status-hook.py & claude-statusline.py",
+                    title: "Claude Hook & Status Line",
+                    subtitle: claudeSummaryText,
                     showDivider: true
                 ) {
-                    StatusBadge(
-                        text: claudeHookInstalled ? "Installed" : "Not Found",
-                        color: claudeHookInstalled ? .green : .orange
-                    )
-                }
-                
-                SettingsRow(
-                    title: "Claude Activity & Quota",
-                    subtitle: claudeSummaryText,
-                    showDivider: false
-                ) {
                     HStack(spacing: 8) {
-                        if let pct = ai.claudeFiveHour {
-                            Text("\(Int(pct.rounded()))% left")
-                                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(pct < 20 ? .orange : .green)
-                        }
+                        StatusBadge(
+                            text: claudeHookInstalled ? "Installed" : "Not Found",
+                            color: claudeHookInstalled ? .green : .orange
+                        )
                         SettingsPillButton("Refresh", icon: "arrow.clockwise") {
                             ai.refresh(force: true)
                         }
                     }
                 }
-            }
-            
-            SettingsCard("9router / Codex Quota") {
-                SettingsRow(
-                    title: "9router Local Session",
-                    subtitle: "Connects only to localhost:20128 using your own browser login",
-                    showDivider: true
-                ) {
-                    StatusBadge(text: nineRouterStatus.0, color: nineRouterStatus.1)
-                }
                 
                 SettingsRow(
-                    title: "Account & Dashboard",
-                    subtitle: "Log in once to sync Codex 5-hour & weekly usage limits",
+                    title: "9router / Codex Quota (localhost:20128)",
+                    subtitle: "Connects only to your local 9router using your own browser login",
                     showDivider: false
                 ) {
                     HStack(spacing: 8) {
-                        SettingsPillButton("Login 9router", icon: "person.badge.key.fill", tint: .orange) {
+                        StatusBadge(text: nineRouterStatus.0, color: nineRouterStatus.1)
+                        SettingsPillButton("Login", icon: "person.badge.key.fill", tint: .orange) {
                             ai.openLogin()
                         }
                         SettingsPillButton("Dashboard", icon: "safari") {
@@ -879,26 +1238,59 @@ private struct AIPetsSettingsSection: View {
                 }
             }
             
-            SettingsCard("Terminal Long Command Notifier") {
+            SettingsCard("Localhost Port Radar") {
                 SettingsRow(
-                    title: "zsh Hook (~/.keynotch/keynotch-zsh-hook.zsh)",
-                    subtitle: "Automatically shows a notch HUD when terminal commands take ≥ 10s",
+                    title: "Custom Extra Ports to Watch",
+                    subtitle: "Comma-separated ports added to automatic dev detection (e.g. 3005, 7000, 9222)",
                     showDivider: true
                 ) {
-                    StatusBadge(
-                        text: devTools.isTerminalHookInstalled ? "Installed" : "Not Installed",
-                        color: devTools.isTerminalHookInstalled ? .green : .orange
-                    )
+                    TextField("3005, 7000, 9222", text: $devTools.customPortsText)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 175)
                 }
                 
                 SettingsRow(
-                    title: "Install & Test Hook",
-                    subtitle: "Also adds `keynotch-notify \"message\"` for manual CLI alerts",
+                    title: "Active Localhost Servers",
+                    subtitle: devTools.activePorts.isEmpty
+                        ? "No active dev servers scanned yet"
+                        : devTools.activePorts.map { ":\($0.port) (\($0.command))" }.joined(separator: ", "),
+                    showDivider: false
+                ) {
+                    SettingsPillButton(devTools.isScanning ? "Scanning…" : "Scan Now", icon: "antenna.radiowaves.left.and.right", tint: .purple) {
+                        devTools.scanActivePorts()
+                    }
+                }
+            }
+            
+            SettingsCard("Terminal Long Command Notifier") {
+                SettingsRow(
+                    title: "Minimum Command Duration",
+                    subtitle: "Trigger notch HUD automatically when a terminal command takes at least this long",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $devTools.terminalMinDuration) {
+                        Text("5 seconds").tag(5)
+                        Text("10 seconds (Default)").tag(10)
+                        Text("15 seconds").tag(15)
+                        Text("30 seconds").tag(30)
+                        Text("60 seconds").tag(60)
+                    }
+                    .labelsHidden()
+                    .frame(width: 165)
+                }
+                
+                SettingsRow(
+                    title: "zsh Hook (~/.keynotch/keynotch-zsh-hook.zsh)",
+                    subtitle: "Also provides `keynotch-notify \"message\"` for manual CLI notifications",
                     showDivider: false
                 ) {
                     HStack(spacing: 8) {
+                        StatusBadge(
+                            text: devTools.isTerminalHookInstalled ? "Installed" : "Not Installed",
+                            color: devTools.isTerminalHookInstalled ? .green : .orange
+                        )
                         SettingsPillButton(
-                            devTools.isTerminalHookInstalled ? "Reinstall Hook" : "Install Hook",
+                            devTools.isTerminalHookInstalled ? "Reinstall" : "Install Hook",
                             icon: "terminal.fill",
                             tint: .cyan
                         ) {
@@ -920,101 +1312,14 @@ private struct AIPetsSettingsSection: View {
         if let updated = ai.claude?.updatedAt {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
-            return "Last snapshot at \(f.string(from: updated)) · Status: \(agents.claude)"
+            let pctText = ai.claudeFiveHour.map { " · \(Int($0.rounded()))% left" } ?? ""
+            return "Updated \(f.string(from: updated))\(pctText) · Status: \(agents.claude)"
         }
         return "Appears automatically after Claude Code responds in your terminal"
     }
 }
 
-// MARK: - 5. Clipboard & Tools Settings Section
-
-private struct ClipboardSettingsSection: View {
-    @ObservedObject var clipboard = ClipboardService.shared
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Clipboard Intelligence") {
-                SettingsRow(
-                    title: "Clean Plain-Text Sanitizer",
-                    subtitle: "Automatically strip rich text styles and hidden formatting when copying",
-                    showDivider: true
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { clipboard.autoCleanPlainText },
-                        set: { _ in clipboard.toggleAutoCleanPlainText() }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                }
-                
-                SettingsRow(
-                    title: "Sequential Auto-Queue Mode",
-                    subtitle: "Queue copied snippets automatically for ordered pasting via ⌥ ⇧ V",
-                    showDivider: false
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { clipboard.autoQueueMode },
-                        set: { _ in clipboard.toggleAutoQueueMode() }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                }
-            }
-            
-            SettingsCard("Stored Data & Tools") {
-                SettingsRow(
-                    title: "Clipboard History",
-                    subtitle: "\(clipboard.history.count) saved items in local history",
-                    showDivider: true
-                ) {
-                    SettingsPillButton("Clear History", icon: "trash", tint: .red) {
-                        clipboard.clearHistory()
-                    }
-                    .opacity(clipboard.history.isEmpty ? 0.45 : 1.0)
-                    .disabled(clipboard.history.isEmpty)
-                }
-                
-                SettingsRow(
-                    title: "Sequential Paste Queue",
-                    subtitle: "\(clipboard.pasteQueue.count) items waiting in queue",
-                    showDivider: true
-                ) {
-                    SettingsPillButton("Clear Queue", icon: "xmark.circle", tint: .orange) {
-                        clipboard.clearQueue()
-                    }
-                    .opacity(clipboard.pasteQueue.isEmpty ? 0.45 : 1.0)
-                    .disabled(clipboard.pasteQueue.isEmpty)
-                }
-                
-                SettingsRow(
-                    title: "Screen Color Picker (Loupe)",
-                    subtitle: "Sample any pixel on screen and copy its HEX color immediately",
-                    showDivider: true
-                ) {
-                    SettingsPillButton("Pick Color", icon: "eyedropper") {
-                        SettingsWindowController.shared.close()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                            DevToolsService.shared.pickColor()
-                        }
-                    }
-                }
-                
-                SettingsRow(
-                    title: "1-Click Screen OCR (Snip & Copy)",
-                    subtitle: "Capture any region on screen and extract text to clipboard via Vision",
-                    showDivider: false
-                ) {
-                    SettingsPillButton("Snip OCR", icon: "text.viewfinder", tint: .cyan) {
-                        SettingsWindowController.shared.close()
-                        FileConverterService.shared.captureScreenAndOCR()
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - 6. Shortcuts Settings Section
+// MARK: - 7. Shortcuts Settings Section
 
 private struct ShortcutsSettingsSection: View {
     private let shortcuts: [(title: String, desc: String, keys: [String])] = [
@@ -1024,7 +1329,8 @@ private struct ShortcutsSettingsSection: View {
         ("Global Microphone Mute", "Toggle system microphone mute during meetings", ["⌥", "⇧", "M"]),
         ("Screen Color Picker", "Activate native macOS pixel color loupe", ["⌥", "⇧", "C"]),
         ("Switch Tabs (When Expanded)", "Navigate between enabled tabs smoothly", ["←", "→"]),
-        ("2-Finger Swipe (When Expanded)", "Swipe left/right on Trackpad over the notch", ["Trackpad"])
+        ("2-Finger Swipe (When Expanded)", "Swipe left/right on Trackpad over the notch", ["Trackpad"]),
+        ("Close Settings Window", "Close this preferences window", ["⌘", "W"])
     ]
     
     var body: some View {
@@ -1056,7 +1362,7 @@ private struct ShortcutsSettingsSection: View {
     }
 }
 
-// MARK: - 7. Permissions & About Settings Section
+// MARK: - 8. Permissions & About Settings Section
 
 private struct PermissionsAboutSettingsSection: View {
     @ObservedObject var launch = LaunchAtLoginService.shared
@@ -1064,73 +1370,27 @@ private struct PermissionsAboutSettingsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsCard("macOS Privacy Permissions") {
-                permissionRow(
-                    title: "Calendar Access",
-                    subtitle: "Detects real upcoming Google Meet / Zoom / Teams links",
-                    granted: launch.calendarGranted,
-                    pane: .calendar,
-                    showDivider: true
-                )
-                
-                permissionRow(
-                    title: "Camera Access",
-                    subtitle: "Powers quick video call framing mirror preview",
-                    granted: launch.cameraGranted,
-                    pane: .camera,
-                    showDivider: true
-                )
-                
-                permissionRow(
-                    title: "Microphone Access",
-                    subtitle: "Enables meeting privacy radar and global mic mute",
-                    granted: launch.microphoneGranted,
-                    pane: .microphone,
-                    showDivider: true
-                )
-                
-                permissionRow(
-                    title: "Accessibility",
-                    subtitle: "Used for media key HUD interception & WhatsApp Quick Reply",
-                    granted: launch.accessibilityGranted,
-                    pane: .accessibility,
-                    showDivider: true
-                )
-                
-                permissionRow(
-                    title: "Full Disk Access",
-                    subtitle: "Allows reading local WhatsApp Desktop messages & calls",
-                    granted: launch.fullDiskAccessGranted,
-                    pane: .fullDiskAccess,
-                    showDivider: false
-                )
+                permissionRow(title: "Calendar Access", subtitle: "Detects real upcoming Google Meet / Zoom / Teams links", granted: launch.calendarGranted, pane: .calendar, showDivider: true)
+                permissionRow(title: "Camera Access", subtitle: "Powers Quick Mirror Check & video call framing preview", granted: launch.cameraGranted, pane: .camera, showDivider: true)
+                permissionRow(title: "Microphone Access", subtitle: "Enables meeting privacy radar and global mic mute", granted: launch.microphoneGranted, pane: .microphone, showDivider: true)
+                permissionRow(title: "Accessibility", subtitle: "Used for media key HUD interception & WhatsApp Quick Reply", granted: launch.accessibilityGranted, pane: .accessibility, showDivider: true)
+                permissionRow(title: "Full Disk Access", subtitle: "Allows reading local WhatsApp Desktop messages & calls", granted: launch.fullDiskAccessGranted, pane: .fullDiskAccess, showDivider: false)
             }
             
             SettingsCard("About KeyNotch") {
-                SettingsRow(
-                    title: "Version",
-                    subtitle: "Zero-Xcode Native Swift · AppKit + SwiftUI",
-                    showDivider: true
-                ) {
+                SettingsRow(title: "Version", subtitle: "Zero-Xcode Native Swift · AppKit + SwiftUI", showDivider: true) {
                     Text("1.0.0")
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.75))
                 }
                 
-                SettingsRow(
-                    title: "App Location",
-                    subtitle: Bundle.main.bundlePath,
-                    showDivider: true
-                ) {
+                SettingsRow(title: "App Location", subtitle: Bundle.main.bundlePath, showDivider: true) {
                     SettingsPillButton("Refresh Status", icon: "arrow.clockwise") {
                         launch.refreshAllStatuses()
                     }
                 }
                 
-                SettingsRow(
-                    title: "Quit Application",
-                    subtitle: "Stop KeyNotch and remove it from the menu bar",
-                    showDivider: false
-                ) {
+                SettingsRow(title: "Quit Application", subtitle: "Stop KeyNotch and remove it from the menu bar", showDivider: false) {
                     SettingsPillButton("Quit KeyNotch", icon: "power", tint: .red) {
                         NSApplication.shared.terminate(nil)
                     }
@@ -1148,10 +1408,7 @@ private struct PermissionsAboutSettingsSection: View {
     ) -> some View {
         SettingsRow(title: title, subtitle: subtitle, showDivider: showDivider) {
             HStack(spacing: 8) {
-                StatusBadge(
-                    text: granted ? "Granted" : "Not Set",
-                    color: granted ? .green : .orange
-                )
+                StatusBadge(text: granted ? "Granted" : "Not Set", color: granted ? .green : .orange)
                 SettingsPillButton("Open", icon: "arrow.up.forward.app") {
                     launch.openSystemSettings(pane)
                 }

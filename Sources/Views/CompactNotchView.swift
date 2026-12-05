@@ -14,6 +14,7 @@ public struct CompactNotchView: View {
     @ObservedObject var privacy = PrivacyGuardService.shared
     @ObservedObject var ai = AIUsageService.shared
     @ObservedObject var agents = AgentStatusService.shared
+    @ObservedObject var daily = DailyInfoService.shared
     
     @State private var currentTime: String = ""
     @State private var clockTimer: AnyCancellable?
@@ -221,7 +222,7 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
-                } else if pomodoro.isRunning {
+                } else if pomodoro.isRunning && state.showTimerInCompactNotch {
                     HStack(spacing: 4) {
                         ZStack {
                             Circle()
@@ -242,7 +243,7 @@ public struct CompactNotchView: View {
                             .monospacedDigit()
                             .fixedSize()
                     }
-                } else if ai.claude != nil || agents.claude != .sleeping {
+                } else if state.showAIPetsInCompactNotch && (ai.claude != nil || agents.claude != .sleeping) {
                     HStack(spacing: 3) {
                         PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
                             .frame(width: 20, height: 15)
@@ -267,7 +268,7 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: pomodoro.isRunning ? 68 : 48, alignment: .leading)
+            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : 48, alignment: .leading)
             .padding(.leading, 14)
             
             Spacer(minLength: 0)
@@ -339,7 +340,17 @@ public struct CompactNotchView: View {
                             .foregroundColor(.white.opacity(0.85))
                             .lineLimit(1)
                     }
-                } else if let left = ai.codexFiveHour {
+                } else if let dailyBadge = daily.compactBadgeText {
+                    HStack(spacing: 3) {
+                        Image(systemName: daily.showPrayerTimes ? "moon.stars.fill" : (daily.weather?.iconName ?? "sun.max.fill"))
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundColor(daily.showPrayerTimes ? .mint : .yellow)
+                        Text(dailyBadge)
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundColor(.white.opacity(0.9))
+                            .lineLimit(1)
+                    }
+                } else if state.showAIPetsInCompactNotch, let left = ai.codexFiveHour {
                     HStack(spacing: 3) {
                         petPercent(left)
                         PetView(kind: .codex, mood: PetMoods.codex(), lively: false)
@@ -354,7 +365,7 @@ public struct CompactNotchView: View {
                     )
                 }
             }
-            .frame(width: (privacy.isCameraInUse || privacy.isMicInUse || transfer.primaryTransfer != nil || calendar.nextMeeting?.isImminent == true || (!media.isPlaying && (market.showTickerInCompactNotch || network.showInCompactNotch))) ? 84 : 48, alignment: .trailing)
+            .frame(width: (privacy.isCameraInUse || privacy.isMicInUse || transfer.primaryTransfer != nil || calendar.nextMeeting?.isImminent == true || (!media.isPlaying && (market.showTickerInCompactNotch || network.showInCompactNotch || daily.compactBadgeText != nil))) ? 84 : 48, alignment: .trailing)
             .padding(.trailing, 14)
         }
     }

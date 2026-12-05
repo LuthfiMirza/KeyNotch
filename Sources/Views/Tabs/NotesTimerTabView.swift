@@ -360,7 +360,7 @@ public struct NotesTimerTabView: View {
             
             // Presets Strip
             HStack(spacing: 6) {
-                presetButton(name: "25m", minutes: 25, title: "Pomodoro")
+                presetButton(name: "\(pomodoro.defaultPomodoroMinutes)m", minutes: pomodoro.defaultPomodoroMinutes, title: "Pomodoro")
                 presetButton(name: "5m", minutes: 5, title: "Short Break")
                 presetButton(name: "15m", minutes: 15, title: "Long Break")
             }

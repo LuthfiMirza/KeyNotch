@@ -23,7 +23,7 @@ public struct NotchRootView: View {
     private var currentWidth: CGFloat {
         if isHiddenOrFullScreen { return 0 }
         if state.isExpanded {
-            return (state.selectedTab == .music && lyrics.isLyricsExpanded) ? 680 : 540
+            return (state.selectedTab == .music && lyrics.isLyricsExpanded) ? 680 : CGFloat(state.expandedWidthPreset)
         }
         if let hud = state.activeHUD {
             if hud.type == .battery {
@@ -397,28 +397,33 @@ public struct NotchRootView: View {
             
             Spacer()
             
-            // Daily Info Pill (Mini Weather + Next Prayer Time)
+            // Daily Info Pill (Mini Weather + Next Prayer Time) -> Tap to customize in Settings
             if let summary = daily.headerSummaryText {
-                HStack(spacing: 4) {
-                    if daily.showWeather, let w = daily.weather {
-                        Image(systemName: w.iconName)
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundColor(.yellow)
-                    } else if daily.showPrayerTimes {
-                        Image(systemName: "moon.stars.fill")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(.mint)
+                Button(action: {
+                    SettingsWindowController.shared.show(section: .dailyInfo)
+                }) {
+                    HStack(spacing: 4) {
+                        if daily.showWeather, let w = daily.weather {
+                            Image(systemName: w.iconName)
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundColor(.yellow)
+                        } else if daily.showPrayerTimes {
+                            Image(systemName: "moon.stars.fill")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(.mint)
+                        }
+                        Text(summary)
+                            .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                            .foregroundColor(.white.opacity(0.76))
+                            .lineLimit(1)
                     }
-                    Text(summary)
-                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundColor(.white.opacity(0.72))
-                        .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.white.opacity(0.06))
+                    .clipShape(Capsule())
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Color.white.opacity(0.06))
-                .clipShape(Capsule())
-                .help("\(daily.city) · Klik kanan Settings untuk ubah lokasi")
+                .buttonStyle(PlainButtonStyle())
+                .help("\(daily.city) · Klik untuk atur Jadwal Sholat & Cuaca")
             }
             
             // Subtle Prev/Next Chevrons & Collapse Button
