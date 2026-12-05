@@ -27,6 +27,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         _ = DownloadTransferService.shared
         _ = PrivacyGuardService.shared
         _ = AgentStatusService.shared
+        _ = DevToolsService.shared
+        _ = AudioDeviceService.shared
+        _ = DailyInfoService.shared
         AIUsageService.shared.refresh()
         
         // Setup Menu Bar Tray Icon
@@ -251,6 +254,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         colorItem.target = self
         menu.addItem(colorItem)
         
+        // 1-Click Screen OCR
+        let ocrItem = NSMenuItem(
+            title: "Screen OCR (Snip & Copy)",
+            action: #selector(captureScreenOCR),
+            keyEquivalent: "o"
+        )
+        ocrItem.keyEquivalentModifierMask = [.option, .shift]
+        ocrItem.target = self
+        menu.addItem(ocrItem)
+        
         // Hide / Show
         let hideItem = NSMenuItem(
             title: IslandState.shared.isHidden ? "Show Island" : "Hide Island",
@@ -361,6 +374,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     
     @objc private func pickScreenColor() {
         DevToolsService.shared.pickColor()
+    }
+    
+    @objc private func captureScreenOCR() {
+        FileConverterService.shared.captureScreenAndOCR()
     }
     
     @objc private func quitApp() {

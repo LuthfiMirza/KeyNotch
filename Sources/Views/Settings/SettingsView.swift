@@ -478,6 +478,39 @@ private struct GeneralSettingsSection: View {
                     .labelsHidden()
                 }
             }
+            
+            SettingsCard("Tabs & Navigation") {
+                SettingsRow(
+                    title: "Default Tab on Expand",
+                    subtitle: "Choose which tab opens first whenever you expand the notch",
+                    showDivider: true
+                ) {
+                    Picker("", selection: $state.defaultTabRawValue) {
+                        Text("Remember Last Tab").tag("last")
+                        ForEach(state.visibleTabs) { tab in
+                            Text(tab.rawValue).tag(tab.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 175)
+                }
+                
+                ForEach(Array(IslandTab.allCases.enumerated()), id: \.element.id) { idx, tab in
+                    SettingsRow(
+                        title: "Show \(tab.rawValue) Tab",
+                        subtitle: idx == IslandTab.allCases.count - 1 ? "At least one tab must remain visible" : nil,
+                        showDivider: idx < IslandTab.allCases.count - 1
+                    ) {
+                        Toggle("", isOn: Binding(
+                            get: { state.isTabEnabled(tab) },
+                            set: { state.setTabEnabled(tab, enabled: $0) }
+                        ))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .disabled(state.isTabEnabled(tab) && state.visibleTabs.count <= 1)
+                    }
+                }
+            }
         }
     }
 }
@@ -487,9 +520,52 @@ private struct GeneralSettingsSection: View {
 private struct NotchHUDSettingsSection: View {
     @ObservedObject var network = NetworkMonitorService.shared
     @ObservedObject var market = MarketTickerService.shared
+    @ObservedObject var daily = DailyInfoService.shared
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            SettingsCard("Daily Info (Jadwal Sholat & Cuaca)") {
+                SettingsRow(
+                    title: "Jadwal Sholat + Countdown",
+                    subtitle: "Kemenag RI · \(daily.nextPrayerName.map { "\($0) \(daily.nextPrayerTime ?? "")" } ?? "Menunggu sinkronisasi")",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $daily.showPrayerTimes)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Mini Cuaca (Open-Meteo)",
+                    subtitle: daily.weather.map { "\(daily.city) · \($0.tempString) (refresh 1x/jam)" } ?? "Gratis tanpa API key · 0% idle CPU",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $daily.showWeather)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
+                    title: "Kota / Lokasi",
+                    subtitle: "Digunakan untuk jadwal sholat & suhu cuaca saat ini",
+                    showDivider: false
+                ) {
+                    HStack(spacing: 8) {
+                        Picker("", selection: $daily.city) {
+                            ForEach(DailyInfoService.presetCities, id: \.self) { cityName in
+                                Text(cityName).tag(cityName)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 135)
+                        
+                        SettingsPillButton("Refresh", icon: "arrow.clockwise") {
+                            daily.refresh(force: true)
+                        }
+                    }
+                }
+            }
+            
             SettingsCard("Compact Notch Widgets") {
                 SettingsRow(
                     title: "Show Network Speed in Notch",
@@ -728,6 +804,7 @@ private struct WhatsAppSettingsSection: View {
 private struct AIPetsSettingsSection: View {
     @ObservedObject var ai = AIUsageService.shared
     @ObservedObject var agents = AgentStatusService.shared
+    @ObservedObject var devTools = DevToolsService.shared
     
     private var claudeHookInstalled: Bool {
         let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keynotch")
@@ -801,6 +878,41 @@ private struct AIPetsSettingsSection: View {
                     }
                 }
             }
+            
+            SettingsCard("Terminal Long Command Notifier") {
+                SettingsRow(
+                    title: "zsh Hook (~/.keynotch/keynotch-zsh-hook.zsh)",
+                    subtitle: "Automatically shows a notch HUD when terminal commands take ≥ 10s",
+                    showDivider: true
+                ) {
+                    StatusBadge(
+                        text: devTools.isTerminalHookInstalled ? "Installed" : "Not Installed",
+                        color: devTools.isTerminalHookInstalled ? .green : .orange
+                    )
+                }
+                
+                SettingsRow(
+                    title: "Install & Test Hook",
+                    subtitle: "Also adds `keynotch-notify \"message\"` for manual CLI alerts",
+                    showDivider: false
+                ) {
+                    HStack(spacing: 8) {
+                        SettingsPillButton(
+                            devTools.isTerminalHookInstalled ? "Reinstall Hook" : "Install Hook",
+                            icon: "terminal.fill",
+                            tint: .cyan
+                        ) {
+                            devTools.installTerminalHook()
+                        }
+                        SettingsPillButton("Test HUD", icon: "play.fill") {
+                            devTools.testCommandNotification()
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear {
+            devTools.refreshTerminalHookStatus()
         }
     }
     
@@ -877,13 +989,24 @@ private struct ClipboardSettingsSection: View {
                 SettingsRow(
                     title: "Screen Color Picker (Loupe)",
                     subtitle: "Sample any pixel on screen and copy its HEX color immediately",
-                    showDivider: false
+                    showDivider: true
                 ) {
                     SettingsPillButton("Pick Color", icon: "eyedropper") {
                         SettingsWindowController.shared.close()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                             DevToolsService.shared.pickColor()
                         }
+                    }
+                }
+                
+                SettingsRow(
+                    title: "1-Click Screen OCR (Snip & Copy)",
+                    subtitle: "Capture any region on screen and extract text to clipboard via Vision",
+                    showDivider: false
+                ) {
+                    SettingsPillButton("Snip OCR", icon: "text.viewfinder", tint: .cyan) {
+                        SettingsWindowController.shared.close()
+                        FileConverterService.shared.captureScreenAndOCR()
                     }
                 }
             }
@@ -896,10 +1019,11 @@ private struct ClipboardSettingsSection: View {
 private struct ShortcutsSettingsSection: View {
     private let shortcuts: [(title: String, desc: String, keys: [String])] = [
         ("Expand / Collapse KeyNotch", "Open or close the Dynamic Island from anywhere", ["⌥", "Space"]),
+        ("1-Click Screen OCR", "Snip any area of the screen and copy recognized text", ["⌥", "⇧", "O"]),
         ("Paste Next Snippet (Queue)", "Pop and paste the next item in Sequential Queue", ["⌥", "⇧", "V"]),
         ("Global Microphone Mute", "Toggle system microphone mute during meetings", ["⌥", "⇧", "M"]),
         ("Screen Color Picker", "Activate native macOS pixel color loupe", ["⌥", "⇧", "C"]),
-        ("Switch Tabs (When Expanded)", "Navigate between tabs smoothly", ["←", "→"]),
+        ("Switch Tabs (When Expanded)", "Navigate between enabled tabs smoothly", ["←", "→"]),
         ("2-Finger Swipe (When Expanded)", "Swipe left/right on Trackpad over the notch", ["Trackpad"])
     ]
     

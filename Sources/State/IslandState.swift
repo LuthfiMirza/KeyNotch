@@ -118,6 +118,44 @@ public final class IslandState: ObservableObject {
     @Published public var activeCall: ActiveCallState? = nil
     @Published public var isReplyingWhatsApp: Bool = false
     
+    // Tab Customization (Show/Hide tabs & Default tab)
+    @Published public var hiddenTabRawValues: Set<String> {
+        didSet {
+            UserDefaults.standard.set(Array(hiddenTabRawValues), forKey: "keynotch_hidden_tabs")
+            ensureSelectedTabIsVisible()
+        }
+    }
+    @Published public var defaultTabRawValue: String {
+        didSet {
+            UserDefaults.standard.set(defaultTabRawValue, forKey: "keynotch_default_tab")
+        }
+    }
+    
+    public var visibleTabs: [IslandTab] {
+        let filtered = IslandTab.allCases.filter { !hiddenTabRawValues.contains($0.rawValue) }
+        return filtered.isEmpty ? [.controls] : filtered
+    }
+    
+    public func isTabEnabled(_ tab: IslandTab) -> Bool {
+        !hiddenTabRawValues.contains(tab.rawValue)
+    }
+    
+    public func setTabEnabled(_ tab: IslandTab, enabled: Bool) {
+        if enabled {
+            hiddenTabRawValues.remove(tab.rawValue)
+        } else {
+            // Always keep at least 1 tab visible
+            guard visibleTabs.count > 1 else { return }
+            hiddenTabRawValues.insert(tab.rawValue)
+        }
+    }
+    
+    private func ensureSelectedTabIsVisible() {
+        if !visibleTabs.contains(selectedTab), let first = visibleTabs.first {
+            selectedTab = first
+        }
+    }
+    
     // Notch Dimensions & Hardware Awareness
     @Published public var hasPhysicalNotch: Bool = false
     @Published public var notchWidth: CGFloat = 210
@@ -138,12 +176,16 @@ public final class IslandState: ObservableObject {
     private var hudDismissTimer: AnyCancellable?
     
     private init() {
+        let savedHidden = UserDefaults.standard.stringArray(forKey: "keynotch_hidden_tabs") ?? []
+        self.hiddenTabRawValues = Set(savedHidden)
+        self.defaultTabRawValue = UserDefaults.standard.string(forKey: "keynotch_default_tab") ?? "last"
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {
             self.autoHideOnFullScreen = true
         } else {
             self.autoHideOnFullScreen = UserDefaults.standard.bool(forKey: "autoHideOnFullScreen")
         }
+        ensureSelectedTabIsVisible()
         updateScreenMetrics()
     }
     
@@ -186,6 +228,7 @@ public final class IslandState: ObservableObject {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
             isExpanded.toggle()
             if isExpanded {
+                applyDefaultTabIfConfigured()
                 isPeeking = false
                 activeHUD = nil
             }
@@ -196,10 +239,22 @@ public final class IslandState: ObservableObject {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
             if let tab = tab {
                 selectedTab = tab
+            } else {
+                applyDefaultTabIfConfigured()
             }
             isExpanded = true
             isPeeking = false
             activeHUD = nil
+        }
+    }
+    
+    private func applyDefaultTabIfConfigured() {
+        if defaultTabRawValue != "last",
+           let configured = IslandTab(rawValue: defaultTabRawValue),
+           visibleTabs.contains(configured) {
+            selectedTab = configured
+        } else {
+            ensureSelectedTabIsVisible()
         }
     }
     
@@ -239,30 +294,30 @@ public final class IslandState: ObservableObject {
     @Published public var slideDirection: PageSlideDirection = .forward
     
     public func selectTab(at index: Int) {
-        let all = IslandTab.allCases
-        guard index >= 0 && index < all.count else { return }
-        let current = all.firstIndex(of: selectedTab) ?? 0
+        let tabs = visibleTabs
+        guard index >= 0 && index < tabs.count else { return }
+        let current = tabs.firstIndex(of: selectedTab) ?? 0
         slideDirection = (index >= current) ? .forward : .backward
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-            selectedTab = all[index]
+            selectedTab = tabs[index]
         }
     }
     
     public func selectNextTab() {
-        let all = IslandTab.allCases
-        guard let current = all.firstIndex(of: selectedTab), current < all.count - 1 else { return }
+        let tabs = visibleTabs
+        guard let current = tabs.firstIndex(of: selectedTab), current < tabs.count - 1 else { return }
         slideDirection = .forward
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-            selectedTab = all[current + 1]
+            selectedTab = tabs[current + 1]
         }
     }
     
     public func selectPreviousTab() {
-        let all = IslandTab.allCases
-        guard let current = all.firstIndex(of: selectedTab), current > 0 else { return }
+        let tabs = visibleTabs
+        guard let current = tabs.firstIndex(of: selectedTab), current > 0 else { return }
         slideDirection = .backward
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-            selectedTab = all[current - 1]
+            selectedTab = tabs[current - 1]
         }
     }
     

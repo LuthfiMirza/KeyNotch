@@ -7,6 +7,7 @@ public struct NotchRootView: View {
     @ObservedObject var transfer = DownloadTransferService.shared
     @ObservedObject var shelf = FileShelfService.shared
     @ObservedObject var reminders = ReminderService.shared
+    @ObservedObject var daily = DailyInfoService.shared
     @State private var dragOffset: CGFloat = 0
     
     public init() {}
@@ -211,7 +212,7 @@ public struct NotchRootView: View {
     // MARK: - Expanded Island View
     
     private var currentTabIndex: Int {
-        IslandTab.allCases.firstIndex(of: state.selectedTab) ?? 0
+        state.visibleTabs.firstIndex(of: state.selectedTab) ?? 0
     }
     
     private func selectTab(at index: Int) {
@@ -281,7 +282,7 @@ public struct NotchRootView: View {
                     .onChanged { value in
                         let translation = value.translation.width
                         if (currentTabIndex == 0 && translation > 0) ||
-                           (currentTabIndex == IslandTab.allCases.count - 1 && translation < 0) {
+                           (currentTabIndex == state.visibleTabs.count - 1 && translation < 0) {
                             dragOffset = translation * 0.15
                         } else {
                             dragOffset = translation
@@ -305,7 +306,7 @@ public struct NotchRootView: View {
                 Spacer()
                 
                 HStack(spacing: 7) {
-                    ForEach(0..<IslandTab.allCases.count, id: \.self) { index in
+                    ForEach(Array(state.visibleTabs.enumerated()), id: \.element.id) { index, tab in
                         let isSelected = currentTabIndex == index
                         Button(action: {
                             selectTab(at: index)
@@ -325,7 +326,7 @@ public struct NotchRootView: View {
                             .contentShape(Rectangle().size(width: 20, height: 16))
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help(IslandTab.allCases[index].rawValue)
+                        .help(tab.rawValue)
                     }
                 }
                 
@@ -396,6 +397,30 @@ public struct NotchRootView: View {
             
             Spacer()
             
+            // Daily Info Pill (Mini Weather + Next Prayer Time)
+            if let summary = daily.headerSummaryText {
+                HStack(spacing: 4) {
+                    if daily.showWeather, let w = daily.weather {
+                        Image(systemName: w.iconName)
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundColor(.yellow)
+                    } else if daily.showPrayerTimes {
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.mint)
+                    }
+                    Text(summary)
+                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.72))
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Color.white.opacity(0.06))
+                .clipShape(Capsule())
+                .help("\(daily.city) · Klik kanan Settings untuk ubah lokasi")
+            }
+            
             // Subtle Prev/Next Chevrons & Collapse Button
             HStack(spacing: 6) {
                 Button(action: {
@@ -414,19 +439,19 @@ public struct NotchRootView: View {
                 .disabled(currentTabIndex == 0)
                 
                 Button(action: {
-                    if currentTabIndex < IslandTab.allCases.count - 1 {
+                    if currentTabIndex < state.visibleTabs.count - 1 {
                         selectTab(at: currentTabIndex + 1)
                     }
                 }) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9.5, weight: .bold))
-                        .foregroundColor(currentTabIndex < IslandTab.allCases.count - 1 ? .white.opacity(0.7) : .white.opacity(0.2))
+                        .foregroundColor(currentTabIndex < state.visibleTabs.count - 1 ? .white.opacity(0.7) : .white.opacity(0.2))
                         .frame(width: 22, height: 22)
                         .background(Color.white.opacity(0.08))
                         .clipShape(Circle())
                 }
                 .buttonStyle(PlainButtonStyle())
-                .disabled(currentTabIndex == IslandTab.allCases.count - 1)
+                .disabled(currentTabIndex >= state.visibleTabs.count - 1)
                 
                 // Collapse Button
                 Button(action: {
