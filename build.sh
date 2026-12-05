@@ -46,6 +46,11 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
     <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
     <key>NSCameraUsageDescription</key>
     <string>KeyNotch uses your camera for quick video call framing mirror preview.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
@@ -82,6 +87,8 @@ swiftc \
     -framework AVFoundation \
     -framework IOBluetooth \
     -framework EventKit \
+    -framework WebKit \
+    -framework ServiceManagement \
     ${SWIFT_FILES} \
     -o "${BINARY_PATH}"
 
@@ -98,12 +105,30 @@ echo "   Binary Location : ${BINARY_PATH}"
 echo "   Binary Footprint: ${BINARY_SIZE}"
 echo "=================================================="
 
-# 6. Run if requested
+# 6. Sync to /Applications/KeyNotch.app (keeps Auto Start / Login Items always up to date)
+INSTALLED_APP="/Applications/${APP_NAME}.app"
+LAUNCH_TARGET="${APP_BUNDLE}"
+
 if [ "$1" = "run" ]; then
     echo "-> Stopping previous instances of ${APP_NAME}..."
     pkill -x "${APP_NAME}" 2>/dev/null || true
     sleep 0.3
-    echo "-> Launching ${APP_BUNDLE}..."
-    open "${APP_BUNDLE}"
+fi
+
+if [ -w "/Applications" ] || [ -w "${INSTALLED_APP}" ]; then
+    echo "-> Syncing to ${INSTALLED_APP}..."
+    mkdir -p "${INSTALLED_APP}"
+    rsync -a --delete "${APP_BUNDLE}/" "${INSTALLED_APP}/"
+    touch "${INSTALLED_APP}"
+    LAUNCH_TARGET="${INSTALLED_APP}"
+    echo "✅ Synced to ${INSTALLED_APP}"
+else
+    echo "⚠️  Skipped syncing to ${INSTALLED_APP} (no write permission)"
+fi
+
+# 7. Run if requested
+if [ "$1" = "run" ]; then
+    echo "-> Launching ${LAUNCH_TARGET}..."
+    open "${LAUNCH_TARGET}"
     echo "🏝️ KeyNotch is now active in your menu bar and top notch!"
 fi
