@@ -7,6 +7,7 @@ public enum IslandTab: String, CaseIterable, Identifiable {
     case notes = "Reminders"
     case devices = "Devices"
     case shelf = "Shelf"
+    case ai = "AI"
     
     public var id: String { rawValue }
     
@@ -17,6 +18,7 @@ public enum IslandTab: String, CaseIterable, Identifiable {
         case .notes: return "checklist"
         case .devices: return "bolt.horizontal.fill"
         case .shelf: return "tray.and.arrow.down.fill"
+        case .ai: return "gauge"
         }
     }
 }

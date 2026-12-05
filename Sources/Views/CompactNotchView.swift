@@ -12,6 +12,8 @@ public struct CompactNotchView: View {
     @ObservedObject var calendar = CalendarMeetingService.shared
     @ObservedObject var transfer = DownloadTransferService.shared
     @ObservedObject var privacy = PrivacyGuardService.shared
+    @ObservedObject var ai = AIUsageService.shared
+    @ObservedObject var agents = AgentStatusService.shared
     
     @State private var currentTime: String = ""
     @State private var clockTimer: AnyCancellable?
@@ -138,6 +140,13 @@ public struct CompactNotchView: View {
         }
     }
     
+    private func petPercent(_ remaining: Double) -> some View {
+        Text("\(Int(remaining.rounded()))%")
+            .font(.system(size: 9, weight: .bold, design: .rounded))
+            .foregroundColor(remaining < 20 ? .red : (remaining < 50 ? .orange : .green))
+            .fixedSize()
+    }
+    
     // MARK: - Normal Idle Compact View
     
     private var normalCompactView: some View {
@@ -212,6 +221,12 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
+                } else if !pomodoro.isRunning && (ai.claude != nil || agents.claude != .sleeping) {
+                    HStack(spacing: 3) {
+                        PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
+                            .frame(width: 20, height: 15)
+                        if let left = ai.claudeFiveHour { petPercent(left) }
+                    }
                 } else {
                     ZStack {
                         // Track
@@ -302,6 +317,12 @@ public struct CompactNotchView: View {
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                             .foregroundColor(.white.opacity(0.85))
                             .lineLimit(1)
+                    }
+                } else if let left = ai.codexFiveHour {
+                    HStack(spacing: 3) {
+                        petPercent(left)
+                        PetView(kind: .codex, mood: PetMoods.codex(), lively: false)
+                            .frame(width: 20, height: 15)
                     }
                 } else {
                     WaveformView(

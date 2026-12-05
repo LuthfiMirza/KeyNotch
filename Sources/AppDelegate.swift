@@ -26,6 +26,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         _ = CalendarMeetingService.shared
         _ = DownloadTransferService.shared
         _ = PrivacyGuardService.shared
+        _ = AgentStatusService.shared
+        AIUsageService.shared.refresh()
         
         // Setup Menu Bar Tray Icon
         setupStatusItem()

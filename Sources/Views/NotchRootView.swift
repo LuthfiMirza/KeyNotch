@@ -267,6 +267,10 @@ public struct NotchRootView: View {
                     ShelfClipboardTabView()
                         .transition(inNotchTransition)
                         .id(IslandTab.shelf)
+                case .ai:
+                    AIUsageTabView()
+                        .transition(inNotchTransition)
+                        .id(IslandTab.ai)
                 }
             }
             .frame(height: state.selectedTab == .music ? 146 : 212, alignment: .top)
