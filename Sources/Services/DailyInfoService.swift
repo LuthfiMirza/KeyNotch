@@ -1,3 +1,4 @@
+import Cocoa
 import Foundation
 import Combine
 
@@ -13,13 +14,47 @@ public struct PrayerTimeItem: Identifiable, Codable, Equatable {
     }
 }
 
+public enum PrayerCalculationMethod: Int, CaseIterable, Identifiable {
+    case kemenagRI = 20
+    case muisSingapore = 11
+    case jakimMalaysia = 17
+    case mwl = 3
+    case ummAlQura = 4
+    case isna = 2
+    
+    public var id: Int { rawValue }
+    
+    public var displayName: String {
+        switch self {
+        case .kemenagRI: return "Kemenag RI (Indonesia)"
+        case .muisSingapore: return "MUIS (Singapura)"
+        case .jakimMalaysia: return "JAKIM (Malaysia)"
+        case .mwl: return "Muslim World League"
+        case .ummAlQura: return "Umm Al-Qura (Makkah)"
+        case .isna: return "ISNA (North America)"
+        }
+    }
+}
+
 public struct WeatherSnapshot: Codable, Equatable {
     public let temperatureC: Double
     public let weatherCode: Int
     public let fetchedAt: Date
     
-    public var tempString: String {
-        "\(Int(round(temperatureC)))°"
+    public func tempString(useFahrenheit: Bool) -> String {
+        if useFahrenheit {
+            let f = temperatureC * 9.0 / 5.0 + 32.0
+            return "\(Int(round(f)))°F"
+        }
+        return "\(Int(round(temperatureC)))°C"
+    }
+    
+    public func compactTempString(useFahrenheit: Bool) -> String {
+        if useFahrenheit {
+            let f = temperatureC * 9.0 / 5.0 + 32.0
+            return "\(Int(round(f)))°"
+        }
+        return "\(Int(round(temperatureC)))°"
     }
     
     public var iconName: String {
@@ -42,13 +77,21 @@ public final class DailyInfoService: ObservableObject {
     
     public static let presetCities: [String] = [
         "Jakarta", "Bandung", "Surabaya", "Yogyakarta",
-        "Semarang", "Medan", "Makassar", "Denpasar", "Bekasi", "Tangerang"
+        "Semarang", "Medan", "Makassar", "Denpasar",
+        "Bekasi", "Tangerang", "Depok", "Bogor", "Malang", "Palembang"
     ]
+    
+    // MARK: - User-Customizable Settings
     
     @Published public var showPrayerTimes: Bool {
         didSet {
             UserDefaults.standard.set(showPrayerTimes, forKey: "keynotch_show_prayer_times")
-            if showPrayerTimes { refreshIfNeeded() }
+            if showPrayerTimes {
+                refreshIfNeeded()
+                scheduleNextPrayerAlert()
+            } else {
+                cancelPrayerAlertTimer()
+            }
         }
     }
     
@@ -56,6 +99,12 @@ public final class DailyInfoService: ObservableObject {
         didSet {
             UserDefaults.standard.set(showWeather, forKey: "keynotch_show_weather")
             if showWeather { refreshIfNeeded() }
+        }
+    }
+    
+    @Published public var showInCompactNotch: Bool {
+        didSet {
+            UserDefaults.standard.set(showInCompactNotch, forKey: "keynotch_daily_in_compact")
         }
     }
     
@@ -71,6 +120,56 @@ public final class DailyInfoService: ObservableObject {
         }
     }
     
+    @Published public var country: String {
+        didSet {
+            let trimmed = country.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            UserDefaults.standard.set(trimmed, forKey: "keynotch_daily_country")
+            if oldValue != trimmed {
+                cachedCoords = nil
+                refresh(force: true)
+            }
+        }
+    }
+    
+    @Published public var calculationMethodRaw: Int {
+        didSet {
+            UserDefaults.standard.set(calculationMethodRaw, forKey: "keynotch_prayer_method")
+            if oldValue != calculationMethodRaw {
+                refresh(force: true)
+            }
+        }
+    }
+    
+    @Published public var prayerReminderEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(prayerReminderEnabled, forKey: "keynotch_prayer_reminder_enabled")
+            scheduleNextPrayerAlert()
+        }
+    }
+    
+    /// Minutes before prayer time to fire HUD reminder (0 = exact time, 5, 10, 15)
+    @Published public var prayerReminderMinutesBefore: Int {
+        didSet {
+            UserDefaults.standard.set(prayerReminderMinutesBefore, forKey: "keynotch_prayer_reminder_minutes")
+            scheduleNextPrayerAlert()
+        }
+    }
+    
+    @Published public var prayerReminderSound: Bool {
+        didSet {
+            UserDefaults.standard.set(prayerReminderSound, forKey: "keynotch_prayer_reminder_sound")
+        }
+    }
+    
+    @Published public var useFahrenheit: Bool {
+        didSet {
+            UserDefaults.standard.set(useFahrenheit, forKey: "keynotch_weather_fahrenheit")
+        }
+    }
+    
+    // MARK: - Live State
+    
     @Published public private(set) var prayers: [PrayerTimeItem] = []
     @Published public private(set) var nextPrayerName: String? = nil
     @Published public private(set) var nextPrayerTime: String? = nil
@@ -80,6 +179,8 @@ public final class DailyInfoService: ObservableObject {
     
     private var lastPrayerCacheKey: String = ""
     private var cachedCoords: (city: String, lat: Double, lon: Double)? = nil
+    private var alertTimer: Timer?
+    private var lastAlertFiredKey: String = ""
     private var cancellables = Set<AnyCancellable>()
     
     private let session: URLSession = {
@@ -92,10 +193,18 @@ public final class DailyInfoService: ObservableObject {
         let ud = UserDefaults.standard
         self.showPrayerTimes = ud.object(forKey: "keynotch_show_prayer_times") as? Bool ?? true
         self.showWeather = ud.object(forKey: "keynotch_show_weather") as? Bool ?? true
+        self.showInCompactNotch = ud.bool(forKey: "keynotch_daily_in_compact")
         self.city = ud.string(forKey: "keynotch_daily_city") ?? "Jakarta"
+        self.country = ud.string(forKey: "keynotch_daily_country") ?? "Indonesia"
+        self.calculationMethodRaw = ud.object(forKey: "keynotch_prayer_method") as? Int ?? PrayerCalculationMethod.kemenagRI.rawValue
+        self.prayerReminderEnabled = ud.object(forKey: "keynotch_prayer_reminder_enabled") as? Bool ?? true
+        self.prayerReminderMinutesBefore = ud.object(forKey: "keynotch_prayer_reminder_minutes") as? Int ?? 5
+        self.prayerReminderSound = ud.object(forKey: "keynotch_prayer_reminder_sound") as? Bool ?? true
+        self.useFahrenheit = ud.bool(forKey: "keynotch_weather_fahrenheit")
         
         loadCachedData()
         recomputeNextPrayer()
+        scheduleNextPrayerAlert()
         
         // Zero-CPU idle: refresh lazily only when the notch expands
         IslandState.shared.$isExpanded
@@ -107,14 +216,17 @@ public final class DailyInfoService: ObservableObject {
             }
             .store(in: &cancellables)
         
-        // Initial fetch once at launch
         refreshIfNeeded()
+    }
+    
+    deinit {
+        cancelPrayerAlertTimer()
     }
     
     public var headerSummaryText: String? {
         var parts: [String] = []
         if showWeather, let w = weather {
-            parts.append(w.tempString)
+            parts.append(w.compactTempString(useFahrenheit: useFahrenheit))
         }
         if showPrayerTimes, let name = nextPrayerName, let time = nextPrayerTime {
             if let cd = nextPrayerCountdown {
@@ -126,8 +238,23 @@ public final class DailyInfoService: ObservableObject {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
     
+    public var compactBadgeText: String? {
+        guard showInCompactNotch else { return nil }
+        if showPrayerTimes, let name = nextPrayerName, let time = nextPrayerTime {
+            return "\(name) \(time)"
+        }
+        if showWeather, let w = weather {
+            return w.tempString(useFahrenheit: useFahrenheit)
+        }
+        return nil
+    }
+    
+    private func currentPrayerCacheKey() -> String {
+        "\(todayDateKey())|\(city.lowercased())|\(country.lowercased())|\(calculationMethodRaw)"
+    }
+    
     public func refreshIfNeeded() {
-        let todayKey = "\(todayDateKey())|\(city.lowercased())"
+        let todayKey = currentPrayerCacheKey()
         if showPrayerTimes && (lastPrayerCacheKey != todayKey || prayers.isEmpty) {
             fetchPrayerTimes(cacheKey: todayKey)
         }
@@ -143,7 +270,7 @@ public final class DailyInfoService: ObservableObject {
         if force {
             lastPrayerCacheKey = ""
         }
-        let todayKey = "\(todayDateKey())|\(city.lowercased())"
+        let todayKey = currentPrayerCacheKey()
         if showPrayerTimes {
             fetchPrayerTimes(cacheKey: todayKey)
         }
@@ -152,11 +279,73 @@ public final class DailyInfoService: ObservableObject {
         }
     }
     
-    // MARK: - Jadwal Sholat (Aladhan API · Method 20 Kemenag RI)
+    public func testPrayerAlertHUD() {
+        let name = nextPrayerName ?? "Ashar"
+        let time = nextPrayerTime ?? "15:15"
+        firePrayerAlert(name: name, time: time, isTest: true)
+    }
+    
+    // MARK: - One-Shot Prayer Alert Timer (Zero Polling CPU)
+    
+    private func cancelPrayerAlertTimer() {
+        alertTimer?.invalidate()
+        alertTimer = nil
+    }
+    
+    private func scheduleNextPrayerAlert() {
+        cancelPrayerAlertTimer()
+        guard showPrayerTimes && prayerReminderEnabled, !prayers.isEmpty else { return }
+        
+        guard let (item, targetDate) = findNextPrayerDate() else { return }
+        let leadSeconds = TimeInterval(max(0, prayerReminderMinutesBefore) * 60)
+        let fireDate = targetDate.addingTimeInterval(-leadSeconds)
+        let delay = fireDate.timeIntervalSinceNow
+        
+        guard delay > 1 else { return }
+        
+        alertTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            let key = "\(self.todayDateKey())|\(item.id)|\(self.prayerReminderMinutesBefore)"
+            if self.lastAlertFiredKey != key {
+                self.lastAlertFiredKey = key
+                self.firePrayerAlert(name: item.name, time: item.timeString, isTest: false)
+            }
+            // Schedule next prayer after a short delay
+            DispatchQueue.main.asyncAfter(deadline: .now() + 65) {
+                self.recomputeNextPrayer()
+                self.scheduleNextPrayerAlert()
+            }
+        }
+    }
+    
+    private func firePrayerAlert(name: String, time: String, isTest: Bool) {
+        if prayerReminderSound {
+            NSSound.beep()
+        }
+        let subtitle: String
+        if prayerReminderMinutesBefore > 0 {
+            subtitle = "\(prayerReminderMinutesBefore) menit lagi (\(time) · \(city))"
+        } else {
+            subtitle = "Waktunya sholat \(name) (\(time) · \(city))"
+        }
+        IslandState.shared.triggerHUD(
+            HUDPayload(
+                type: .custom,
+                title: isTest ? "Test Pengingat \(name)" : "Waktu \(name)",
+                subtitle: subtitle,
+                iconName: "moon.stars.fill",
+                isSuccess: true
+            ),
+            duration: 4.0
+        )
+    }
+    
+    // MARK: - Jadwal Sholat (Aladhan API)
     
     private func fetchPrayerTimes(cacheKey: String) {
         let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Jakarta"
-        guard let url = URL(string: "https://api.aladhan.com/v1/timingsByCity?city=\(encodedCity)&country=Indonesia&method=20") else { return }
+        let encodedCountry = country.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Indonesia"
+        guard let url = URL(string: "https://api.aladhan.com/v1/timingsByCity?city=\(encodedCity)&country=\(encodedCountry)&method=\(calculationMethodRaw)") else { return }
         
         isRefreshing = true
         session.dataTask(with: url) { [weak self] data, _, _ in
@@ -180,7 +369,7 @@ public final class DailyInfoService: ObservableObject {
             var parsed: [PrayerTimeItem] = []
             for entry in mapping {
                 if let raw = timings[entry.key] as? String {
-                    let clean = String(raw.prefix(5)) // "04:32 (WIB)" -> "04:32"
+                    let clean = String(raw.prefix(5))
                     parsed.append(PrayerTimeItem(id: entry.key, name: entry.label, timeString: clean))
                 }
             }
@@ -192,18 +381,13 @@ public final class DailyInfoService: ObservableObject {
                 self.lastPrayerCacheKey = cacheKey
                 self.savePrayerCache(parsed, key: cacheKey)
                 self.recomputeNextPrayer()
+                self.scheduleNextPrayerAlert()
             }
         }.resume()
     }
     
-    public func recomputeNextPrayer() {
-        guard !prayers.isEmpty else {
-            nextPrayerName = nil
-            nextPrayerTime = nil
-            nextPrayerCountdown = nil
-            return
-        }
-        
+    private func findNextPrayerDate() -> (PrayerTimeItem, Date)? {
+        guard !prayers.isEmpty else { return nil }
         let cal = Calendar.current
         let now = Date()
         let comps = cal.dateComponents([.year, .month, .day], from: now)
@@ -217,30 +401,36 @@ public final class DailyInfoService: ObservableObject {
             targetComps.second = 0
             
             if let prayerDate = cal.date(from: targetComps), prayerDate > now {
-                nextPrayerName = item.name
-                nextPrayerTime = item.timeString
-                nextPrayerCountdown = formatCountdown(prayerDate.timeIntervalSince(now))
-                return
+                return (item, prayerDate)
             }
         }
         
-        // Past Isya -> next is tomorrow's Subuh
-        if let first = prayers.first {
-            nextPrayerName = first.name
-            nextPrayerTime = first.timeString
+        if let first = prayers.first,
+           let tomorrow = cal.date(byAdding: .day, value: 1, to: now) {
             let parts = first.timeString.split(separator: ":").compactMap { Int($0) }
-            if parts.count == 2,
-               let tomorrow = cal.date(byAdding: .day, value: 1, to: now) {
+            if parts.count == 2 {
                 var tc = cal.dateComponents([.year, .month, .day], from: tomorrow)
                 tc.hour = parts[0]
                 tc.minute = parts[1]
+                tc.second = 0
                 if let target = cal.date(from: tc) {
-                    nextPrayerCountdown = formatCountdown(target.timeIntervalSince(now))
-                    return
+                    return (first, target)
                 }
             }
-            nextPrayerCountdown = nil
         }
+        return nil
+    }
+    
+    public func recomputeNextPrayer() {
+        guard let (item, targetDate) = findNextPrayerDate() else {
+            nextPrayerName = nil
+            nextPrayerTime = nil
+            nextPrayerCountdown = nil
+            return
+        }
+        nextPrayerName = item.name
+        nextPrayerTime = item.timeString
+        nextPrayerCountdown = formatCountdown(targetDate.timeIntervalSinceNow)
     }
     
     private func formatCountdown(_ interval: TimeInterval) -> String {
@@ -318,7 +508,7 @@ public final class DailyInfoService: ObservableObject {
         if let key = ud.string(forKey: "keynotch_prayers_cache_key"),
            let data = ud.data(forKey: "keynotch_prayers_cache_v1"),
            let saved = try? JSONDecoder().decode([PrayerTimeItem].self, from: data),
-           key == "\(todayDateKey())|\(city.lowercased())" {
+           key == currentPrayerCacheKey() {
             self.prayers = saved
             self.lastPrayerCacheKey = key
         }
