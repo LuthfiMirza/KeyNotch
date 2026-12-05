@@ -19,6 +19,9 @@ mkdir -p "${RESOURCES_DIR}"
 if [ -f "Resources/MediaBridge.swift" ]; then
     cp -f "Resources/MediaBridge.swift" "${RESOURCES_DIR}/MediaBridge.swift"
 fi
+if [ -f "Resources/keynotch-zsh-hook.zsh" ]; then
+    cp -f "Resources/keynotch-zsh-hook.zsh" "${RESOURCES_DIR}/keynotch-zsh-hook.zsh"
+fi
 
 # 2. Generate Info.plist
 cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"

@@ -5,7 +5,8 @@ public struct ShelfClipboardTabView: View {
     @ObservedObject var clipboard = ClipboardService.shared
     @ObservedObject var transfer = DownloadTransferService.shared
     @ObservedObject var shelf = FileShelfService.shared
-    @State private var subTab: Int = 0 // 0 = Files Shelf, 1 = Clipboard History, 2 = Sequential Paste Queue
+    @ObservedObject var devTools = DevToolsService.shared
+    @State private var subTab: Int = 0 // 0 = Files, 1 = Clipboard, 2 = Queue, 3 = Dev Ports
     @State private var isTargeted: Bool = false
     
     public init() {}
@@ -16,22 +17,22 @@ public struct ShelfClipboardTabView: View {
             HStack(spacing: 6) {
                 // Files Shelf Tab
                 Button(action: { subTab = 0 }) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Image(systemName: "square.and.arrow.down.on.square")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Files Shelf")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Files")
+                            .font(.system(size: 10.5, weight: .semibold))
                         if !shelf.stagedFiles.isEmpty {
                             Text("\(shelf.stagedFiles.count)")
-                                .font(.system(size: 9, weight: .bold))
-                                .padding(.horizontal, 5)
+                                .font(.system(size: 8.5, weight: .bold))
+                                .padding(.horizontal, 4)
                                 .padding(.vertical, 1)
                                 .background(Color.blue)
                                 .clipShape(Capsule())
                         }
                     }
                     .foregroundColor(subTab == 0 ? .white : .white.opacity(0.5))
-                    .padding(.horizontal, 9)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(subTab == 0 ? Color.white.opacity(0.12) : Color.clear)
                     .clipShape(Capsule())
@@ -65,15 +66,15 @@ public struct ShelfClipboardTabView: View {
                 
                 // Sequential Paste Queue Tab
                 Button(action: { subTab = 2 }) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Image(systemName: "square.stack.3d.down.right.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Paste Queue")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Queue")
+                            .font(.system(size: 10.5, weight: .semibold))
                         if !clipboard.pasteQueue.isEmpty {
                             Text("\(clipboard.pasteQueue.count)")
-                                .font(.system(size: 9, weight: .bold))
-                                .padding(.horizontal, 5)
+                                .font(.system(size: 8.5, weight: .bold))
+                                .padding(.horizontal, 4)
                                 .padding(.vertical, 1)
                                 .background(Color.green)
                                 .foregroundColor(.black)
@@ -81,9 +82,37 @@ public struct ShelfClipboardTabView: View {
                         }
                     }
                     .foregroundColor(subTab == 2 ? .white : .white.opacity(0.5))
-                    .padding(.horizontal, 9)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(subTab == 2 ? Color.white.opacity(0.12) : Color.clear)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
+                
+                // Localhost Port Radar & Dev Tools Tab
+                Button(action: {
+                    subTab = 3
+                    devTools.scanActivePorts()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "terminal.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text("Ports")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        if !devTools.activePorts.isEmpty {
+                            Text("\(devTools.activePorts.count)")
+                                .font(.system(size: 8.5, weight: .bold))
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(Color.purple)
+                                .foregroundColor(.white)
+                                .clipShape(Capsule())
+                        }
+                    }
+                    .foregroundColor(subTab == 3 ? .white : .white.opacity(0.5))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(subTab == 3 ? Color.white.opacity(0.12) : Color.clear)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -179,6 +208,21 @@ public struct ShelfClipboardTabView: View {
                             .buttonStyle(PlainButtonStyle())
                         }
                     }
+                } else if subTab == 3 {
+                    Button(action: { devTools.scanActivePorts() }) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 9, weight: .bold))
+                            Text(devTools.isScanning ? "Scanning…" : "Scan")
+                                .font(.system(size: 9.5, weight: .semibold))
+                        }
+                        .foregroundColor(.purple)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2.5)
+                        .background(Color.purple.opacity(0.18))
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(PlainButtonStyle())
                 }
             }
             .padding(.horizontal, 14)
@@ -188,8 +232,10 @@ public struct ShelfClipboardTabView: View {
                 filesShelfView
             } else if subTab == 1 {
                 clipboardHistoryView
-            } else {
+            } else if subTab == 2 {
                 pasteQueueView
+            } else {
+                devPortsView
             }
         }
         .onAppear {
@@ -638,6 +684,141 @@ public struct ShelfClipboardTabView: View {
                     .frame(height: 98)
                 }
             }
+        }
+    }
+    
+    // MARK: - Sub-Tab 3: Localhost Port Radar & Quick Dev Tools
+    
+    private var devPortsView: some View {
+        VStack(spacing: 8) {
+            // Quick Dev Action Strip
+            HStack(spacing: 8) {
+                Button(action: {
+                    FileConverterService.shared.captureScreenAndOCR()
+                }) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.cyan)
+                        Text("Screen OCR (⌥⇧O)")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
+                
+                Button(action: {
+                    devTools.pickColor()
+                }) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "eyedropper.halffull")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.orange)
+                        Text(devTools.lastPickedHex ?? "Color Picker")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
+                
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            
+            // Active Localhost Ports List
+            if devTools.activePorts.isEmpty {
+                VStack(spacing: 5) {
+                    Image(systemName: "network.slash")
+                        .font(.system(size: 16))
+                        .foregroundColor(.white.opacity(0.25))
+                    Text(devTools.isScanning ? "Scanning localhost ports…" : "No active dev servers detected")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white.opacity(0.5))
+                    Text("Listening ports (:3000, :5173, :8000, :8080, …) appear here")
+                        .font(.system(size: 9.5))
+                        .foregroundColor(.white.opacity(0.3))
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 112)
+                .background(Color.white.opacity(0.04))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.horizontal, 14)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 5) {
+                        ForEach(devTools.activePorts) { item in
+                            HStack(spacing: 8) {
+                                Text(":\(item.port)")
+                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.purple)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Color.purple.opacity(0.18))
+                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(item.command)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    Text("PID \(item.pid) · localhost:\(item.port)")
+                                        .font(.system(size: 9.5))
+                                        .foregroundColor(.white.opacity(0.45))
+                                }
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    devTools.openPort(item.port)
+                                }) {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "safari")
+                                            .font(.system(size: 9, weight: .bold))
+                                        Text("Open")
+                                            .font(.system(size: 9.5, weight: .bold))
+                                    }
+                                    .foregroundColor(.black)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.cyan)
+                                    .clipShape(Capsule())
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                                
+                                Button(action: {
+                                    devTools.killProcess(pid: item.pid, port: item.port)
+                                }) {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 8.5, weight: .bold))
+                                        .foregroundColor(.red.opacity(0.85))
+                                        .padding(5)
+                                        .background(Color.red.opacity(0.16))
+                                        .clipShape(Circle())
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                                .help("Kill PID \(item.pid)")
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.white.opacity(0.05))
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                }
+                .frame(height: 118)
+            }
+        }
+        .onAppear {
+            devTools.scanActivePorts()
         }
     }
 }

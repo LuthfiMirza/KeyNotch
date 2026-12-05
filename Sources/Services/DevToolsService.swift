@@ -20,10 +20,44 @@ public final class DevToolsService: ObservableObject {
     @Published public var activePorts: [ActivePort] = []
     @Published public var isScanning: Bool = false
     @Published public var lastPickedHex: String? = nil
+    @Published public var isTerminalHookInstalled: Bool = false
     
-    private let commonDevPorts: Set<Int> = [3000, 5173, 8000, 8080, 5432, 4000, 8888, 9000, 4200, 80]
+    private let commonDevPorts: Set<Int> = [
+        80, 443, 3000, 3001, 3030, 4000, 4200, 4321,
+        5000, 5173, 5174, 5432, 6379, 8000, 8001,
+        8080, 8081, 8888, 9000, 20128, 27017
+    ]
     
-    private init() {}
+    private let devProcessPrefixes: [String] = [
+        "node", "vite", "next", "bun", "deno", "python", "uvicorn",
+        "ruby", "rails", "go", "php", "java", "cargo", "docker",
+        "nginx", "caddy", "postgres", "redis", "mongod", "swift"
+    ]
+    
+    private let hookQueue = DispatchQueue(label: "com.keynotch.cmdhook", qos: .utility)
+    private var dirSource: DispatchSourceFileSystemObject?
+    private var lastNotifyTimestamp: Int = 0
+    
+    private var keynotchDir: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keynotch")
+    }
+    
+    private var notifyFileURL: URL {
+        keynotchDir.appendingPathComponent("command-notify.json")
+    }
+    
+    private var zshHookDestURL: URL {
+        keynotchDir.appendingPathComponent("keynotch-zsh-hook.zsh")
+    }
+    
+    private init() {
+        refreshTerminalHookStatus()
+        startCommandHookMonitor()
+    }
+    
+    deinit {
+        dirSource?.cancel()
+    }
     
     // MARK: - Native Screen Color Picker
     
@@ -59,7 +93,7 @@ public final class DevToolsService: ObservableObject {
         }
     }
     
-    // MARK: - Localhost Port Scanner
+    // MARK: - Localhost Port Radar
     
     public func scanActivePorts() {
         guard !isScanning else { return }
@@ -92,16 +126,18 @@ public final class DevToolsService: ObservableObject {
                               let pid = Int(tokens[1]) else { continue }
                         
                         let command = tokens[0]
+                        let lowerCmd = command.lowercased()
                         let nameCol = tokens[8]
                         
-                        // Extract port from token (e.g. 127.0.0.1:3000 or *:5173)
                         if let colonIndex = nameCol.lastIndex(of: ":") {
                             let portString = String(nameCol[nameCol.index(after: colonIndex)...])
-                            if let port = Int(portString),
-                               self.commonDevPorts.contains(port),
-                               !seenPorts.contains(port) {
-                                seenPorts.insert(port)
-                                ports.append(ActivePort(port: port, pid: pid, command: command))
+                            if let port = Int(portString), !seenPorts.contains(port) {
+                                let isKnownPort = self.commonDevPorts.contains(port)
+                                let isDevProc = port >= 1024 && self.devProcessPrefixes.contains(where: { lowerCmd.hasPrefix($0) })
+                                if isKnownPort || isDevProc {
+                                    seenPorts.insert(port)
+                                    ports.append(ActivePort(port: port, pid: pid, command: command))
+                                }
                             }
                         }
                     }
@@ -143,6 +179,151 @@ public final class DevToolsService: ObservableObject {
                 )
                 self?.scanActivePorts()
             }
+        }
+    }
+    
+    // MARK: - Long Command Notifier (0% Idle CPU File Watcher)
+    
+    public func startCommandHookMonitor() {
+        guard dirSource == nil else { return }
+        try? FileManager.default.createDirectory(at: keynotchDir, withIntermediateDirectories: true)
+        
+        let fd = open(keynotchDir.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        
+        let src = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd,
+            eventMask: [.write, .rename],
+            queue: hookQueue
+        )
+        src.setEventHandler { [weak self] in
+            self?.checkCommandNotifyFile()
+        }
+        src.setCancelHandler {
+            close(fd)
+        }
+        src.resume()
+        self.dirSource = src
+    }
+    
+    private func checkCommandNotifyFile() {
+        guard FileManager.default.fileExists(atPath: notifyFileURL.path),
+              let data = try? Data(contentsOf: notifyFileURL),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        
+        // Remove trigger file immediately so it fires once
+        try? FileManager.default.removeItem(at: notifyFileURL)
+        
+        let ts = json["ts"] as? Int ?? 0
+        if ts > 0 && ts == lastNotifyTimestamp { return }
+        lastNotifyTimestamp = ts
+        
+        let rawCmd = (json["command"] as? String ?? "Command").trimmingCharacters(in: .whitespacesAndNewlines)
+        let exitCode = json["exitCode"] as? Int ?? 0
+        let duration = json["duration"] as? Int ?? 0
+        
+        let shortCmd = rawCmd.count > 34 ? String(rawCmd.prefix(33)) + "…" : rawCmd
+        let durText = formatDuration(duration)
+        let succeeded = (exitCode == 0)
+        
+        DispatchQueue.main.async {
+            IslandState.shared.triggerHUD(
+                HUDPayload(
+                    type: .custom,
+                    title: succeeded ? "Command Finished" : "Command Failed (exit \(exitCode))",
+                    subtitle: durText.isEmpty ? shortCmd : "\(shortCmd) · \(durText)",
+                    iconName: succeeded ? "terminal.fill" : "exclamationmark.triangle.fill",
+                    isSuccess: succeeded
+                ),
+                duration: 3.0
+            )
+        }
+    }
+    
+    private func formatDuration(_ seconds: Int) -> String {
+        guard seconds > 0 else { return "" }
+        if seconds < 60 { return "\(seconds)s" }
+        let m = seconds / 60
+        let s = seconds % 60
+        return "\(m)m \(s)s"
+    }
+    
+    public func refreshTerminalHookStatus() {
+        let scriptExists = FileManager.default.fileExists(atPath: zshHookDestURL.path)
+        let zshrcURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".zshrc")
+        let zshrcContent = (try? String(contentsOf: zshrcURL, encoding: .utf8)) ?? ""
+        isTerminalHookInstalled = scriptExists && zshrcContent.contains("keynotch-zsh-hook.zsh")
+    }
+    
+    public func installTerminalHook() {
+        try? FileManager.default.createDirectory(at: keynotchDir, withIntermediateDirectories: true)
+        
+        // Copy bundled script or write default script
+        if let bundled = Bundle.main.url(forResource: "keynotch-zsh-hook", withExtension: "zsh"),
+           let data = try? Data(contentsOf: bundled) {
+            try? data.write(to: zshHookDestURL, options: .atomic)
+        } else {
+            let fallback = """
+            # KeyNotch Terminal Command Notifier (zsh)
+            : "${KEYNOTCH_MIN_DURATION:=10}"
+            keynotch-notify() {
+                local msg="${1:-Done}"; local code="${2:-0}"; local dur="${3:-0}"
+                mkdir -p "$HOME/.keynotch"
+                msg="${msg//\\\\/\\\\\\\\}"; msg="${msg//\\"/\\\\\\"}"
+                printf '{"command":"%s","exitCode":%d,"duration":%d,"ts":%d}\\n' "$msg" "$code" "$dur" "$(date +%s)" > "$HOME/.keynotch/command-notify.json.tmp" && mv -f "$HOME/.keynotch/command-notify.json.tmp" "$HOME/.keynotch/command-notify.json"
+            }
+            __keynotch_preexec() { __keynotch_cmd="$1"; __keynotch_start=$SECONDS; }
+            __keynotch_precmd() {
+                local exit_code=$?
+                if [[ -n "$__keynotch_start" && -n "$__keynotch_cmd" ]]; then
+                    local elapsed=$(( SECONDS - __keynotch_start ))
+                    if (( elapsed >= KEYNOTCH_MIN_DURATION )); then
+                        case "${__keynotch_cmd%% *}" in
+                            vim|nvim|nano|less|man|top|htop|ssh|tmux|screen|claude|codex) ;;
+                            *) keynotch-notify "$__keynotch_cmd" "$exit_code" "$elapsed" ;;
+                        esac
+                    fi
+                fi
+                unset __keynotch_cmd __keynotch_start
+            }
+            autoload -Uz add-zsh-hook
+            add-zsh-hook preexec __keynotch_preexec
+            add-zsh-hook precmd __keynotch_precmd
+            """
+            try? fallback.write(to: zshHookDestURL, atomically: true, encoding: .utf8)
+        }
+        
+        // Safely append source line to ~/.zshrc if not present
+        let zshrcURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".zshrc")
+        let sourceLine = "\n# KeyNotch Long Command Notifier\n[ -f \"$HOME/.keynotch/keynotch-zsh-hook.zsh\" ] && source \"$HOME/.keynotch/keynotch-zsh-hook.zsh\"\n"
+        let current = (try? String(contentsOf: zshrcURL, encoding: .utf8)) ?? ""
+        if !current.contains("keynotch-zsh-hook.zsh") {
+            let updated = current + sourceLine
+            try? updated.write(to: zshrcURL, atomically: true, encoding: .utf8)
+        }
+        
+        refreshTerminalHookStatus()
+        IslandState.shared.triggerHUD(
+            HUDPayload(
+                type: .custom,
+                title: "Terminal Hook Installed",
+                subtitle: "Open a new terminal tab to activate",
+                iconName: "terminal.fill",
+                isSuccess: true
+            ),
+            duration: 2.4
+        )
+    }
+    
+    public func testCommandNotification() {
+        let payload: [String: Any] = [
+            "command": "npm run build",
+            "exitCode": 0,
+            "duration": 24,
+            "ts": Int(Date().timeIntervalSince1970)
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: payload) {
+            try? data.write(to: notifyFileURL, options: .atomic)
         }
     }
 }
