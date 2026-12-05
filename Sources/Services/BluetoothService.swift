@@ -24,12 +24,18 @@ public final class BluetoothService: NSObject, ObservableObject {
     @Published public var connectedDevices: [String] = []
     @Published public var peripherals: [BluetoothPeripheral] = []
     @Published public var busyDeviceID: String? = nil
+    @Published public var showConnectHUD: Bool {
+        didSet {
+            UserDefaults.standard.set(showConnectHUD, forKey: "keynotch_bt_connect_hud")
+        }
+    }
     
     private var connectNotification: IOBluetoothUserNotification?
     private var disconnectNotifications: [IOBluetoothUserNotification] = []
     private let workQueue = DispatchQueue(label: "com.keynotch.bluetooth", qos: .utility)
     
     private override init() {
+        self.showConnectHUD = UserDefaults.standard.object(forKey: "keynotch_bt_connect_hud") as? Bool ?? true
         super.init()
     }
     
@@ -155,6 +161,7 @@ public final class BluetoothService: NSObject, ObservableObject {
             
             DispatchQueue.main.async {
                 self.refreshPeripherals()
+                guard self.showConnectHUD else { return }
                 
                 let subtitle = realBattery.map { "Connected · \($0)%" } ?? "Connected"
                 let value = realBattery.map { Float($0) / 100.0 }

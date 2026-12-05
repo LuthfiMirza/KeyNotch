@@ -131,6 +131,23 @@ public final class IslandState: ObservableObject {
         }
     }
     
+    // Notch Appearance & Compact Widget Preferences
+    @Published public var expandedWidthPreset: Int {
+        didSet {
+            UserDefaults.standard.set(expandedWidthPreset, forKey: "keynotch_expanded_width")
+        }
+    }
+    @Published public var showAIPetsInCompactNotch: Bool {
+        didSet {
+            UserDefaults.standard.set(showAIPetsInCompactNotch, forKey: "keynotch_show_ai_pets_compact")
+        }
+    }
+    @Published public var showTimerInCompactNotch: Bool {
+        didSet {
+            UserDefaults.standard.set(showTimerInCompactNotch, forKey: "keynotch_show_timer_compact")
+        }
+    }
+    
     public var visibleTabs: [IslandTab] {
         let filtered = IslandTab.allCases.filter { !hiddenTabRawValues.contains($0.rawValue) }
         return filtered.isEmpty ? [.controls] : filtered
@@ -179,6 +196,10 @@ public final class IslandState: ObservableObject {
         let savedHidden = UserDefaults.standard.stringArray(forKey: "keynotch_hidden_tabs") ?? []
         self.hiddenTabRawValues = Set(savedHidden)
         self.defaultTabRawValue = UserDefaults.standard.string(forKey: "keynotch_default_tab") ?? "last"
+        let savedWidth = UserDefaults.standard.integer(forKey: "keynotch_expanded_width")
+        self.expandedWidthPreset = [520, 540, 600].contains(savedWidth) ? savedWidth : 540
+        self.showAIPetsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_ai_pets_compact") as? Bool ?? true
+        self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {
             self.autoHideOnFullScreen = true

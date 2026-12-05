@@ -9,9 +9,32 @@ public final class PomodoroService: ObservableObject {
     @Published public var isRunning: Bool = false
     @Published public var currentPresetName: String = "Pomodoro"
     
+    @Published public var defaultPomodoroMinutes: Int {
+        didSet {
+            UserDefaults.standard.set(defaultPomodoroMinutes, forKey: "keynotch_pomodoro_default_mins")
+            if !isRunning && currentPresetName == "Pomodoro" {
+                totalDuration = defaultPomodoroMinutes * 60
+                remainingSeconds = totalDuration
+            }
+        }
+    }
+    
+    @Published public var playSoundOnFinish: Bool {
+        didSet {
+            UserDefaults.standard.set(playSoundOnFinish, forKey: "keynotch_pomodoro_sound")
+        }
+    }
+    
     private var timer: Timer?
     
-    private init() {}
+    private init() {
+        let savedMins = UserDefaults.standard.integer(forKey: "keynotch_pomodoro_default_mins")
+        let mins = [15, 20, 25, 30, 45, 50].contains(savedMins) ? savedMins : 25
+        self.defaultPomodoroMinutes = mins
+        self.playSoundOnFinish = UserDefaults.standard.object(forKey: "keynotch_pomodoro_sound") as? Bool ?? true
+        self.totalDuration = mins * 60
+        self.remainingSeconds = mins * 60
+    }
     
     public var formattedTime: String {
         let minutes = remainingSeconds / 60
@@ -95,7 +118,9 @@ public final class PomodoroService: ObservableObject {
     private func handleCompleted() {
         pause()
         remainingSeconds = 0
-        NSSound.beep()
+        if playSoundOnFinish {
+            NSSound.beep()
+        }
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,

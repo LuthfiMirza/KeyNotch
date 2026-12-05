@@ -21,10 +21,18 @@ public enum TargetImageFormat {
     }
 }
 
-public final class FileConverterService {
+public final class FileConverterService: ObservableObject {
     public static let shared = FileConverterService()
     
-    private init() {}
+    @Published public var ocrAccurateMode: Bool {
+        didSet {
+            UserDefaults.standard.set(ocrAccurateMode, forKey: "keynotch_ocr_accurate_mode")
+        }
+    }
+    
+    private init() {
+        self.ocrAccurateMode = UserDefaults.standard.object(forKey: "keynotch_ocr_accurate_mode") as? Bool ?? true
+    }
     
     // MARK: - Image Conversion & Compression (CGImageSource & CGImageDestination)
     
@@ -136,8 +144,8 @@ public final class FileConverterService {
                 }
             }
             
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
+            request.recognitionLevel = self.ocrAccurateMode ? .accurate : .fast
+            request.usesLanguageCorrection = self.ocrAccurateMode
             
             let handler = VNImageRequestHandler(url: url, options: [:])
             do {

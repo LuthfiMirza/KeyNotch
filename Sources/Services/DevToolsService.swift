@@ -22,6 +22,21 @@ public final class DevToolsService: ObservableObject {
     @Published public var lastPickedHex: String? = nil
     @Published public var isTerminalHookInstalled: Bool = false
     
+    @Published public var customPortsText: String {
+        didSet {
+            UserDefaults.standard.set(customPortsText, forKey: "keynotch_custom_dev_ports")
+        }
+    }
+    
+    @Published public var terminalMinDuration: Int {
+        didSet {
+            UserDefaults.standard.set(terminalMinDuration, forKey: "keynotch_terminal_min_duration")
+            if isTerminalHookInstalled {
+                writeHookScript()
+            }
+        }
+    }
+    
     private let commonDevPorts: Set<Int> = [
         80, 443, 3000, 3001, 3030, 4000, 4200, 4321,
         5000, 5173, 5174, 5432, 6379, 8000, 8001,
@@ -51,8 +66,16 @@ public final class DevToolsService: ObservableObject {
     }
     
     private init() {
+        self.customPortsText = UserDefaults.standard.string(forKey: "keynotch_custom_dev_ports") ?? ""
+        let savedDur = UserDefaults.standard.integer(forKey: "keynotch_terminal_min_duration")
+        self.terminalMinDuration = [5, 10, 15, 30, 60].contains(savedDur) ? savedDur : 10
         refreshTerminalHookStatus()
         startCommandHookMonitor()
+    }
+    
+    private var parsedCustomPorts: Set<Int> {
+        let parts = customPortsText.split(whereSeparator: { $0 == "," || $0 == " " || $0 == ";" })
+        return Set(parts.compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }.filter { $0 > 0 && $0 <= 65535 })
     }
     
     deinit {
@@ -132,7 +155,7 @@ public final class DevToolsService: ObservableObject {
                         if let colonIndex = nameCol.lastIndex(of: ":") {
                             let portString = String(nameCol[nameCol.index(after: colonIndex)...])
                             if let port = Int(portString), !seenPorts.contains(port) {
-                                let isKnownPort = self.commonDevPorts.contains(port)
+                                let isKnownPort = self.commonDevPorts.contains(port) || self.parsedCustomPorts.contains(port)
                                 let isDevProc = port >= 1024 && self.devProcessPrefixes.contains(where: { lowerCmd.hasPrefix($0) })
                                 if isKnownPort || isDevProc {
                                     seenPorts.insert(port)
@@ -255,43 +278,45 @@ public final class DevToolsService: ObservableObject {
         isTerminalHookInstalled = scriptExists && zshrcContent.contains("keynotch-zsh-hook.zsh")
     }
     
-    public func installTerminalHook() {
+    public func writeHookScript() {
         try? FileManager.default.createDirectory(at: keynotchDir, withIntermediateDirectories: true)
-        
-        // Copy bundled script or write default script
-        if let bundled = Bundle.main.url(forResource: "keynotch-zsh-hook", withExtension: "zsh"),
-           let data = try? Data(contentsOf: bundled) {
-            try? data.write(to: zshHookDestURL, options: .atomic)
-        } else {
-            let fallback = """
-            # KeyNotch Terminal Command Notifier (zsh)
-            : "${KEYNOTCH_MIN_DURATION:=10}"
-            keynotch-notify() {
-                local msg="${1:-Done}"; local code="${2:-0}"; local dur="${3:-0}"
-                mkdir -p "$HOME/.keynotch"
-                msg="${msg//\\\\/\\\\\\\\}"; msg="${msg//\\"/\\\\\\"}"
-                printf '{"command":"%s","exitCode":%d,"duration":%d,"ts":%d}\\n' "$msg" "$code" "$dur" "$(date +%s)" > "$HOME/.keynotch/command-notify.json.tmp" && mv -f "$HOME/.keynotch/command-notify.json.tmp" "$HOME/.keynotch/command-notify.json"
-            }
-            __keynotch_preexec() { __keynotch_cmd="$1"; __keynotch_start=$SECONDS; }
-            __keynotch_precmd() {
-                local exit_code=$?
-                if [[ -n "$__keynotch_start" && -n "$__keynotch_cmd" ]]; then
-                    local elapsed=$(( SECONDS - __keynotch_start ))
-                    if (( elapsed >= KEYNOTCH_MIN_DURATION )); then
-                        case "${__keynotch_cmd%% *}" in
-                            vim|nvim|nano|less|man|top|htop|ssh|tmux|screen|claude|codex) ;;
-                            *) keynotch-notify "$__keynotch_cmd" "$exit_code" "$elapsed" ;;
-                        esac
-                    fi
-                fi
-                unset __keynotch_cmd __keynotch_start
-            }
-            autoload -Uz add-zsh-hook
-            add-zsh-hook preexec __keynotch_preexec
-            add-zsh-hook precmd __keynotch_precmd
-            """
-            try? fallback.write(to: zshHookDestURL, atomically: true, encoding: .utf8)
+        let script = """
+        # KeyNotch Terminal Command Notifier (zsh)
+        : "${KEYNOTCH_MIN_DURATION:=\(terminalMinDuration)}"
+        keynotch-notify() {
+            local msg="${1:-Done}"
+            local code="${2:-0}"
+            local dur="${3:-0}"
+            mkdir -p "$HOME/.keynotch"
+            msg="${msg//\\\\/\\\\\\\\}"
+            msg="${msg//\\"/\\\\\\"}"
+            printf '{"command":"%s","exitCode":%d,"duration":%d,"ts":%d}\\n' \\
+                "$msg" "$code" "$dur" "$(date +%s)" > "$HOME/.keynotch/command-notify.json.tmp" \\
+                && mv -f "$HOME/.keynotch/command-notify.json.tmp" "$HOME/.keynotch/command-notify.json"
         }
+        __keynotch_preexec() { __keynotch_cmd="$1"; __keynotch_start=$SECONDS; }
+        __keynotch_precmd() {
+            local exit_code=$?
+            if [[ -n "$__keynotch_start" && -n "$__keynotch_cmd" ]]; then
+                local elapsed=$(( SECONDS - __keynotch_start ))
+                if (( elapsed >= KEYNOTCH_MIN_DURATION )); then
+                    case "${__keynotch_cmd%% *}" in
+                        vim|nvim|nano|less|man|top|htop|ssh|tmux|screen|claude|codex) ;;
+                        *) keynotch-notify "$__keynotch_cmd" "$exit_code" "$elapsed" ;;
+                    esac
+                fi
+            fi
+            unset __keynotch_cmd __keynotch_start
+        }
+        autoload -Uz add-zsh-hook
+        add-zsh-hook preexec __keynotch_preexec
+        add-zsh-hook precmd __keynotch_precmd
+        """
+        try? script.write(to: zshHookDestURL, atomically: true, encoding: .utf8)
+    }
+    
+    public func installTerminalHook() {
+        writeHookScript()
         
         // Safely append source line to ~/.zshrc if not present
         let zshrcURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".zshrc")
@@ -307,7 +332,7 @@ public final class DevToolsService: ObservableObject {
             HUDPayload(
                 type: .custom,
                 title: "Terminal Hook Installed",
-                subtitle: "Open a new terminal tab to activate",
+                subtitle: "Notifies on commands ≥ \(terminalMinDuration)s (open new tab)",
                 iconName: "terminal.fill",
                 isSuccess: true
             ),
