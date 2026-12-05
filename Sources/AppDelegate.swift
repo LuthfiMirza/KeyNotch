@@ -164,6 +164,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         button.performClick(nil)
     }
     
+    @objc public func openSettings() {
+        SettingsWindowController.shared.show()
+    }
+    
     private func makeContextMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -172,6 +176,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         let titleItem = NSMenuItem(title: "KeyNotch Dynamic Island", action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
         menu.addItem(titleItem)
+        menu.addItem(NSMenuItem.separator())
+        
+        // Open Native Settings Window
+        let settingsItem = NSMenuItem(
+            title: "Settings…",
+            action: #selector(openSettings),
+            keyEquivalent: ","
+        )
+        settingsItem.keyEquivalentModifierMask = .command
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        
         menu.addItem(NSMenuItem.separator())
         
         // Toggle Expand
@@ -225,15 +241,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         micItem.state = MicrophoneService.shared.isMuted ? .on : .off
         menu.addItem(micItem)
         
-        // Hide / Show
-        let hideItem = NSMenuItem(
-            title: IslandState.shared.isHidden ? "Show Island" : "Hide Island",
-            action: #selector(toggleHideIsland),
-            keyEquivalent: ""
-        )
-        hideItem.target = self
-        menu.addItem(hideItem)
-        
         // Screen Color Picker
         let colorItem = NSMenuItem(
             title: "Pick Screen Color (Loupe)",
@@ -244,106 +251,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         colorItem.target = self
         menu.addItem(colorItem)
         
-        // Plain-Text Sanitizer Toggle
-        let cleanTextItem = NSMenuItem(
-            title: "Clean Plain-Text Sanitizer",
-            action: #selector(togglePlainTextCleaner),
+        // Hide / Show
+        let hideItem = NSMenuItem(
+            title: IslandState.shared.isHidden ? "Show Island" : "Hide Island",
+            action: #selector(toggleHideIsland),
             keyEquivalent: ""
         )
-        cleanTextItem.target = self
-        cleanTextItem.state = ClipboardService.shared.autoCleanPlainText ? .on : .off
-        menu.addItem(cleanTextItem)
-        
-        // Paste Next from Sequential Queue
-        let pasteQueueItem = NSMenuItem(
-            title: "Paste Next Snippet (Queue)",
-            action: #selector(pasteNextInQueue),
-            keyEquivalent: "v"
-        )
-        pasteQueueItem.keyEquivalentModifierMask = [.option, .shift]
-        pasteQueueItem.target = self
-        menu.addItem(pasteQueueItem)
-        
-        // Network Speed in Compact Notch
-        let netItem = NSMenuItem(
-            title: "Network Speed in Notch",
-            action: #selector(toggleNetworkSpeedInNotch),
-            keyEquivalent: ""
-        )
-        netItem.target = self
-        netItem.state = NetworkMonitorService.shared.showInCompactNotch ? .on : .off
-        menu.addItem(netItem)
-        
-        // Market Ticker in Compact Notch
-        let marketItem = NSMenuItem(
-            title: "Market Ticker in Notch",
-            action: #selector(toggleMarketTickerInNotch),
-            keyEquivalent: ""
-        )
-        marketItem.target = self
-        marketItem.state = MarketTickerService.shared.showTickerInCompactNotch ? .on : .off
-        menu.addItem(marketItem)
-        
-        menu.addItem(NSMenuItem.separator())
-        
-        // HUD Live Previews
-        let testChargingItem = NSMenuItem(
-            title: "⚡ Test Charging HUD (70%)",
-            action: #selector(testChargingHUD),
-            keyEquivalent: ""
-        )
-        testChargingItem.target = self
-        menu.addItem(testChargingItem)
-        
-        let testBluetoothItem = NSMenuItem(
-            title: "🎧 Test Bluetooth HUD (AirBuds Pro)",
-            action: #selector(testBluetoothHUD),
-            keyEquivalent: ""
-        )
-        testBluetoothItem.target = self
-        menu.addItem(testBluetoothItem)
-        
-        // WhatsApp Island Notifications
-        let waItem = NSMenuItem(
-            title: "WhatsApp Island Notifications",
-            action: #selector(toggleWhatsAppNotifications),
-            keyEquivalent: ""
-        )
-        waItem.target = self
-        waItem.state = WhatsAppNotificationService.shared.isEnabled ? .on : .off
-        menu.addItem(waItem)
-        
-        let testWAItem = NSMenuItem(
-            title: "💬 Test WhatsApp Quick Reply (DynaCall)",
-            action: #selector(testWhatsAppHUD),
-            keyEquivalent: ""
-        )
-        testWAItem.target = self
-        menu.addItem(testWAItem)
-        
-        let testCallItem = NSMenuItem(
-            title: "📞 Test Incoming Audio Call (Wesley Tingey)",
-            action: #selector(testIncomingCallHUD),
-            keyEquivalent: ""
-        )
-        testCallItem.target = self
-        menu.addItem(testCallItem)
-        
-        let testVideoCallItem = NSMenuItem(
-            title: "📹 Test WhatsApp Video Call (VC + Camera)",
-            action: #selector(testIncomingVideoCallHUD),
-            keyEquivalent: ""
-        )
-        testVideoCallItem.target = self
-        menu.addItem(testVideoCallItem)
-        
-        let testActiveCallItem = NSMenuItem(
-            title: "🟢 Test Active Call Timer & Waveform",
-            action: #selector(testActiveCall),
-            keyEquivalent: ""
-        )
-        testActiveCallItem.target = self
-        menu.addItem(testActiveCallItem)
+        hideItem.target = self
+        menu.addItem(hideItem)
         
         menu.addItem(NSMenuItem.separator())
         

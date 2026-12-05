@@ -331,17 +331,19 @@ public struct NotchRootView: View {
                 
                 Spacer()
                 
-                // Gear Settings Button (Screenshot Match!)
+                // Gear Settings Button -> Opens Native macOS Settings Window
                 Button(action: {
-                    AppDelegate.shared?.showMenu()
+                    SettingsWindowController.shared.show()
                 }) {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.45))
-                        .frame(width: 22, height: 22)
+                        .foregroundColor(.white.opacity(0.6))
+                        .frame(width: 24, height: 24)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(Circle())
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help("KeyNotch Menu / Pengaturan")
+                .help("KeyNotch Settings")
                 .padding(.trailing, 16)
             }
             .padding(.top, 4)
