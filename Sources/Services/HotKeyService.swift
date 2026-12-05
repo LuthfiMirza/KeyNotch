@@ -6,6 +6,7 @@ public final class HotKeyService {
     
     private var toggleHotKeyRef: EventHotKeyRef?
     private var queueHotKeyRef: EventHotKeyRef?
+    private var ocrHotKeyRef: EventHotKeyRef?
     private var eventHandler: EventHandlerRef?
     
     private init() {}
@@ -41,7 +42,21 @@ public final class HotKeyService {
             NSLog("[KeyNotch HotKey] Failed to register Option + Shift + V: %d", queueStatus)
         }
         
-        // Install Event Handler for both hotkeys
+        // 3. Register Option + Shift + O (id: 3) -> 1-Click Screen OCR
+        let ocrID = EventHotKeyID(signature: signature, id: 3)
+        let ocrStatus = RegisterEventHotKey(
+            UInt32(kVK_ANSI_O),
+            UInt32(optionKey | shiftKey),
+            ocrID,
+            GetApplicationEventTarget(),
+            0,
+            &ocrHotKeyRef
+        )
+        if ocrStatus != noErr {
+            NSLog("[KeyNotch HotKey] Failed to register Option + Shift + O: %d", ocrStatus)
+        }
+        
+        // Install Event Handler for all hotkeys
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
             eventKind: UInt32(kEventHotKeyPressed)
@@ -67,6 +82,8 @@ public final class HotKeyService {
                             IslandState.shared.toggleExpand()
                         } else if hotKeyID.id == 2 {
                             ClipboardService.shared.popNextInQueue()
+                        } else if hotKeyID.id == 3 {
+                            FileConverterService.shared.captureScreenAndOCR()
                         }
                     }
                 }
@@ -91,6 +108,10 @@ public final class HotKeyService {
         if let ref = queueHotKeyRef {
             UnregisterEventHotKey(ref)
             queueHotKeyRef = nil
+        }
+        if let ref = ocrHotKeyRef {
+            UnregisterEventHotKey(ref)
+            ocrHotKeyRef = nil
         }
         if let handler = eventHandler {
             RemoveEventHandler(handler)

@@ -148,4 +148,45 @@ public final class FileConverterService {
             }
         }
     }
+    
+    // MARK: - 1-Click Interactive Screen OCR (Snip & Copy Text)
+    
+    public func captureScreenAndOCR() {
+        // Collapse notch first so it does not obstruct the area being captured
+        DispatchQueue.main.async {
+            if IslandState.shared.isExpanded {
+                IslandState.shared.collapse()
+            }
+        }
+        
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.18) { [weak self] in
+            let tempURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("keynotch_ocr_\(UUID().uuidString).png")
+            
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            task.arguments = ["-i", "-x", tempURL.path]
+            task.standardOutput = Pipe()
+            task.standardError = Pipe()
+            
+            do {
+                try task.run()
+                task.waitUntilExit()
+                
+                // If user pressed Esc / cancelled, file will not exist
+                guard task.terminationStatus == 0,
+                      FileManager.default.fileExists(atPath: tempURL.path) else {
+                    try? FileManager.default.removeItem(at: tempURL)
+                    return
+                }
+                
+                self?.performOCR(on: tempURL) { _ in
+                    try? FileManager.default.removeItem(at: tempURL)
+                }
+            } catch {
+                NSLog("[KeyNotch ScreenOCR] screencapture error: %@", error.localizedDescription)
+                try? FileManager.default.removeItem(at: tempURL)
+            }
+        }
+    }
 }

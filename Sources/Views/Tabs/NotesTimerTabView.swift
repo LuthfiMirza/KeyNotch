@@ -364,7 +364,30 @@ public struct NotesTimerTabView: View {
                 presetButton(name: "5m", minutes: 5, title: "Short Break")
                 presetButton(name: "15m", minutes: 15, title: "Long Break")
             }
+            
+            // Quick Add Strip (+1m / +5m / +10m)
+            HStack(spacing: 6) {
+                quickAddButton(label: "+1m", minutes: 1)
+                quickAddButton(label: "+5m", minutes: 5)
+                quickAddButton(label: "+10m", minutes: 10)
+            }
         }
+    }
+    
+    private func quickAddButton(label: String, minutes: Int) -> some View {
+        Button(action: {
+            pomodoro.addMinutes(minutes)
+        }) {
+            Text(label)
+                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                .foregroundColor(.green.opacity(0.9))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 3.5)
+                .background(Color.green.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(PlainButtonStyle())
+        .help("Tambah \(minutes) menit ke timer")
     }
     
     private func presetButton(name: String, minutes: Int, title: String) -> some View {

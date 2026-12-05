@@ -221,7 +221,28 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
-                } else if !pomodoro.isRunning && (ai.claude != nil || agents.claude != .sleeping) {
+                } else if pomodoro.isRunning {
+                    HStack(spacing: 4) {
+                        ZStack {
+                            Circle()
+                                .stroke(ringColor.opacity(0.22), lineWidth: 3)
+                            Circle()
+                                .trim(from: 0, to: CGFloat(progressValue))
+                                .stroke(
+                                    ringColor,
+                                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                                )
+                                .rotationEffect(.degrees(-90))
+                        }
+                        .frame(width: 14, height: 14)
+                        
+                        Text(pomodoro.formattedTime)
+                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .foregroundColor(ringColor)
+                            .monospacedDigit()
+                            .fixedSize()
+                    }
+                } else if ai.claude != nil || agents.claude != .sleeping {
                     HStack(spacing: 3) {
                         PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
                             .frame(width: 20, height: 15)
@@ -246,7 +267,7 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: 48, alignment: .leading)
+            .frame(width: pomodoro.isRunning ? 68 : 48, alignment: .leading)
             .padding(.leading, 14)
             
             Spacer(minLength: 0)

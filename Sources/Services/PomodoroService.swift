@@ -64,6 +64,34 @@ public final class PomodoroService: ObservableObject {
         remainingSeconds = totalDuration
     }
     
+    public func addMinutes(_ minutes: Int) {
+        let delta = minutes * 60
+        if !isRunning && remainingSeconds == totalDuration && currentPresetName != "Quick Timer" {
+            // Start fresh quick timer when adding from an idle preset
+            currentPresetName = "Quick Timer"
+            totalDuration = delta
+            remainingSeconds = delta
+            start()
+        } else {
+            totalDuration += delta
+            remainingSeconds += delta
+            if currentPresetName != "Quick Timer" {
+                currentPresetName = "Quick Timer"
+            }
+            if !isRunning {
+                start()
+            }
+        }
+    }
+    
+    public func startQuickTimer(minutes: Int) {
+        pause()
+        currentPresetName = "Quick Timer"
+        totalDuration = minutes * 60
+        remainingSeconds = totalDuration
+        start()
+    }
+    
     private func handleCompleted() {
         pause()
         remainingSeconds = 0
