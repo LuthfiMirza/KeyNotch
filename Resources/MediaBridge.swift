@@ -43,6 +43,7 @@ let jsonPath = "/tmp/keynotch_media.json"
 let artPath = "/tmp/keynotch_artwork.jpg"
 
 var currentIsPlaying = false
+var lastArtworkData: Data?
 var pollTimer: Timer?
 
 func cleanVideoTitle(_ str: String) -> String {
@@ -124,7 +125,10 @@ func updateNowPlaying() {
             
             var hasArtwork = false
             if let artData = dict["kMRMediaRemoteNowPlayingInfoArtworkData"] as? Data {
-                try? artData.write(to: URL(fileURLWithPath: artPath), options: .atomic)
+                if artData != lastArtworkData || !FileManager.default.fileExists(atPath: artPath) {
+                    try? artData.write(to: URL(fileURLWithPath: artPath), options: .atomic)
+                    lastArtworkData = artData
+                }
                 hasArtwork = true
             }
             

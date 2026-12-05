@@ -36,6 +36,10 @@ public final class MediaRemoteService: ObservableObject {
     // Polling timer (active when expanded or playing)
     private var fallbackTimer: Timer?
     
+    // Avoid redundant work while the bridge is already pushing updates
+    private var lastBridgeUpdate = Date.distantPast
+    private var lastArtworkModified: Date?
+    
     private init() {
         loadMediaRemote()
         startMediaBridgeIfNeeded()
@@ -111,7 +115,10 @@ public final class MediaRemoteService: ObservableObject {
     public func startTimer() {
         guard fallbackTimer == nil else { return }
         fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            self?.refreshNowPlaying()
+            guard let self = self else { return }
+            // The bridge pushes once a second during playback; only poll if it goes quiet
+            guard Date().timeIntervalSince(self.lastBridgeUpdate) > 2.5 else { return }
+            self.refreshNowPlaying()
         }
     }
     
@@ -151,6 +158,7 @@ public final class MediaRemoteService: ObservableObject {
     }
     
     @objc private func handleBridgeMediaUpdated() {
+        lastBridgeUpdate = Date()
         readBridgePayload()
     }
     
@@ -187,8 +195,12 @@ public final class MediaRemoteService: ObservableObject {
         let artworkPath = json["artworkPath"] as? String ?? ""
         
         var newArtwork: NSImage? = nil
-        if !artworkPath.isEmpty && FileManager.default.fileExists(atPath: artworkPath) {
+        // Decode the cover only when the file actually changed
+        if !artworkPath.isEmpty,
+           let modified = (try? FileManager.default.attributesOfItem(atPath: artworkPath))?[.modificationDate] as? Date,
+           modified != lastArtworkModified || artwork == nil {
             newArtwork = NSImage(contentsOfFile: artworkPath)
+            lastArtworkModified = modified
         }
         
         DispatchQueue.main.async { [weak self] in
@@ -196,13 +208,15 @@ public final class MediaRemoteService: ObservableObject {
             let titleChanged = (self.title != newTitle || self.artist != newArtist)
             
             if !newTitle.isEmpty {
-                self.title = newTitle
-                self.artist = newArtist.isEmpty ? "Unknown Artist" : newArtist
-                self.album = newAlbum
-                self.duration = newDuration
-                self.elapsedTime = newElapsed
-                self.isPlaying = newIsPlaying
-                self.hasActiveMedia = true
+                // @Published notifies even for identical values, so assign only on change
+                let displayArtist = newArtist.isEmpty ? "Unknown Artist" : newArtist
+                if self.title != newTitle { self.title = newTitle }
+                if self.artist != displayArtist { self.artist = displayArtist }
+                if self.album != newAlbum { self.album = newAlbum }
+                if self.duration != newDuration { self.duration = newDuration }
+                if self.elapsedTime != newElapsed { self.elapsedTime = newElapsed }
+                if self.isPlaying != newIsPlaying { self.isPlaying = newIsPlaying }
+                if !self.hasActiveMedia { self.hasActiveMedia = true }
                 if let newArtwork = newArtwork {
                     self.artwork = newArtwork
                     self.updateAmbientColor(from: newArtwork)
