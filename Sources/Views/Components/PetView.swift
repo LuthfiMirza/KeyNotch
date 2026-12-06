@@ -4,31 +4,80 @@ import AppKit
 public enum PetKind { case claude, codex, couple }
 public enum PetMood: Equatable { case idle, working, permission, happy, tired, sleeping }
 
+
+/// Look of the couple characters. Values index into the palettes below so they persist as small integers.
+public struct CoupleStyle: Codable, Equatable {
+    public var hijab = 0, girlSkin = 0, top = 0, glasses = true
+    public var hair = 0, boySkin = 0, shirt = 0, watch = true
+    public init() {}
+    
+    public static let skins: [NSColor] = [
+        NSColor(red: 0.922, green: 0.749, blue: 0.620, alpha: 1), NSColor(red: 0.960, green: 0.800, blue: 0.680, alpha: 1),
+        NSColor(red: 0.851, green: 0.635, blue: 0.478, alpha: 1), NSColor(red: 0.620, green: 0.430, blue: 0.320, alpha: 1)]
+    public static let hijabs: [NSColor] = [
+        NSColor(red: 0.847, green: 0.706, blue: 0.737, alpha: 1), NSColor(red: 0.930, green: 0.890, blue: 0.810, alpha: 1),
+        NSColor(white: 0.16, alpha: 1), NSColor(red: 0.16, green: 0.21, blue: 0.40, alpha: 1),
+        NSColor(red: 0.55, green: 0.70, blue: 0.58, alpha: 1), NSColor(red: 0.66, green: 0.52, blue: 0.70, alpha: 1)]
+    /// Base color and stripe or pattern color
+    public static let tops: [(NSColor, NSColor)] = [
+        (NSColor(red: 0.612, green: 0.765, blue: 0.910, alpha: 1), NSColor(red: 0.910, green: 0.604, blue: 0.627, alpha: 1)),
+        (NSColor(red: 0.940, green: 0.600, blue: 0.480, alpha: 1), NSColor(red: 0.176, green: 0.294, blue: 0.231, alpha: 1)),
+        (NSColor(red: 0.690, green: 0.800, blue: 0.650, alpha: 1), NSColor(red: 0.930, green: 0.930, blue: 0.900, alpha: 1)),
+        (NSColor(red: 0.760, green: 0.700, blue: 0.880, alpha: 1), NSColor(red: 0.950, green: 0.800, blue: 0.850, alpha: 1))]
+    public static let hairs: [NSColor] = [
+        NSColor(red: 0.106, green: 0.106, blue: 0.122, alpha: 1), NSColor(red: 0.260, green: 0.170, blue: 0.110, alpha: 1),
+        NSColor(red: 0.520, green: 0.320, blue: 0.170, alpha: 1), NSColor(red: 0.650, green: 0.650, blue: 0.670, alpha: 1)]
+    public static let shirts: [NSColor] = [
+        NSColor(red: 0.165, green: 0.208, blue: 0.400, alpha: 1), NSColor(red: 0.140, green: 0.300, blue: 0.220, alpha: 1),
+        NSColor(white: 0.12, alpha: 1), NSColor(red: 0.480, green: 0.150, blue: 0.180, alpha: 1),
+        NSColor(white: 0.88, alpha: 1)]
+    
+    func clamped(_ i: Int, _ count: Int) -> Int { min(max(i, 0), count - 1) }
+    
+    var girlPalette: [Character: NSColor] {
+        let skin = Self.skins[clamped(girlSkin, Self.skins.count)]
+        let top = Self.tops[clamped(self.top, Self.tops.count)]
+        return ["H": Self.hijabs[clamped(hijab, Self.hijabs.count)], "F": skin,
+                "G": glasses ? NSColor(red: 0.478, green: 0.353, blue: 0.290, alpha: 1) : skin,
+                "B": top.0, "s": top.1, "J": NSColor(red: 0.435, green: 0.608, blue: 0.788, alpha: 1), "S": NSColor(white: 0.95, alpha: 1)]
+    }
+    
+    var boyPalette: [Character: NSColor] {
+        let skin = Self.skins[clamped(boySkin, Self.skins.count)]
+        return ["K": Self.hairs[clamped(hair, Self.hairs.count)], "F": skin, "k": NSColor(white: 0.13, alpha: 1),
+                "N": Self.shirts[clamped(shirt, Self.shirts.count)],
+                "w": watch ? NSColor(red: 0.753, green: 0.769, blue: 0.800, alpha: 1) : skin,
+                "P": NSColor(white: 0.15, alpha: 1), "Z": NSColor(white: 0.33, alpha: 1)]
+    }
+}
+
 /// Original pixel pets, animated by Core Animation so the app does no per-frame work.
 /// Calm moods only move when `lively` is set (the AI tab); events always move.
 public struct PetView: NSViewRepresentable {
     let kind: PetKind
     let mood: PetMood
     let lively: Bool
+    let style: CoupleStyle
     
-    public init(kind: PetKind, mood: PetMood, lively: Bool) {
+    public init(kind: PetKind, mood: PetMood, lively: Bool, style: CoupleStyle = CoupleStyle()) {
         self.kind = kind
         self.mood = mood
         self.lively = lively
+        self.style = style
     }
     
     public func makeNSView(context: Context) -> PetLayerView { PetLayerView() }
     
     public func updateNSView(_ view: PetLayerView, context: Context) {
-        view.configure(kind: kind, mood: mood, lively: lively)
+        view.configure(kind: kind, mood: mood, lively: lively, style: style)
     }
 }
 
 public final class PetLayerView: NSView {
     private typealias R = (CGFloat, CGFloat, CGFloat, CGFloat)
-    private struct Setup: Equatable { let kind: PetKind; let mood: PetMood; let lively: Bool; let size: CGSize }
+    private struct Setup: Equatable { let kind: PetKind; let mood: PetMood; let lively: Bool; let size: CGSize; let style: CoupleStyle }
     
-    private var wanted: (PetKind, PetMood, Bool) = (.claude, .idle, false)
+    private var wanted: (PetKind, PetMood, Bool, CoupleStyle) = (.claude, .idle, false, CoupleStyle())
     private var built: Setup?
     
     override init(frame: NSRect) {
@@ -41,8 +90,8 @@ public final class PetLayerView: NSView {
     // Clicks go to the SwiftUI view underneath
     public override func hitTest(_ point: NSPoint) -> NSView? { nil }
     
-    func configure(kind: PetKind, mood: PetMood, lively: Bool) {
-        wanted = (kind, mood, lively)
+    func configure(kind: PetKind, mood: PetMood, lively: Bool, style: CoupleStyle) {
+        wanted = (kind, mood, lively, style)
         needsLayout = true
     }
     
@@ -59,12 +108,12 @@ public final class PetLayerView: NSView {
     }
     
     private func rebuild() {
-        let (kind, mood, lively) = wanted
-        let setup = Setup(kind: kind, mood: mood, lively: lively, size: bounds.size)
+        let (kind, mood, lively, style) = wanted
+        let setup = Setup(kind: kind, mood: mood, lively: lively, size: bounds.size, style: style)
         guard setup != built, bounds.width > 0, let root = layer else { return }
         built = setup
         root.sublayers?.forEach { $0.removeFromSuperlayer() }
-        if kind == .couple { rebuildCouple(root: root, mood: mood, lively: lively); return }
+        if kind == .couple { rebuildCouple(root: root, mood: mood, lively: lively, style: style); return }
         
         let body = CALayer()
         body.frame = bounds
@@ -140,21 +189,11 @@ public final class PetLayerView: NSView {
         "..HHHHHHHH..", ".HHHHHHHHHH.", ".HHBBBBBBHH.", "..BBsBBsBB..", ".FBBBBBBBBF.", "..BBsBBsBB..",
         "..JJJJJJJJ..", "..JJJJJJJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..",
         "..SSS..SSS..", "..SSS..SSS.."]
-    private static let girlPalette: [Character: NSColor] = [
-        "H": NSColor(red: 0.847, green: 0.706, blue: 0.737, alpha: 1), "F": NSColor(red: 0.922, green: 0.749, blue: 0.620, alpha: 1),
-        "G": NSColor(red: 0.478, green: 0.353, blue: 0.290, alpha: 1), "B": NSColor(red: 0.612, green: 0.765, blue: 0.910, alpha: 1),
-        "s": NSColor(red: 0.910, green: 0.604, blue: 0.627, alpha: 1), "J": NSColor(red: 0.435, green: 0.608, blue: 0.788, alpha: 1),
-        "S": NSColor(white: 0.95, alpha: 1)]
     private static let boyRows = [
         "...KKKKKK...", "..KKKKKKKK..", "..KKKKKKKK..", "..KFFFFFFK..", "..FFkFFkFF..", "..FFFFFFFF..",
         "...FFFFFF...", "....FFFF....", "..NNNNNNNN..", ".NNNNNNNNNN.", ".NNNNNNNNNN.", ".FNNNNNNNNF.",
         ".wNNNNNNNNF.", "..PPPPPPPP..", "..PPPPPPPP..", "..PPP..PPP..", "..PPP..PPP..", "..PPP..PPP..",
         "..ZZZ..ZZZ..", "..ZZZ..ZZZ.."]
-    private static let boyPalette: [Character: NSColor] = [
-        "K": NSColor(red: 0.106, green: 0.106, blue: 0.122, alpha: 1), "F": NSColor(red: 0.851, green: 0.635, blue: 0.478, alpha: 1),
-        "k": NSColor(white: 0.13, alpha: 1), "N": NSColor(red: 0.165, green: 0.208, blue: 0.400, alpha: 1),
-        "w": NSColor(red: 0.753, green: 0.769, blue: 0.800, alpha: 1), "P": NSColor(white: 0.15, alpha: 1),
-        "Z": NSColor(white: 0.33, alpha: 1)]
     
     private func character(_ rows: [String], _ palette: [Character: NSColor], column: Int, cell: CGFloat, in root: CALayer) -> CALayer {
         let holder = CALayer()
@@ -178,10 +217,10 @@ public final class PetLayerView: NSView {
         return holder
     }
     
-    private func rebuildCouple(root: CALayer, mood: PetMood, lively: Bool) {
+    private func rebuildCouple(root: CALayer, mood: PetMood, lively: Bool, style: CoupleStyle) {
         let cell = min(bounds.width / 26, bounds.height / 20)
-        let girl = character(Self.girlRows, Self.girlPalette, column: 0, cell: cell, in: root)
-        let boy = character(Self.boyRows, Self.boyPalette, column: 14, cell: cell, in: root)
+        let girl = character(Self.girlRows, style.girlPalette, column: 0, cell: cell, in: root)
+        let boy = character(Self.boyRows, style.boyPalette, column: 14, cell: cell, in: root)
         let sleepy = mood == .sleeping || mood == .tired
         if sleepy { girl.opacity = 0.6; boy.opacity = 0.6 }
         

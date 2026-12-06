@@ -246,7 +246,7 @@ public struct CompactNotchView: View {
                 } else if state.showAIPetsInCompactNotch && (ai.claude != nil || agents.claude != .sleeping) {
                     HStack(spacing: 3) {
                         if state.useCouplePet {
-                            PetView(kind: .couple, mood: PetMoods.claude(), lively: false)
+                            PetView(kind: .couple, mood: PetMoods.claude(), lively: false, style: state.coupleStyle)
                                 .frame(width: 29, height: 22)
                         } else {
                             PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
