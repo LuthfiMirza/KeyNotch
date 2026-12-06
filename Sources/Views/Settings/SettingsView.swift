@@ -299,7 +299,8 @@ private struct SettingsRow<Control: View>: View {
                 
                 Spacer(minLength: 12)
                 
-                control
+                // The text column gives way first, so badges and buttons never wrap
+                control.layoutPriority(1)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -336,6 +337,8 @@ private struct SettingsPillButton: View {
                 }
                 Text(title)
                     .font(.system(size: 11.5, weight: .medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .foregroundColor(tint == .white ? .white : tint)
             .padding(.horizontal, 10)
@@ -363,6 +366,8 @@ private struct StatusBadge: View {
             Text(text)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(color)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -1185,11 +1190,61 @@ private struct AIDevSettingsSection: View {
     @ObservedObject var ai = AIUsageService.shared
     @ObservedObject var agents = AgentStatusService.shared
     @ObservedObject var devTools = DevToolsService.shared
+    @ObservedObject var hooks = ClaudeHookManager.shared
+    
+    private func quotaToggle(_ title: String, _ subtitle: String, _ key: String, divider: Bool) -> some View {
+        SettingsRow(title: title, subtitle: subtitle, showDivider: divider) {
+            DefaultsSwitch(key: key)
+        }
+    }
+    
+    private var hookBadge: (String, Color) {
+        switch hooks.health {
+        case .installed: return ("Installed", .green)
+        case .partial: return ("Incomplete", .orange)
+        case .notInstalled: return ("Not Installed", .gray)
+        case .conflict: return ("Needs Attention", .red)
+        }
+    }
+    
+    private func confirmInstall() {
+        let alert = NSAlert()
+        alert.messageText = "Install Claude Code hooks?"
+        alert.informativeText = "KeyNotch will add 6 hooks and a status line to ~/.claude/settings.json so the notch can show Claude's state and quota.\n\nOnly session state, times and quota numbers are saved. Prompts, commands and file paths are never recorded. A backup of the file is saved first, and your other settings stay as they are."
+        alert.addButton(withTitle: "Install")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { hooks.install() }
+    }
+    
+    private func confirmUninstall() {
+        let alert = NSAlert()
+        alert.messageText = "Remove KeyNotch's Claude Code hooks?"
+        alert.informativeText = "Only KeyNotch's own entries are removed from ~/.claude/settings.json. Hooks and settings that you or other tools added are kept. A backup is saved first."
+        alert.addButton(withTitle: "Remove")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        if alert.runModal() == .alertFirstButtonReturn { hooks.uninstall() }
+    }
     
     private var claudeHookInstalled: Bool {
-        let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keynotch")
-        return FileManager.default.fileExists(atPath: base.appendingPathComponent("claude-status-hook.py").path)
-            && FileManager.default.fileExists(atPath: base.appendingPathComponent("claude-statusline.py").path)
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let base = home.appendingPathComponent(".keynotch")
+        let scripts = ["claude-status-hook.py", "claude-statusline.py"]
+        guard scripts.allSatisfy({ FileManager.default.fileExists(atPath: base.appendingPathComponent($0).path) }) else { return false }
+        // The scripts alone do nothing: Claude Code must also reference them (only checks names, never shows the file)
+        let settings = home.appendingPathComponent(".claude/settings.json")
+        guard let text = try? String(contentsOf: settings, encoding: .utf8) else { return false }
+        return scripts.allSatisfy { text.contains($0) }
+    }
+    
+    private var agentStatusText: String {
+        switch agents.claude {
+        case .working: return "Working"
+        case .permission: return "Waiting for permission"
+        case .done: return "Just finished"
+        case .idle: return "Idle"
+        case .sleeping: return "No active session"
+        }
     }
     
     private var nineRouterStatus: (String, Color) {
@@ -1207,18 +1262,25 @@ private struct AIDevSettingsSection: View {
             SettingsCard("Claude Code & 9router") {
                 SettingsRow(
                     title: "Claude Hook & Status Line",
-                    subtitle: claudeSummaryText,
-                    showDivider: true
+                    subtitle: hooks.detail + (ai.claude?.updatedAt != nil ? " · quota \(claudeSummaryText)" : ""),
+                    showDivider: hooks.feedback != nil
                 ) {
                     HStack(spacing: 8) {
-                        StatusBadge(
-                            text: claudeHookInstalled ? "Installed" : "Not Found",
-                            color: claudeHookInstalled ? .green : .orange
-                        )
-                        SettingsPillButton("Refresh", icon: "arrow.clockwise") {
-                            ai.refresh(force: true)
+                        StatusBadge(text: hookBadge.0, color: hookBadge.1)
+                        if hooks.health == .installed || hooks.health == .partial {
+                            SettingsPillButton("Test", icon: "checkmark.seal") { hooks.runTest() }
+                            SettingsPillButton("Uninstall", icon: "trash", tint: .red) { confirmUninstall() }
+                        } else if hooks.health == .notInstalled {
+                            SettingsPillButton("Install", icon: "square.and.arrow.down", tint: .green) { confirmInstall() }
+                        }
+                        if hooks.health == .partial {
+                            SettingsPillButton("Repair", icon: "wrench.and.screwdriver", tint: .orange) { confirmInstall() }
                         }
                     }
+                }
+                
+                if let feedback = hooks.feedback {
+                    SettingsRow(title: feedback, subtitle: nil, showDivider: true) { EmptyView() }
                 }
                 
                 SettingsRow(
@@ -1236,6 +1298,13 @@ private struct AIDevSettingsSection: View {
                         }
                     }
                 }
+            }
+            
+            SettingsCard("Quota Alerts") {
+                quotaToggle("Live Claude limits via Keychain", "Reads Claude Code's own login token from Keychain to ask Anthropic for current limits. The token is never stored or logged. Off = use the statusline snapshot only", ClaudeLiveUsage.prefKey, divider: true)
+                quotaToggle("Warn at 80% used", "One HUD per limit window when usage crosses 80%", AIUsageService.prefWarn80, divider: true)
+                quotaToggle("Warn at 95% used", "One HUD per limit window when usage crosses 95%", AIUsageService.prefWarn95, divider: true)
+                quotaToggle("Notify when a limit resets", "Only after a reset was actually observed, never from stale data", AIUsageService.prefReset, divider: false)
             }
             
             SettingsCard("Localhost Port Radar") {
@@ -1305,6 +1374,7 @@ private struct AIDevSettingsSection: View {
         }
         .onAppear {
             devTools.refreshTerminalHookStatus()
+            hooks.refresh()
         }
     }
     
@@ -1313,7 +1383,7 @@ private struct AIDevSettingsSection: View {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
             let pctText = ai.claudeFiveHour.map { " · \(Int($0.rounded()))% left" } ?? ""
-            return "Updated \(f.string(from: updated))\(pctText) · Status: \(agents.claude)"
+            return "Last quota data \(f.string(from: updated))\(pctText) · \(agentStatusText)"
         }
         return "Appears automatically after Claude Code responds in your terminal"
     }
@@ -1377,6 +1447,19 @@ private struct PermissionsAboutSettingsSection: View {
                 permissionRow(title: "Full Disk Access", subtitle: "Allows reading local WhatsApp Desktop messages & calls", granted: launch.fullDiskAccessGranted, pane: .fullDiskAccess, showDivider: false)
             }
             
+            SettingsCard("Privacy & Data") {
+                ForEach(Array(Self.dataNotes.enumerated()), id: \.offset) { index, note in
+                    SettingsRow(title: note.0, subtitle: note.1, showDivider: true) { EmptyView() }
+                }
+                SettingsRow(
+                    title: "Delete KeyNotch data",
+                    subtitle: "Clears clipboard history, paste queue, file shelf, Claude status files and saved quota numbers. Settings, hooks and other apps' data stay.",
+                    showDivider: false
+                ) {
+                    SettingsPillButton("Delete…", icon: "trash", tint: .red) { confirmDeleteData() }
+                }
+            }
+            
             SettingsCard("About KeyNotch") {
                 SettingsRow(title: "Version", subtitle: "Zero-Xcode Native Swift · AppKit + SwiftUI", showDivider: true) {
                     Text("1.0.0")
@@ -1399,6 +1482,34 @@ private struct PermissionsAboutSettingsSection: View {
         }
     }
     
+    private static let dataNotes: [(String, String)] = [
+        ("WhatsApp & Calls", "Reads WhatsApp Desktop's local message and call databases, read-only, to show alerts. Nothing is sent anywhere. Turn it off in WhatsApp & Calls."),
+        ("Calendar", "Reads upcoming event titles and meeting links on this Mac to power the Join button."),
+        ("Clipboard & File Shelf", "Keeps recent copied text and the files you staged, on this Mac only."),
+        ("Camera & Microphone", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
+        ("Claude Code", "Hooks save session state and times; the status line saves quota percentages. Prompts, commands and paths are never stored."),
+        ("9router", "Reads quota through your own login on 127.0.0.1. KeyNotch never sees your password."),
+        ("Internet", "lrclib.net (song and artist, for lyrics), CoinGecko, Yahoo Finance and open.er-api.com (prices), Open-Meteo and Aladhan (your chosen city, for weather and prayer times), and a ping to 1.1.1.1 or 8.8.8.8.")
+    ]
+    
+    private func confirmDeleteData() {
+        let alert = NSAlert()
+        alert.messageText = "Delete KeyNotch data?"
+        alert.informativeText = "This clears clipboard history, the paste queue, the file shelf and KeyNotch's Claude status files. It cannot be undone. Your files, settings and hooks are not touched."
+        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        ClipboardService.shared.clearHistory()
+        ClipboardService.shared.clearQueue()
+        FileShelfService.shared.clearAll()
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keynotch")
+        let agents = (try? FileManager.default.contentsOfDirectory(at: folder.appendingPathComponent("agents"), includingPropertiesForKeys: nil)) ?? []
+        agents.filter { $0.pathExtension == "json" }.forEach { try? FileManager.default.removeItem(at: $0) }
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("claude-usage.json"))
+        AIUsageService.shared.loadClaude()
+    }
+    
     private func permissionRow(
         title: String,
         subtitle: String,
@@ -1414,5 +1525,23 @@ private struct PermissionsAboutSettingsSection: View {
                 }
             }
         }
+    }
+}
+
+
+/// Switch backed by a UserDefaults flag (default on) that redraws when flipped
+private struct DefaultsSwitch: View {
+    let key: String
+    @State private var isOn: Bool
+    
+    init(key: String) {
+        self.key = key
+        _isOn = State(initialValue: (UserDefaults.standard.object(forKey: key) as? Bool) ?? true)
+    }
+    
+    var body: some View {
+        Toggle("", isOn: Binding(get: { isOn }, set: { isOn = $0; UserDefaults.standard.set($0, forKey: key) }))
+            .toggleStyle(.switch)
+            .labelsHidden()
     }
 }
