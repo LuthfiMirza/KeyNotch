@@ -28,7 +28,10 @@ public enum FeatureCatalog {
                     icon: "eye.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false),
         FeatureInfo(id: "worklimit", title: "Batas jam kerja",
                     subtitle: "Sekali per malam pada jam yang dipilih: satu HUD \"simpan pekerjaan\", dan pet mengantuk sampai pukul 05.00. Satu timer sekali-bunyi; dihitung ulang saat Mac bangun atau zona waktu berubah.",
-                    icon: "moon.zzz.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false)
+                    icon: "moon.zzz.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false),
+        FeatureInfo(id: "tasbih", title: "Penghitung dzikir",
+                    subtitle: "Tekan ⌥ ⇧ T untuk menambah satu hitungan dari aplikasi mana pun, dengan HUD singkat. Target 33, 99, atau kustom. Reset otomatis saat tanggal berganti; tanpa timer.",
+                    icon: "circle.grid.3x3.fill", category: "Ibadah", defaultEnabled: false)
     ]
     public static var categories: [String] {
         var seen: [String] = []
@@ -42,7 +45,8 @@ public final class ModuleRegistry: ObservableObject {
     public static let shared = ModuleRegistry(defaults: .standard, catalog: FeatureCatalog.all, factories: [
         "hydration": { HydrationModule.shared },
         "breaks": { BreakReminderModule.shared },
-        "worklimit": { WorkLimitModule.shared }
+        "worklimit": { WorkLimitModule.shared },
+        "tasbih": { TasbihModule.shared }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []
