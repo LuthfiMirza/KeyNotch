@@ -22,7 +22,10 @@ public enum FeatureCatalog {
     public static let all: [FeatureInfo] = [
         FeatureInfo(id: "hydration", title: "Minum dan peregangan",
                     subtitle: "Penghitung harian satu klik untuk gelas air dan peregangan. Reset otomatis saat tanggal berganti; tidak memakai timer.",
-                    icon: "drop.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false)
+                    icon: "drop.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false),
+        FeatureInfo(id: "breaks", title: "Istirahat mata 20-20-20",
+                    subtitle: "Satu pengingat \"lihat jauh 20 detik\" setiap interval waktu layar aktif. Berhenti saat layar terkunci, meeting, atau layar penuh. Satu timer sekali-bunyi selama menyala.",
+                    icon: "eye.fill", category: "Kesehatan dan ritme kerja", defaultEnabled: false)
     ]
     public static var categories: [String] {
         var seen: [String] = []
@@ -34,7 +37,8 @@ public enum FeatureCatalog {
 /// Keeps which modules are on and owns the instances of the enabled ones only.
 public final class ModuleRegistry: ObservableObject {
     public static let shared = ModuleRegistry(defaults: .standard, catalog: FeatureCatalog.all, factories: [
-        "hydration": { HydrationModule.shared }
+        "hydration": { HydrationModule.shared },
+        "breaks": { BreakReminderModule.shared }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []
