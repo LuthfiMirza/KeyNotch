@@ -14,6 +14,7 @@ public struct CompactNotchView: View {
     @ObservedObject var privacy = PrivacyGuardService.shared
     @ObservedObject var ai = AIUsageService.shared
     @ObservedObject var agents = AgentStatusService.shared
+    @ObservedObject var profile = ProfileService.shared
     @ObservedObject var daily = DailyInfoService.shared
     
     @State private var currentTime: String = ""
@@ -222,7 +223,7 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
-                } else if agents.waitingCount > 0 && state.showAIPetsInCompactNotch {
+                } else if agents.waitingCount > 0 && (state.showAIPetsInCompactNotch && !profile.hidesCompactAI) {
                     // Priority among the shared slots: waiting for you > timer > pet.
                     // Only this pill reacts to a click (opens Claude); the rest of the notch keeps expanding.
                     Button(action: { agents.openClaude() }) {
@@ -262,7 +263,7 @@ public struct CompactNotchView: View {
                             .monospacedDigit()
                             .fixedSize()
                     }
-                } else if state.showAIPetsInCompactNotch && (ai.claude != nil || agents.claude != .sleeping) {
+                } else if (state.showAIPetsInCompactNotch && !profile.hidesCompactAI) && (ai.claude != nil || agents.claude != .sleeping) {
                     HStack(spacing: 3) {
                         if state.useCouplePet {
                             PetView(kind: .couple, mood: PetMoods.claude(), lively: false, style: state.coupleStyle)
@@ -292,7 +293,7 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : (state.showAIPetsInCompactNotch && state.useCouplePet && ai.claudeFiveHour != nil ? 64 : 48), alignment: .leading)
+            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : ((state.showAIPetsInCompactNotch && !profile.hidesCompactAI) && state.useCouplePet && ai.claudeFiveHour != nil ? 64 : 48), alignment: .leading)
             .padding(.leading, 14)
             
             Spacer(minLength: 0)
@@ -374,7 +375,7 @@ public struct CompactNotchView: View {
                             .foregroundColor(.white.opacity(0.9))
                             .lineLimit(1)
                     }
-                } else if state.showAIPetsInCompactNotch, let left = ai.codexFiveHour {
+                } else if (state.showAIPetsInCompactNotch && !profile.hidesCompactAI), let left = ai.codexFiveHour {
                     HStack(spacing: 3) {
                         petPercent(left)
                         PetView(kind: .codex, mood: PetMoods.codex(), lively: false)

@@ -70,12 +70,12 @@ public final class AIUsageService: NSObject, ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(type: .custom, title: "\(name) \(used)% terpakai", subtitle: "Sisa \(Int(remaining.rounded()))%",
                            iconName: "exclamationmark.triangle.fill", isSuccess: false),
-                duration: 3.5)
+                duration: 3.5, passive: true)
         case .reset(let name):
             IslandState.shared.triggerHUD(
                 HUDPayload(type: .custom, title: "\(name) sudah reset", subtitle: "Kuota segar lagi",
                            iconName: "arrow.clockwise.circle.fill", isSuccess: true),
-                duration: 3.0)
+                duration: 3.0, passive: true)
             guard windowID == "five_hour" || windowID == "claude_five_hour" || windowID == "session" else { return }
             let flag: ReferenceWritableKeyPath<AIUsageService, Bool> = source == "claude" ? \.claudeCelebrating : \.codexCelebrating
             self[keyPath: flag] = true

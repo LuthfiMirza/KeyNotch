@@ -269,7 +269,8 @@ public final class DevToolsService: ObservableObject {
                     iconName: succeeded ? "terminal.fill" : "exclamationmark.triangle.fill",
                     isSuccess: succeeded
                 ),
-                duration: 3.0
+                duration: 3.0,
+                passive: true
             )
         }
     }

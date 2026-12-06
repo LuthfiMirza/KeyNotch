@@ -92,7 +92,8 @@ public final class AgentStatusService: ObservableObject {
     private func notify(_ title: String, _ subtitle: String, _ icon: String) {
         IslandState.shared.triggerHUD(
             HUDPayload(type: .custom, title: title, subtitle: subtitle, iconName: icon, isSuccess: true),
-            duration: 3.0
+            duration: 3.0,
+            passive: true
         )
     }
 }

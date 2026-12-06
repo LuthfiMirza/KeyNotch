@@ -336,7 +336,8 @@ public final class DailyInfoService: ObservableObject {
                 iconName: "moon.stars.fill",
                 isSuccess: true
             ),
-            duration: 4.0
+            duration: 4.0,
+            passive: !isTest
         )
     }
     
