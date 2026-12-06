@@ -40,19 +40,43 @@ public final class NetworkMonitorService: ObservableObject {
     
     private var prevBytes: (inBytes: UInt64, outBytes: UInt64, time: CFAbsoluteTime)?
     private var monitorTimer: Timer?
+    private var monitorInterval: TimeInterval = 0
+    private var sampleCount = 0
+    private var lastPing: Double?
+    private var isSuspended = false   // screen locked or asleep
+    
+    static let activeInterval: TimeInterval = 1.5    // island open: live view
+    private static let compactInterval: TimeInterval = 5.0   // notch pill only
     private var cancellables = Set<AnyCancellable>()
     private let queue = DispatchQueue(label: "com.keynotch.networkmonitor", qos: .utility)
     
     private init() {
         self.showInCompactNotch = UserDefaults.standard.bool(forKey: "showNetworkInCompactNotch")
         
-        // Zero-CPU optimization: Only monitor when Island is expanded OR when user enabled compact view
-        IslandState.shared.$isExpanded
+        // Only monitor when Island is expanded, or for the compact pill while it can actually be seen
+        let state = IslandState.shared
+        Publishers.CombineLatest4(state.$isExpanded, state.$isHidden, state.$isFullScreenAppActive, state.$autoHideOnFullScreen)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.evaluateMonitoringState()
             }
             .store(in: &cancellables)
+        
+        // Nothing is visible while the screen is locked or asleep
+        let distributed = DistributedNotificationCenter.default()
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in ["com.apple.screenIsLocked"] {
+            distributed.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { [weak self] _ in self?.setSuspended(true) }
+        }
+        distributed.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in self?.setSuspended(false) }
+        workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in self?.setSuspended(true) }
+        workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.setSuspended(false) }
+    }
+    
+    private func setSuspended(_ value: Bool) {
+        guard isSuspended != value else { return }
+        isSuspended = value
+        evaluateMonitoringState()
     }
     
     public func toggleShowInCompactNotch() {
@@ -73,30 +97,44 @@ public final class NetworkMonitorService: ObservableObject {
     }
     
     private func evaluateMonitoringState() {
-        let shouldMonitor = IslandState.shared.isExpanded || showInCompactNotch
-        if shouldMonitor {
-            startMonitoring()
+        let state = IslandState.shared
+        let pillVisible = showInCompactNotch && !isSuspended && !state.isHidden
+            && !(state.autoHideOnFullScreen && state.isFullScreenAppActive)
+        if state.isExpanded && !isSuspended {
+            startMonitoring(interval: Self.activeInterval)
+        } else if pillVisible {
+            startMonitoring(interval: Self.compactInterval)
         } else {
             stopMonitoring()
         }
     }
     
     public func startMonitoring() {
-        guard monitorTimer == nil else { return }
-        
-        // Take initial baseline
-        prevBytes = (inBytes: getActiveNetworkBytes().inBytes, outBytes: getActiveNetworkBytes().outBytes, time: CFAbsoluteTimeGetCurrent())
-        sampleNetwork()
-        
-        // 1.5-second interval while active
-        monitorTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+        startMonitoring(interval: Self.activeInterval)
+    }
+    
+    func startMonitoring(interval: TimeInterval) {
+        if monitorTimer != nil {
+            guard interval != monitorInterval else { return }
+            monitorTimer?.invalidate()   // keep the baseline, only change the pace
+        } else {
+            let bytes = getActiveNetworkBytes()
+            prevBytes = (inBytes: bytes.inBytes, outBytes: bytes.outBytes, time: CFAbsoluteTimeGetCurrent())
+            sampleCount = 0
+            sampleNetwork()
+        }
+        monitorInterval = interval
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             self?.sampleNetwork()
         }
+        timer.tolerance = interval * 0.2
+        monitorTimer = timer
     }
     
     public func stopMonitoring() {
         monitorTimer?.invalidate()
         monitorTimer = nil
+        monitorInterval = 0
         prevBytes = nil
         
         DispatchQueue.main.async {
@@ -142,8 +180,13 @@ public final class NetworkMonitorService: ObservableObject {
             
             self.prevBytes = (inBytes: currentBytes.inBytes, outBytes: currentBytes.outBytes, time: currentTime)
             
-            // Measure Ping Latency
-            let ping = self.measureTCPPing(host: "1.1.1.1", port: 53) ?? self.measureTCPPing(host: "8.8.8.8", port: 53)
+            // Latency costs a network connection: while only the compact pill is shown, measure every third sample
+            self.sampleCount += 1
+            var ping = self.lastPing
+            if self.monitorInterval <= Self.activeInterval || self.sampleCount % 3 == 1 {
+                ping = self.measureTCPPing(host: "1.1.1.1", port: 53) ?? self.measureTCPPing(host: "8.8.8.8", port: 53)
+                self.lastPing = ping
+            }
             
             let downStr = self.formatSpeed(downSpeed)
             let upStr = self.formatSpeed(upSpeed)
