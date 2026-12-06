@@ -270,3 +270,13 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Baris pintasan "Tambah hitungan dzikir" di halaman Pintasan hanya muncul saat modul menyala.
 - 22 tes (state murni + siklus hidup dengan hotkey palsu) + uji hotkey Carbon asli: daftar → pemilik kedua gagal → lepas → pemilik kedua berhasil, lalu 5x daftar/lepas semua berhasil (membuktikan pelepasan benar-benar membebaskan tombol).
 - Catatan jujur: satu asersi "toggle storm" di skrip uji ditulis longgar; pembuktian sebenarnya ada pada uji hotkey Carbon asli. Belum diuji: menekan ⌥⇧T sungguhan di app dan HUD-nya, dan bentrok dengan app lain.
+
+## Hasil modul 5 (D14 pengingat tagihan bulanan)
+
+- Manual saja: nama, tanggal jatuh tempo (1–31, dipendekkan sesuai panjang bulan), jumlah opsional. Hanya pengingat, tidak ada pembayaran.
+- Nama yang mirip nomor rekening/kartu (8+ digit) ditolak. Maksimal 20 tagihan, nama maksimal 40 karakter.
+- Pengingat H-3 dan hari-H pukul 09.00, sekali per tagihan per jatuh tempo. Hari yang terlewat tidak dikejar. Satu timer sekali jalan, dihitung ulang saat bangun/ganti zona waktu/ganti hari. Saat rapat/layar penuh: coba lagi 20 menit.
+- Notifikasi hanya memuat nama, tidak pernah jumlah.
+- Data tidak masuk ekspor pengaturan. "Hapus data KeyNotch" ikut menghapus daftar tagihan.
+- Teruji: 46 pemeriksaan harness (validasi, tanggal, H-3/H-0, tanpa pengulangan, rapat, bangun siang, stop + callback terlambat, observer 3 → 0).
+- Belum diverifikasi di jendela nyata: tampilan form Tambah tagihan, VoiceOver, HUD di layar sungguhan.
