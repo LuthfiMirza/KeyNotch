@@ -43,6 +43,9 @@ let jsonPath = "/tmp/keynotch_media.json"
 let artPath = "/tmp/keynotch_artwork.jpg"
 
 var currentIsPlaying = false
+// Progress is only needed every second while the island is open; otherwise report changes only
+var fastPace = false
+var lastReported = ""
 var lastArtworkData: Data?
 var pollTimer: Timer?
 
@@ -176,7 +179,11 @@ func updateNowPlaying() {
     }
 }
 
-func writePayload(title: String, artist: String, album: String, duration: Double, elapsed: Double, isPlaying: Bool, hasArtwork: Bool) {
+func writePayload(title: String, artist: String, album: String, duration: Double, elapsed: Double, isPlaying: Bool, hasArtwork: Bool, force: Bool = false) {
+    let signature = "\(title)|\(artist)|\(album)|\(Int(duration))|\(isPlaying)|\(hasArtwork)"
+    let changed = signature != lastReported
+    lastReported = signature
+    let shouldPublish = changed || fastPace || force
     let payload: [String: Any] = [
         "title": title,
         "artist": artist,
@@ -189,7 +196,7 @@ func writePayload(title: String, artist: String, album: String, duration: Double
         "timestamp": Date().timeIntervalSince1970
     ]
     
-    if let data = try? JSONSerialization.data(withJSONObject: payload, options: []) {
+    if shouldPublish, let data = try? JSONSerialization.data(withJSONObject: payload, options: []) {
         try? data.write(to: URL(fileURLWithPath: jsonPath), options: .atomic)
         DistributedNotificationCenter.default().postNotificationName(
             NSNotification.Name("com.keynotch.mediaUpdated"),
@@ -202,7 +209,7 @@ func writePayload(title: String, artist: String, album: String, duration: Double
     // Manage polling timer
     if isPlaying {
         if pollTimer == nil {
-            pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            pollTimer = Timer.scheduledTimer(withTimeInterval: fastPace ? 1.0 : 5.0, repeats: true) { _ in
                 updateNowPlaying()
             }
         }
@@ -245,7 +252,16 @@ dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.seek"), objec
     }
 }
 dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.requestSync"), object: nil, queue: .main) { _ in
+    lastReported = ""   // a direct request always gets an answer
     updateNowPlaying()
+}
+dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.pace"), object: nil, queue: .main) { notif in
+    let fast = (notif.userInfo?["fast"] as? String) == "1"
+    guard fast != fastPace else { return }
+    fastPace = fast
+    pollTimer?.invalidate()
+    pollTimer = nil
+    updateNowPlaying()   // restarts the timer at the new pace
 }
 
 // Watchdog timer: automatically exit if orphaned (parent PID becomes 1)

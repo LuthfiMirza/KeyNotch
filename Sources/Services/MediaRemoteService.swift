@@ -66,6 +66,10 @@ public final class MediaRemoteService: ObservableObject {
         p.standardError = Pipe()
         try? p.run()
         bridgeProcess = p
+        // A freshly started bridge begins at the slow pace; tell it if the island is already open
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            if IslandState.shared.isExpanded { self?.sendPace(fast: true) }
+        }
     }
     
     private func loadMediaRemote() {
@@ -102,14 +106,26 @@ public final class MediaRemoteService: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] expanded in
                 guard let self = self else { return }
+                // The per-second progress is only needed while the island is open
+                self.sendPace(fast: expanded)
                 if expanded {
                     self.startTimer()
                     self.refreshNowPlaying()
-                } else if !self.isPlaying {
+                } else {
                     self.stopTimer()
                 }
             }
             .store(in: &cancellables)
+    }
+    
+    /// Tells the bridge whether to report playback progress every second (island open) or only on changes
+    private func sendPace(fast: Bool) {
+        DistributedNotificationCenter.default().postNotificationName(
+            NSNotification.Name("com.keynotch.command.pace"),
+            object: nil,
+            userInfo: ["fast": fast ? "1" : "0"],
+            deliverImmediately: true
+        )
     }
     
     public func startTimer() {
@@ -222,9 +238,9 @@ public final class MediaRemoteService: ObservableObject {
                     self.updateAmbientColor(from: newArtwork)
                 }
                 
-                if newIsPlaying && self.fallbackTimer == nil {
+                if IslandState.shared.isExpanded {
                     self.startTimer()
-                } else if !newIsPlaying && !IslandState.shared.isExpanded {
+                } else {
                     self.stopTimer()
                 }
                 
@@ -315,9 +331,9 @@ public final class MediaRemoteService: ObservableObject {
                             self.isPlaying = playing
                             self.hasActiveMedia = true
                             
-                            if playing && self.fallbackTimer == nil {
+                            if IslandState.shared.isExpanded {
                                 self.startTimer()
-                            } else if !playing && !IslandState.shared.isExpanded {
+                            } else {
                                 self.stopTimer()
                             }
                             
