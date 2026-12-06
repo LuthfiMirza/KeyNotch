@@ -228,3 +228,11 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - `HealthCollector`: hanya fakta lokal saat kartu dibuka atau "Periksa ulang": mtime file agen/notify, `updated_at` snapshot, atribut item Keychain (tanpa membaca isi, tanpa prompt), koneksi TCP 300 ms ke 127.0.0.1:20128, status hook dan zsh. Tanpa timer, tanpa fetch kuota.
 - `AIUsageService.claudeLiveSuccessAt` mencatat waktu fetch live terakhir yang berhasil (bukan tokennya).
 - Render nyata di Mac ini: Hook Claude "Bekerja", snapshot "Bekerja", Keychain "Tidak diketahui", 9router "Tidak diketahui", zsh "Perlu tindakan" (memang belum terpasang). Belum dicakup: helper MediaBridge, hook Codex.
+
+## Hasil A5 (ekspor/impor pengaturan)
+- Daftar izin v1 persis seperti usulan Codex (12 kunci: 7 boolean, 3 angka dari pilihan UI, 2 ID bawaan). Semua kunci lain diabaikan saat impor dan tidak pernah diekspor.
+- Engine murni (`SettingsTransfer`, 17 tes): sentinel privat (kota, port, riwayat clipboard, token) tidak muncul di JSON; nilai tersimpan yang tidak valid tidak diekspor; boolean ketat (1 bukan boolean); angka harus utuh dan dari pilihan UI (durasi terminal hanya 5/10/15/30/60); ID tab harus dikenal; versi skema salah, bukan JSON, dan >16 KB ditolak; satu nilai dikenal yang invalid menolak seluruh berkas; impor ulang berkas sama = nol perubahan.
+- Penerapan lewat objek hidup (`SettingsTransferBridge`) agar efek langsung dan tersimpan lewat jalur yang sama dengan kontrol Settings. Uji dengan HOME palsu: 12 dari 12 kunci terekspor, nilai impor 600/50 terterapkan dan tersimpan, kunci asing `keynotch_weather_city` tidak tersentuh.
+- UI: kartu "Cadangan pengaturan" di Umum; ukuran dicek sebelum dibaca, pratinjau lama → baru, Batal = nol perubahan, tidak menelusuri Keychain/direktori data.
+- Bug yang tertangkap saat uji: getter di tabel akses mengembalikan `()` (tipe closure salah) sehingga ekspor kosong; diperbaiki dengan tipe `Accessor` eksplisit.
+- Belum diuji: dialog NSSavePanel/NSOpenPanel dan NSAlert di jendela asli.
