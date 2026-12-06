@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-public enum PetKind { case claude, codex }
+public enum PetKind { case claude, codex, couple }
 public enum PetMood: Equatable { case idle, working, permission, happy, tired, sleeping }
 
 /// Original pixel pets, animated by Core Animation so the app does no per-frame work.
@@ -64,6 +64,7 @@ public final class PetLayerView: NSView {
         guard setup != built, bounds.width > 0, let root = layer else { return }
         built = setup
         root.sublayers?.forEach { $0.removeFromSuperlayer() }
+        if kind == .couple { rebuildCouple(root: root, mood: mood, lively: lively); return }
         
         let body = CALayer()
         body.frame = bounds
@@ -128,6 +129,102 @@ public final class PetLayerView: NSView {
         case .sleeping:
             let z = add([(19, 0, 4, 1), (21, 1, 1, 1), (20, 2, 1, 1), (19, 3, 4, 1)], .systemBlue, to: body)
             loop(z, "transform.translation.y", [0, unit * 4], 2.0)
+            loop(z, "opacity", [1, 0], 2.0)
+        }
+    }
+    
+
+    // MARK: - Couple (two 12 x 20 chibi sprites side by side, 26 x 20 grid)
+    private static let girlRows = [
+        "....HHHH....", "...HHHHHH...", "..HHHHHHHH..", "..HHFFFFHH..", "..HGGFFGGH..", "..HHFFFFHH..",
+        "..HHHHHHHH..", ".HHHHHHHHHH.", ".HHBBBBBBHH.", "..BBsBBsBB..", ".FBBBBBBBBF.", "..BBsBBsBB..",
+        "..JJJJJJJJ..", "..JJJJJJJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..", "..JJJ..JJJ..",
+        "..SSS..SSS..", "..SSS..SSS.."]
+    private static let girlPalette: [Character: NSColor] = [
+        "H": NSColor(red: 0.847, green: 0.706, blue: 0.737, alpha: 1), "F": NSColor(red: 0.922, green: 0.749, blue: 0.620, alpha: 1),
+        "G": NSColor(red: 0.478, green: 0.353, blue: 0.290, alpha: 1), "B": NSColor(red: 0.612, green: 0.765, blue: 0.910, alpha: 1),
+        "s": NSColor(red: 0.910, green: 0.604, blue: 0.627, alpha: 1), "J": NSColor(red: 0.435, green: 0.608, blue: 0.788, alpha: 1),
+        "S": NSColor(white: 0.95, alpha: 1)]
+    private static let boyRows = [
+        "...KKKKKK...", "..KKKKKKKK..", "..KKKKKKKK..", "..KFFFFFFK..", "..FFkFFkFF..", "..FFFFFFFF..",
+        "...FFFFFF...", "....FFFF....", "..NNNNNNNN..", ".NNNNNNNNNN.", ".NNNNNNNNNN.", ".FNNNNNNNNF.",
+        ".wNNNNNNNNF.", "..PPPPPPPP..", "..PPPPPPPP..", "..PPP..PPP..", "..PPP..PPP..", "..PPP..PPP..",
+        "..ZZZ..ZZZ..", "..ZZZ..ZZZ.."]
+    private static let boyPalette: [Character: NSColor] = [
+        "K": NSColor(red: 0.106, green: 0.106, blue: 0.122, alpha: 1), "F": NSColor(red: 0.851, green: 0.635, blue: 0.478, alpha: 1),
+        "k": NSColor(white: 0.13, alpha: 1), "N": NSColor(red: 0.165, green: 0.208, blue: 0.400, alpha: 1),
+        "w": NSColor(red: 0.753, green: 0.769, blue: 0.800, alpha: 1), "P": NSColor(white: 0.15, alpha: 1),
+        "Z": NSColor(white: 0.33, alpha: 1)]
+    
+    private func character(_ rows: [String], _ palette: [Character: NSColor], column: Int, cell: CGFloat, in root: CALayer) -> CALayer {
+        let holder = CALayer()
+        holder.frame = bounds
+        root.addSublayer(holder)
+        var paths: [Character: CGMutablePath] = [:]
+        for (y, row) in rows.enumerated() {
+            for (x, ch) in row.enumerated() where palette[ch] != nil {
+                let path = paths[ch] ?? CGMutablePath()
+                path.addRect(CGRect(x: CGFloat(column + x) * cell, y: bounds.height - CGFloat(y + 1) * cell, width: cell, height: cell))
+                paths[ch] = path
+            }
+        }
+        for (ch, path) in paths {
+            let shape = CAShapeLayer()
+            shape.frame = bounds
+            shape.path = path
+            shape.fillColor = palette[ch]?.cgColor
+            holder.addSublayer(shape)
+        }
+        return holder
+    }
+    
+    private func rebuildCouple(root: CALayer, mood: PetMood, lively: Bool) {
+        let cell = min(bounds.width / 26, bounds.height / 20)
+        let girl = character(Self.girlRows, Self.girlPalette, column: 0, cell: cell, in: root)
+        let boy = character(Self.boyRows, Self.boyPalette, column: 14, cell: cell, in: root)
+        let sleepy = mood == .sleeping || mood == .tired
+        if sleepy { girl.opacity = 0.6; boy.opacity = 0.6 }
+        
+        let calm = mood == .idle || mood == .tired || mood == .sleeping
+        if calm && !lively { return }
+        
+        switch mood {
+        case .idle:
+            loop(girl, "transform.translation.y", [0, cell, 0], 1.6)
+            let boyBob = CAKeyframeAnimation(keyPath: "transform.translation.y")
+            boyBob.values = [0, cell, 0]
+            boyBob.duration = 1.6
+            boyBob.beginTime = CACurrentMediaTime() + 0.5
+            boyBob.fillMode = .backwards
+            boyBob.repeatCount = .infinity
+            boy.add(boyBob, forKey: "bob")
+        case .working:
+            loop(girl, "transform.translation.y", [0, cell * 0.8, 0], 0.32)
+            loop(boy, "transform.translation.y", [cell * 0.8, 0, cell * 0.8], 0.32)
+        case .permission:
+            let mark = CAShapeLayer()
+            let path = CGMutablePath()
+            path.addRect(CGRect(x: 12 * cell, y: bounds.height - 6 * cell, width: 2 * cell, height: 5 * cell))
+            path.addRect(CGRect(x: 12 * cell, y: bounds.height - 9 * cell, width: 2 * cell, height: 2 * cell))
+            mark.path = path
+            mark.fillColor = NSColor.systemOrange.cgColor
+            root.addSublayer(mark)
+            loop(girl, "transform.translation.y", [0, cell * 3, 0, 0], 0.7)
+            loop(mark, "opacity", [1, 0.2, 1], 0.7)
+        case .happy:
+            loop(girl, "transform.translation.y", [0, cell * 3, 0], 0.5)
+            loop(boy, "transform.translation.y", [cell * 3, 0, cell * 3], 0.5)
+        case .tired, .sleeping:
+            let z = CAShapeLayer()
+            let path = CGMutablePath()
+            path.addRect(CGRect(x: 11 * cell, y: bounds.height - 3 * cell, width: 4 * cell, height: cell))
+            path.addRect(CGRect(x: 13 * cell, y: bounds.height - 4 * cell, width: cell, height: cell))
+            path.addRect(CGRect(x: 12 * cell, y: bounds.height - 5 * cell, width: cell, height: cell))
+            path.addRect(CGRect(x: 11 * cell, y: bounds.height - 6 * cell, width: 4 * cell, height: cell))
+            z.path = path
+            z.fillColor = NSColor.systemBlue.cgColor
+            root.addSublayer(z)
+            loop(z, "transform.translation.y", [0, cell * 4], 2.0)
             loop(z, "opacity", [1, 0], 2.0)
         }
     }

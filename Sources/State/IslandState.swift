@@ -142,6 +142,11 @@ public final class IslandState: ObservableObject {
             UserDefaults.standard.set(showAIPetsInCompactNotch, forKey: "keynotch_show_ai_pets_compact")
         }
     }
+    @Published public var useCouplePet: Bool {
+        didSet {
+            UserDefaults.standard.set(useCouplePet, forKey: "keynotch_couple_pet")
+        }
+    }
     @Published public var showTimerInCompactNotch: Bool {
         didSet {
             UserDefaults.standard.set(showTimerInCompactNotch, forKey: "keynotch_show_timer_compact")
@@ -199,6 +204,7 @@ public final class IslandState: ObservableObject {
         let savedWidth = UserDefaults.standard.integer(forKey: "keynotch_expanded_width")
         self.expandedWidthPreset = [520, 540, 600].contains(savedWidth) ? savedWidth : 540
         self.showAIPetsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_ai_pets_compact") as? Bool ?? true
+        self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {

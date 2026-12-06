@@ -245,8 +245,13 @@ public struct CompactNotchView: View {
                     }
                 } else if state.showAIPetsInCompactNotch && (ai.claude != nil || agents.claude != .sleeping) {
                     HStack(spacing: 3) {
-                        PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
-                            .frame(width: 20, height: 15)
+                        if state.useCouplePet {
+                            PetView(kind: .couple, mood: PetMoods.claude(), lively: false)
+                                .frame(width: 29, height: 22)
+                        } else {
+                            PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
+                                .frame(width: 20, height: 15)
+                        }
                         if let left = ai.claudeFiveHour { petPercent(left) }
                     }
                 } else {
@@ -268,7 +273,7 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : 48, alignment: .leading)
+            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : (state.showAIPetsInCompactNotch && state.useCouplePet && ai.claudeFiveHour != nil ? 64 : 48), alignment: .leading)
             .padding(.leading, 14)
             
             Spacer(minLength: 0)

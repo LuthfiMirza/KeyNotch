@@ -807,6 +807,16 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
+                    title: "Couple Characters Instead of Claude Pet",
+                    subtitle: "Show the two chibi characters in the compact notch for Claude activity",
+                    showDivider: true
+                ) {
+                    Toggle("", isOn: $state.useCouplePet)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
                     title: "Show Timer Countdown in Compact Notch",
                     subtitle: "Display live MM:SS ring & countdown while Focus/Quick Timer is running",
                     showDivider: true
