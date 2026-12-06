@@ -27,4 +27,10 @@ public enum AgentAggregator {
         if let at = sessions.map({ $0.at }).max(), now - at < sleepAfter { return (.idle, at + sleepAfter) }
         return (.sleeping, nil)
     }
+    
+    /// Sessions still waiting for the user (oldest first). A wait that got no follow-up event
+    /// expires after busyLimit and is dropped as unknown rather than treated as approved.
+    public static func waiting(_ sessions: [AgentSnapshot], now: TimeInterval) -> [AgentSnapshot] {
+        sessions.filter { $0.state == "permission" && now - $0.at < busyLimit }.sorted { $0.at < $1.at }
+    }
 }

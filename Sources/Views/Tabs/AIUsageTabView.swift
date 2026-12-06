@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 public struct AIUsageTabView: View {
     @ObservedObject var ai = AIUsageService.shared
@@ -22,6 +23,7 @@ public struct AIUsageTabView: View {
             .frame(height: 166)
             
             HStack(spacing: 10) {
+                if agents.waitingCount > 0 { waitingPill }
                 Text(updated).font(.system(size: 10)).foregroundColor(.gray)
                 Spacer()
                 smallButton("arrow.clockwise", help: "Muat ulang") { ai.refresh(force: true) }
@@ -32,6 +34,29 @@ public struct AIUsageTabView: View {
         .foregroundColor(.white)
         .padding(.horizontal, 16)
         .onAppear { ai.refresh() }
+    }
+    
+    /// Only opens the app; approving a request is always done by the user inside Claude
+    private var waitingPill: some View {
+        Button {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
+                NSWorkspace.shared.open(url)
+            }
+        } label: {
+            let since = agents.oldestWaiting.map { Self.age($0) } ?? ""
+            Text("\(agents.waitingCount) sesi butuh kamu\(since.isEmpty ? "" : " · \(since)")")
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(Color.orange.opacity(0.28)))
+                .foregroundColor(.orange)
+        }
+        .buttonStyle(.plain)
+        .help("Buka Claude")
+    }
+    
+    private static func age(_ date: Date) -> String {
+        let m = Int(Date().timeIntervalSince(date) / 60)
+        return m < 1 ? "baru saja" : "\(m) mnt"
     }
     
     private func header(_ kind: PetKind, _ name: String, _ mood: PetMood, _ left: Double?, _ fiveHour: AIQuota?) -> some View {

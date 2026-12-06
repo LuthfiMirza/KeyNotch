@@ -7,6 +7,9 @@ public final class AgentStatusService: ObservableObject {
     public static let shared = AgentStatusService()
     
     @Published public private(set) var claude: AgentActivity = .sleeping
+    /// Number of sessions waiting for the user, and since when the oldest one has been waiting
+    @Published public private(set) var waitingCount = 0
+    @Published public private(set) var oldestWaiting: Date?
     
     private let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".keynotch")
     private var agentsFolder: URL { root.appendingPathComponent("agents") }
@@ -52,6 +55,10 @@ public final class AgentStatusService: ObservableObject {
         let sessions = readSessions()
         let now = Date().timeIntervalSince1970
         let (next, until) = AgentAggregator.evaluate(sessions, now: now)
+        let queue = AgentAggregator.waiting(sessions, now: now)
+        if waitingCount != queue.count { waitingCount = queue.count }
+        let oldest = queue.first.map { Date(timeIntervalSince1970: $0.at) }
+        if oldestWaiting != oldest { oldestWaiting = oldest }
         
         expiry?.invalidate()
         expiry = nil
