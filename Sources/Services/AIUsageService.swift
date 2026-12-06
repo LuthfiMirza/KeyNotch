@@ -35,16 +35,52 @@ public final class AIUsageService: NSObject, ObservableObject {
         return quota.remainingPercent
     }
     
-    private var lastSeen: [String: Double] = [:]
+    // MARK: - Alerts (thresholds once per window, resets only when actually observed)
     
-    /// A big jump upwards means the window just reset
-    private func celebrateIfReset(_ key: String, _ remaining: Double?, _ flag: ReferenceWritableKeyPath<AIUsageService, Bool>) {
-        guard let now = remaining else { return }
-        if let before = lastSeen[key], now - before > 30 {
+    static let prefWarn80 = "keynotch_quota_warn80"
+    static let prefWarn95 = "keynotch_quota_warn95"
+    static let prefReset = "keynotch_quota_notify_reset"
+    private static let memoryKey = "keynotch_quota_alert_memory_v1"
+    
+    private func alertPrefs() -> QuotaAlertPrefs {
+        let d = UserDefaults.standard
+        func flag(_ k: String) -> Bool { (d.object(forKey: k) as? Bool) ?? true }
+        return QuotaAlertPrefs(warnAt80: flag(Self.prefWarn80), warnAt95: flag(Self.prefWarn95), notifyReset: flag(Self.prefReset))
+    }
+    
+    private func processAlerts(_ quotas: [AIQuota], source: String, title: String, observedAt: Date) {
+        let defaults = UserDefaults.standard
+        var all = (defaults.data(forKey: Self.memoryKey)).flatMap { try? JSONDecoder().decode([String: QuotaMemory].self, from: $0) } ?? [:]
+        let prefs = alertPrefs()
+        let now = Date()
+        for quota in quotas {
+            let key = "\(source)_\(quota.id)"
+            let obs = QuotaObservation(key: key, name: "\(title) · \(quota.label)", remaining: quota.remainingPercent,
+                                       resetAt: quota.resetAt, observedAt: observedAt)
+            let result = QuotaAlertEngine.evaluate(obs, memory: all[key], now: now, prefs: prefs)
+            all[key] = result.memory
+            for event in result.events { deliver(event, source: source, windowID: quota.id) }
+        }
+        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: Self.memoryKey) }
+    }
+    
+    private func deliver(_ event: QuotaEvent, source: String, windowID: String) {
+        switch event {
+        case .threshold(let name, let used, let remaining, _):
+            IslandState.shared.triggerHUD(
+                HUDPayload(type: .custom, title: "\(name) \(used)% terpakai", subtitle: "Sisa \(Int(remaining.rounded()))%",
+                           iconName: "exclamationmark.triangle.fill", isSuccess: false),
+                duration: 3.5)
+        case .reset(let name):
+            IslandState.shared.triggerHUD(
+                HUDPayload(type: .custom, title: "\(name) sudah reset", subtitle: "Kuota segar lagi",
+                           iconName: "arrow.clockwise.circle.fill", isSuccess: true),
+                duration: 3.0)
+            guard windowID == "five_hour" || windowID == "claude_five_hour" || windowID == "session" else { return }
+            let flag: ReferenceWritableKeyPath<AIUsageService, Bool> = source == "claude" ? \.claudeCelebrating : \.codexCelebrating
             self[keyPath: flag] = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?[keyPath: flag] = false }
         }
-        lastSeen[key] = now
     }
     
     static let host = "127.0.0.1"
@@ -66,6 +102,7 @@ public final class AIUsageService: NSObject, ObservableObject {
     
     public func refresh(force: Bool = false) {
         loadClaude()
+        loadClaudeLive(force: force)
         loadQuota(force: force)
     }
     
@@ -130,7 +167,7 @@ public final class AIUsageService: NSObject, ObservableObject {
         quotaState = state
         if case .ready = state {
             quotaUpdatedAt = Date()
-            celebrateIfReset("codex", codexFiveHour, \.codexCelebrating)
+            if case .ready(let quotas) = state { processAlerts(quotas, source: "codex", title: "Codex", observedAt: Date()) }
             login.close()
         }
     }
@@ -145,14 +182,36 @@ public final class AIUsageService: NSObject, ObservableObject {
         }
     }
     
+    // MARK: - Claude live limits (Keychain token, opt-out in Settings)
+    
+    private var liveAt = Date.distantPast
+    private var liveFetching = false
+    
+    /// Called on launch, when the tab opens, on manual refresh and when a Claude turn finishes
+    public func loadClaudeLive(force: Bool = false) {
+        guard ClaudeLiveUsage.isEnabled, !liveFetching, force || Date().timeIntervalSince(liveAt) > 60 else { return }
+        liveFetching = true
+        liveAt = Date()
+        ClaudeLiveUsage.fetch(using: session) { [weak self] usage in
+            guard let self = self else { return }
+            self.liveFetching = false
+            guard let usage = usage else { self.liveAt = .distantPast; return }
+            self.claude = usage
+            self.processAlerts(usage.quotas, source: "claude", title: "Claude", observedAt: usage.updatedAt)
+        }
+    }
+    
     // MARK: - Claude Code limits (snapshot written by the status line script)
     
     public func loadClaude() {
         let url = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".keynotch/claude-usage.json")
-        let next = (try? Data(contentsOf: url)).flatMap { ClaudeUsage.parse($0) }
+        var next = (try? Data(contentsOf: url)).flatMap { ClaudeUsage.parse($0) }
+        // A live reading stays authoritative until the snapshot file is newer than it
+        if let live = claude, liveAt > Date.distantPast, live.updatedAt >= (next?.updatedAt ?? .distantPast),
+           Date().timeIntervalSince(live.updatedAt) < 1800 { next = live }
         if next != claude { claude = next }
-        celebrateIfReset("claude", claudeFiveHour, \.claudeCelebrating)
+        if let usage = next { processAlerts(usage.quotas, source: "claude", title: "Claude", observedAt: usage.updatedAt) }
     }
 }
 

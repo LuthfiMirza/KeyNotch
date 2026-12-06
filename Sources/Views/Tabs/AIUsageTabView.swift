@@ -78,6 +78,8 @@ public struct AIUsageTabView: View {
         if let claude = ai.claude {
             if claude.quotas.isEmpty { note("Limit sudah reset. Menunggu data baru.") }
             ForEach(claude.quotas) { quotaRow($0) }
+            let minutes = Int(Date().timeIntervalSince(claude.updatedAt) / 60)
+            if minutes >= 5 { note("Data \(minutes) mnt lalu. Angka baru muncul saat Claude Code membalas.") }
         } else {
             note("Muncul setelah Claude Code di terminal membalas.")
         }

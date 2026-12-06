@@ -73,6 +73,7 @@ public final class AgentStatusService: ObservableObject {
         guard next != claude else { return }
         claude = next
         guard announce else { return }
+        if next == .done { AIUsageService.shared.loadClaudeLive() }
         if next == .permission {
             notify("Claude butuh izin", "Cek sesi Claude Code kamu", "exclamationmark.bubble.fill")
         } else if next == .done && lastTurnLength > 60 {
