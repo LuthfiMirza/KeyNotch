@@ -47,6 +47,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "tasbih" {
                 TasbihOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "bills" {
+                BillsOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -142,6 +145,66 @@ private struct TasbihOptions: View {
                         .labelsHidden()
                         .accessibilityLabel("Target dzikir kustom")
                 }
+            }
+        }
+    }
+}
+
+
+private struct BillsOptions: View {
+    @ObservedObject var module = BillsModule.shared
+    let showDivider: Bool
+    @State private var name = ""
+    @State private var day = 1
+    @State private var amount = ""
+    @State private var problem: String?
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsRow(
+                title: "Hanya pengingat",
+                subtitle: "KeyNotch tidak membayar apa pun. Jangan masukkan nomor rekening atau kartu. Pengingat muncul 3 hari sebelum dan pada hari jatuh tempo pukul 09.00.",
+                showDivider: true
+            ) { EmptyView() }
+            ForEach(module.bills, id: \.id) { bill in
+                SettingsRow(
+                    title: bill.name,
+                    subtitle: "Tiap tanggal \(bill.dueDay)" + (bill.amount.map { " · \(BillEngine.formatAmount($0))" } ?? ""),
+                    showDivider: true
+                ) {
+                    SettingsPillButton("Hapus", icon: "trash", tint: .red) { module.remove(id: bill.id) }
+                }
+            }
+            SettingsRow(title: "Tambah tagihan", subtitle: problem ?? "Nama, tanggal jatuh tempo, dan jumlah (opsional).", showDivider: showDivider) {
+                HStack(spacing: 6) {
+                    TextField("Nama", text: $name).textFieldStyle(.roundedBorder).frame(width: 110)
+                    Stepper("Tgl \(day)", value: $day, in: 1...31).frame(width: 90)
+                    TextField("Rp", text: $amount).textFieldStyle(.roundedBorder).frame(width: 80)
+                    SettingsPillButton("Tambah", icon: "plus", tint: .purple) { add() }
+                }
+            }
+            if !module.bills.isEmpty {
+                SettingsRow(title: "Hapus semua tagihan", subtitle: "Menghapus daftar dan catatan pengingat.", showDivider: showDivider) {
+                    SettingsPillButton("Hapus semua", icon: "trash", tint: .red) { module.removeAll() }
+                }
+            }
+        }
+    }
+    
+    private func add() {
+        let digits = amount.filter { $0.isNumber }
+        if !amount.isEmpty && digits.isEmpty { problem = "Jumlah harus angka."; return }
+        do {
+            _ = try module.add(name: name, dueDay: day, amount: digits.isEmpty ? nil : Int(digits))
+            name = ""; amount = ""; problem = nil
+        } catch {
+            switch error as? BillError {
+            case .emptyName?: problem = "Nama tidak boleh kosong."
+            case .nameTooLong?: problem = "Nama maksimal 40 karakter."
+            case .looksLikeAccountNumber?: problem = "Nama mirip nomor rekening atau kartu. Hapus angkanya."
+            case .invalidAmount?: problem = "Jumlah di luar batas."
+            case .tooMany?: problem = "Maksimal 20 tagihan."
+            default: problem = "Tagihan tidak bisa ditambahkan."
             }
         }
     }

@@ -1355,7 +1355,7 @@ private struct PermissionsAboutSettingsSection: View {
                 }
                 SettingsRow(
                     title: "Hapus data KeyNotch",
-                    subtitle: "Clears clipboard history, paste queue, file shelf, Claude status files and saved quota numbers. Settings, hooks and other apps' data stay.",
+                    subtitle: "Clears clipboard history, paste queue, file shelf, Claude status files, saved quota numbers and the bill list. Settings, hooks and other apps' data stay.",
                     showDivider: false
                 ) {
                     SettingsPillButton("Hapus…", icon: "trash", tint: .red) { confirmDeleteData() }
@@ -1389,6 +1389,7 @@ private struct PermissionsAboutSettingsSection: View {
         ("Kalender", "Reads upcoming event titles and meeting links on this Mac to power the Join button."),
         ("Papan klip dan rak berkas", "Keeps recent copied text and the files you staged, on this Mac only."),
         ("Kamera dan mikrofon", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
+        ("Pengingat tagihan", "Nama, tanggal, dan jumlah opsional yang kamu ketik disimpan di Mac ini saja. Tidak ada nomor rekening, tidak ada pembayaran. Jumlah tidak pernah ditampilkan di notifikasi."),
         ("Claude Code", "Hooks save session state and times; the status line saves quota percentages. Prompts, commands and paths are never stored."),
         ("9router", "Reads quota through your own login on 127.0.0.1. KeyNotch never sees your password."),
         ("Internet", "lrclib.net (song and artist, for lyrics), CoinGecko, Yahoo Finance and open.er-api.com (prices), Open-Meteo and Aladhan (your chosen city, for weather and prayer times), and a ping to 1.1.1.1 or 8.8.8.8.")
@@ -1410,6 +1411,8 @@ private struct PermissionsAboutSettingsSection: View {
         agents.filter { $0.pathExtension == "json" }.forEach { try? FileManager.default.removeItem(at: $0) }
         try? FileManager.default.removeItem(at: folder.appendingPathComponent("claude-usage.json"))
         AIUsageService.shared.loadClaude()
+        BillsModule.shared.removeAll()
+        BillStore.wipe()
     }
     
     private func permissionRow(
