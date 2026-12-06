@@ -19,6 +19,11 @@ mkdir -p "${RESOURCES_DIR}"
 if [ -f "Resources/MediaBridge.swift" ]; then
     cp -f "Resources/MediaBridge.swift" "${RESOURCES_DIR}/MediaBridge.swift"
 fi
+for script in claude-status-hook.py claude-statusline.py; do
+    if [ -f "Resources/${script}" ]; then
+        cp -f "Resources/${script}" "${RESOURCES_DIR}/${script}"
+    fi
+done
 if [ -f "Resources/keynotch-zsh-hook.zsh" ]; then
     cp -f "Resources/keynotch-zsh-hook.zsh" "${RESOURCES_DIR}/keynotch-zsh-hook.zsh"
 fi
