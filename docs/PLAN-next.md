@@ -222,3 +222,9 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - `DevToolsService.knownServices`: 3306 MySQL/MariaDB, 5432 PostgreSQL, 6379 Redis, 27017 MongoDB, 9200 Elasticsearch, 5672 RabbitMQ dikenali otomatis dari pemindaian socket yang sudah ada (tanpa scanner baru, tanpa koneksi ke layanan). Daftar "Server lokal aktif" menampilkan nama layanan; kartu Port Radar menyebut daftar bawaan.
 - Uji nyata: pemindaian dijalankan dengan listener palsu di 5672 dan 9200 (python) plus mysqld/postgres asli di Mac: semua muncul dengan nama yang benar.
 - Bukan tombol per port: karena semua preset langsung dikenali, tidak ada yang perlu ditekan; port lain tetap lewat kolom "Port tambahan".
+
+## Hasil A6 (cek kesehatan)
+- `HealthEvaluator` (murni, 22 tes fixture): membedakan **bekerja** (teramati ≤24 jam), **terpasang** (ada tapi tanpa bukti), **perlu tindakan**, **tidak diketahui**. Item Keychain tanpa fetch sukses bukan bukti token valid; listener 9router bukan bukti login; timestamp masa depan bukan bukti.
+- `HealthCollector`: hanya fakta lokal saat kartu dibuka atau "Periksa ulang": mtime file agen/notify, `updated_at` snapshot, atribut item Keychain (tanpa membaca isi, tanpa prompt), koneksi TCP 300 ms ke 127.0.0.1:20128, status hook dan zsh. Tanpa timer, tanpa fetch kuota.
+- `AIUsageService.claudeLiveSuccessAt` mencatat waktu fetch live terakhir yang berhasil (bukan tokennya).
+- Render nyata di Mac ini: Hook Claude "Bekerja", snapshot "Bekerja", Keychain "Tidak diketahui", 9router "Tidak diketahui", zsh "Perlu tindakan" (memang belum terpasang). Belum dicakup: helper MediaBridge, hook Codex.
