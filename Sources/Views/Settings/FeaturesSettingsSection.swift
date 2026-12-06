@@ -41,6 +41,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "breaks" {
                 BreakOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "worklimit" {
+                WorkLimitOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -86,6 +89,26 @@ private struct BreakOptions: View {
             .labelsHidden()
             .frame(width: 110)
             .accessibilityLabel("Interval istirahat")
+        }
+    }
+}
+
+private struct WorkLimitOptions: View {
+    @ObservedObject var module = WorkLimitModule.shared
+    let showDivider: Bool
+    
+    var body: some View {
+        SettingsRow(
+            title: "Mulai pukul",
+            subtitle: "Dari jam ini sampai 05.00 pet mengantuk. Pengingatnya sekali per malam.",
+            showDivider: showDivider
+        ) {
+            Picker("", selection: Binding(get: { module.limitHour }, set: { module.setLimitHour($0) })) {
+                ForEach(WorkLimit.hours, id: \.self) { Text(String(format: "%02d.00", $0)).tag($0) }
+            }
+            .labelsHidden()
+            .frame(width: 100)
+            .accessibilityLabel("Jam batas kerja")
         }
     }
 }
