@@ -416,6 +416,8 @@ private struct GeneralSettingsSection: View {
                 }
             }
             
+            SettingsProfileCard()
+            
             SettingsBackupCard()
         }
     }

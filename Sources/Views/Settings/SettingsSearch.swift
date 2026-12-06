@@ -17,6 +17,8 @@ extension SettingsSection {
             "Tab awal saat notch dibuka",
             "Caffeinate (Prevent Sleep)",
             "Bisukan mikrofon global",
+            "Profil aktif",
+            "Profil Kerja Meeting Presentasi",
             "Cadangan pengaturan",
             "Ekspor pengaturan",
             "Impor pengaturan",
