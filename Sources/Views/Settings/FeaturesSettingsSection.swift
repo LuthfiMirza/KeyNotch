@@ -38,6 +38,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "hydration" {
                 HydrationOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "breaks" {
+                BreakOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -57,6 +60,32 @@ private struct HydrationOptions: View {
                 SettingsPillButton("+ Air", icon: "drop.fill", tint: .blue) { module.add(water: 1) }
                 SettingsPillButton("+ Regang", icon: "figure.cooldown", tint: .green) { module.add(stretch: 1) }
             }
+        }
+    }
+}
+
+private struct BreakOptions: View {
+    @ObservedObject var module = BreakReminderModule.shared
+    let showDivider: Bool
+    
+    private static let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+    
+    var body: some View {
+        SettingsRow(
+            title: "Setiap",
+            subtitle: module.nextFire.map { "Berikutnya sekitar \(Self.clock.string(from: $0)) bila layar tetap aktif." } ?? "Menunggu layar aktif.",
+            showDivider: showDivider
+        ) {
+            Picker("", selection: Binding(get: { module.intervalMinutes }, set: { module.setInterval($0) })) {
+                ForEach(BreakReminderModule.intervals, id: \.self) { Text("\($0) menit").tag($0) }
+            }
+            .labelsHidden()
+            .frame(width: 110)
+            .accessibilityLabel("Interval istirahat")
         }
     }
 }
