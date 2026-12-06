@@ -236,3 +236,10 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - UI: kartu "Cadangan pengaturan" di Umum; ukuran dicek sebelum dibaca, pratinjau lama → baru, Batal = nol perubahan, tidak menelusuri Keychain/direktori data.
 - Bug yang tertangkap saat uji: getter di tabel akses mengembalikan `()` (tipe closure salah) sehingga ekspor kosong; diperbaiki dengan tipe `Accessor` eksplisit.
 - Belum diuji: dialog NSSavePanel/NSOpenPanel dan NSAlert di jendela asli.
+
+## Hasil A4 (profil)
+- Profil: Normal, Kerja (tahan HUD pesan WhatsApp), Meeting (tahan pesan + semua HUD pasif: kuota, agen, terminal, adzan), Presentasi (seperti Meeting + sembunyikan AI/pet/antrean di compact). **Tampilan saja**: tidak menulis ulang pengaturan tersimpan, tidak mengaktifkan integrasi/hook/akses data, tidak menyentuh indikator kamera/mikrofon, panggilan masuk, dan umpan balik aksi pengguna (volume, kecerahan, warna disalin, dll.).
+- Kedaluwarsa otomatis (Kerja 8 jam, Meeting/Presentasi 2 jam) agar tidak tertinggal aktif; hanya satu timer sekali-bunyi selama profil aktif; nilai kedaluwarsa tak ada/lewat dibaca Normal.
+- `triggerHUD(passive:)` baru; yang ditandai pasif: kuota (2), agen (1), pengingat adzan (bukan uji), notifikasi perintah terminal. HUD bertipe WhatsApp dianggap pesan. HUD lain tetap umpan balik langsung.
+- Uji: 13 tes engine; uji HUD nyata per profil (volume/panggilan selalu tampil; WhatsApp tertahan di Kerja/Meeting/Presentasi; pasif tertahan di Meeting/Presentasi); pengaturan tersimpan tidak berubah; `clear()` memulihkan.
+- Keputusan saya (bisa diubah): daftar yang pasif; Kerja tidak menahan kuota/agen. Belum diuji: Presentasi di notch compact sungguhan, dan HUD antrean saat profil berakhir.
