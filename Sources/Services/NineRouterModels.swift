@@ -73,4 +73,22 @@ public struct ClaudeUsage: Equatable {
         }
         return ClaudeUsage(quotas: quotas, updatedAt: Date(timeIntervalSince1970: updated))
     }
+    
+    /// Reads the answer of Anthropic's usage endpoint (same numbers the Claude app shows).
+    public static func parseLive(_ data: Data, now: Date = Date()) -> ClaudeUsage? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        let quotas: [AIQuota] = [("five_hour", "5 jam", "claude_five_hour"), ("seven_day", "Mingguan", "claude_seven_day")]
+            .compactMap { key, label, id in
+                guard let window = root[key] as? [String: Any] else { return nil }
+                guard let used = (window["utilization_precise"] as? NSNumber ?? window["utilization"] as? NSNumber)?.doubleValue else { return nil }
+                let reset = (window["resets_at"] as? String).flatMap { iso.date(from: $0) ?? plain.date(from: $0) }
+                if let reset = reset, reset <= now { return nil }
+                return AIQuota(id: id, label: label, remainingPercent: max(0, min(100, 100 - used)), resetAt: reset)
+            }
+        guard !quotas.isEmpty else { return nil }
+        return ClaudeUsage(quotas: quotas, updatedAt: now)
+    }
 }
