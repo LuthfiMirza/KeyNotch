@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// "Fitur" page: a switch per module, grouped by category. The list comes from the static catalog,
+/// so opening this page never creates a module. A module's options show only while it is on.
+struct FeaturesSettingsSection: View {
+    @ObservedObject var registry = ModuleRegistry.shared
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(FeatureCatalog.categories, id: \.self) { category in
+                SettingsCard(category) {
+                    let items = FeatureCatalog.all.filter { $0.category == category }
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        FeatureRow(item: item, registry: registry, showDivider: index < items.count - 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct FeatureRow: View {
+    let item: FeatureInfo
+    @ObservedObject var registry: ModuleRegistry
+    let showDivider: Bool
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsRow(title: item.title, subtitle: item.subtitle, showDivider: registry.isEnabled(item.id) || showDivider) {
+                Toggle("", isOn: Binding(
+                    get: { registry.isEnabled(item.id) },
+                    set: { registry.setEnabled(item.id, $0) }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .accessibilityLabel(item.title)
+            }
+            if registry.isEnabled(item.id), item.id == "hydration" {
+                HydrationOptions(showDivider: showDivider)
+            }
+        }
+    }
+}
+
+private struct HydrationOptions: View {
+    @ObservedObject var module = HydrationModule.shared
+    let showDivider: Bool
+    
+    var body: some View {
+        SettingsRow(
+            title: "Hari ini: \(module.state.water)/\(module.target) gelas · \(module.state.stretch)× peregangan",
+            subtitle: "Reset otomatis saat tanggal berganti.",
+            showDivider: showDivider
+        ) {
+            HStack(spacing: 6) {
+                SettingsPillButton("−", icon: "drop", tint: .blue) { module.add(water: -1) }
+                SettingsPillButton("+ Air", icon: "drop.fill", tint: .blue) { module.add(water: 1) }
+                SettingsPillButton("+ Regang", icon: "figure.cooldown", tint: .green) { module.add(stretch: 1) }
+            }
+        }
+    }
+}

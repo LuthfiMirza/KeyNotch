@@ -251,6 +251,8 @@ public struct SettingsRootView: View {
             NotchHUDSettingsSection()
         case .productivity:
             ProductivitySettingsSection()
+        case .features:
+            FeaturesSettingsSection()
         case .whatsapp:
             WhatsAppSettingsSection()
         case .aiDev:

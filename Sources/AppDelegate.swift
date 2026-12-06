@@ -28,6 +28,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         _ = PrivacyGuardService.shared
         _ = AgentStatusService.shared
         _ = DevToolsService.shared
+        ModuleRegistry.shared.startEnabled()
         _ = AudioDeviceService.shared
         _ = DailyInfoService.shared
         AIUsageService.shared.refresh()

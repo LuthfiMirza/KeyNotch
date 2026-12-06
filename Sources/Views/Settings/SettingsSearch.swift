@@ -56,6 +56,7 @@ extension SettingsSection {
             "Data papan klip",
             "Pemilih warna layar",
         ]
+        case .features: return FeatureCatalog.all.flatMap { [$0.title, $0.category] }
         case .whatsapp: return [
             "Notifikasi WhatsApp di notch",
             "Sembunyikan pratinjau pesan",

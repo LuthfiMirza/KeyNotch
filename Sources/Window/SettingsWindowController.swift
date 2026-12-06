@@ -6,6 +6,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
     case dailyInfo = "Info harian"
     case notchHUD = "Notch & HUD"
     case productivity = "Produktivitas"
+    case features = "Fitur"
     case whatsapp = "WhatsApp & Panggilan"
     case aiDev = "AI & Dev"
     case shortcuts = "Pintasan"
@@ -19,6 +20,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .dailyInfo: return "moon.stars.fill"
         case .notchHUD: return "rectangle.topthird.inset.filled"
         case .productivity: return "timer"
+        case .features: return "puzzlepiece.extension.fill"
         case .whatsapp: return "message.fill"
         case .aiDev: return "sparkles"
         case .shortcuts: return "command"
@@ -32,6 +34,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .dailyInfo: return Color(red: 0.14, green: 0.76, blue: 0.68)
         case .notchHUD: return Color(red: 0.36, green: 0.38, blue: 0.92)
         case .productivity: return Color(red: 0.14, green: 0.58, blue: 0.98)
+        case .features: return Color(red: 0.62, green: 0.40, blue: 0.86)
         case .whatsapp: return Color(red: 0.16, green: 0.78, blue: 0.42)
         case .aiDev: return Color(red: 0.95, green: 0.52, blue: 0.24)
         case .shortcuts: return Color(red: 0.92, green: 0.28, blue: 0.48)
@@ -45,6 +48,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .dailyInfo: return "Jadwal Sholat, pengingat adzan, kota custom, dan mini cuaca"
         case .notchHUD: return "Widget notch, audio, Bluetooth, dan pratinjau HUD"
         case .productivity: return "Timer, OCR layar, papan klip, dan pemilih warna"
+        case .features: return "Nyalakan atau matikan fitur tambahan. Yang mati tidak berjalan sama sekali."
         case .whatsapp: return "Notifikasi pesan, panggilan, dan privasi"
         case .aiDev: return "Claude Code, 9router, port lokal, dan hook terminal"
         case .shortcuts: return "Perintah keyboard dan gerakan trackpad"
