@@ -217,3 +217,8 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Slot kiri compact: panggilan/kamera/mikrofon/transfer tetap di atas; lalu **butuh kamu > timer > pet > cincin baterai**. Tampil hanya bila "AI di compact" nyala.
 - Pill berisi jumlah (`waitingCount`), tanpa jam berjalan (tanpa timer). Klik hanya di pill membuka Claude Desktop; sisa notch tetap expand. Label VoiceOver: "N sesi Claude butuh kamu".
 - Render offscreen dengan dua sesi permission fiktif (HOME palsu): pill "2" tampil benar. Belum diuji: klik tembus di tepi, apakah klik pill juga memicu expand induk, VoiceOver sungguhan.
+
+## Hasil A3 (preset Port Radar)
+- `DevToolsService.knownServices`: 3306 MySQL/MariaDB, 5432 PostgreSQL, 6379 Redis, 27017 MongoDB, 9200 Elasticsearch, 5672 RabbitMQ dikenali otomatis dari pemindaian socket yang sudah ada (tanpa scanner baru, tanpa koneksi ke layanan). Daftar "Server lokal aktif" menampilkan nama layanan; kartu Port Radar menyebut daftar bawaan.
+- Uji nyata: pemindaian dijalankan dengan listener palsu di 5672 dan 9200 (python) plus mysqld/postgres asli di Mac: semua muncul dengan nama yang benar.
+- Bukan tombol per port: karena semua preset langsung dikenali, tidak ada yang perlu ditekan; port lain tetap lewat kolom "Port tambahan".
