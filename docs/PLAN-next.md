@@ -250,3 +250,9 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - 19 tes: default hanya `defaultEnabled` yang nyala; membangun registry/membaca katalog tidak membuat modul; peluncuran hanya memulai yang aktif; nyalakan dua kali = satu start; matikan dua kali = satu stop; urutan toggle seimbang; restart dengan modul mati tidak pernah membuatnya; id tak dikenal diabaikan; hitungan, persistensi, reset hari berikutnya, batas 0/99, penyimpanan rusak, target.
 - Render nyata (HOME palsu): halaman Fitur dengan opsi modul tampil benar.
 - Keterbatasan jujur: tes menghitung start/stop/pembuatan, bukan task/proses anak/hotkey/observer yang bocor (D2 memang tidak punya satupun). Slot compact belum dibuat; ditambahkan saat modul kedua membutuhkannya. Belum diuji: toggle di jendela asli dan restart app sungguhan.
+
+## Hasil modul 2 (D1 istirahat mata 20-20-20)
+- Perubahan rencana: D4 (jam sholat berikutnya di compact) ternyata **sudah ada** ("Tampilkan Ringkas di Compact Notch" di Info harian), jadi tidak dibuat ulang. Modul kedua diganti D1, yang sekaligus menguji jalur timer sekali-bunyi yang disetujui.
+- `BreakReminderModule`: satu timer sekali-bunyi selama menyala dan layar aktif; HUD pasif (ditahan profil Meeting/Presentasi); interval 20/30/45/60 menit (default 20). Layar terkunci/tidur membatalkan timer (nol timer); bangun/buka kunci memulai interval baru, tanpa tumpukan pengingat susulan. Kamera aktif atau meeting kalender berlangsung atau layar penuh = pengingat dilewati dan tidak disusulkan. Observer sistem (4) didaftarkan saat start dan dilepas saat stop; callback telat dari timer lama/setelah stop diabaikan lewat nomor generasi.
+- 17 tes dengan penjadwal palsu (satu timer aktif, tidak duplikat saat start/wake ganda, pergantian interval, callback basi, 5x toggle tidak meninggalkan apa pun) + uji asap timer nyata (1 detik): menembak lalu berhenti total setelah stop.
+- Belum diuji: pengingat 20 menit sungguhan di app, dan tidur/bangun Mac sungguhan.
