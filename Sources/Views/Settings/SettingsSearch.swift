@@ -17,6 +17,9 @@ extension SettingsSection {
             "Tab awal saat notch dibuka",
             "Caffeinate (Prevent Sleep)",
             "Bisukan mikrofon global",
+            "Cadangan pengaturan",
+            "Ekspor pengaturan",
+            "Impor pengaturan",
         ] + IslandTab.allCases.map { "Tampilkan tab \($0.rawValue)" }
         case .dailyInfo: return [
             "Kota (Custom / Bebas)",

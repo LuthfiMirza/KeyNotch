@@ -415,6 +415,8 @@ private struct GeneralSettingsSection: View {
                     .labelsHidden()
                 }
             }
+            
+            SettingsBackupCard()
         }
     }
 }
