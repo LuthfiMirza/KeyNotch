@@ -1284,7 +1284,17 @@ private struct AIDevSettingsSection: View {
 // MARK: - 7. Shortcuts Settings Section
 
 private struct ShortcutsSettingsSection: View {
-    private let shortcuts: [(title: String, desc: String, keys: [String])] = [
+    @ObservedObject var registry = ModuleRegistry.shared
+    
+    private var shortcuts: [(title: String, desc: String, keys: [String])] {
+        var list = baseShortcuts
+        if registry.isEnabled("tasbih") {
+            list.insert(("Tambah hitungan dzikir", "Menambah satu pada penghitung dzikir (modul Fitur)", ["⌥", "⇧", "T"]), at: 5)
+        }
+        return list
+    }
+    
+    private let baseShortcuts: [(title: String, desc: String, keys: [String])] = [
         ("Buka atau tutup KeyNotch", "Buka atau tutup notch dari aplikasi mana pun", ["⌥", "Space"]),
         ("OCR layar", "Pilih area layar untuk menyalin teksnya", ["⌥", "⇧", "O"]),
         ("Tempel cuplikan berikutnya", "Tempel item berikutnya dari antrean", ["⌥", "⇧", "V"]),

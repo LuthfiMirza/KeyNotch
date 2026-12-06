@@ -44,6 +44,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "worklimit" {
                 WorkLimitOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "tasbih" {
+                TasbihOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -109,6 +112,37 @@ private struct WorkLimitOptions: View {
             .labelsHidden()
             .frame(width: 100)
             .accessibilityLabel("Jam batas kerja")
+        }
+    }
+}
+
+private struct TasbihOptions: View {
+    @ObservedObject var module = TasbihModule.shared
+    let showDivider: Bool
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsRow(
+                title: "Hari ini: \(module.state.count) / \(module.target) · \(module.state.rounds) putaran",
+                subtitle: module.shortcutWorks ? "Tambah dengan ⌥ ⇧ T dari mana saja, atau tombol di sini." : "Pintasan ⌥ ⇧ T tidak bisa dipakai (sudah dipakai app lain). Gunakan tombol di sini.",
+                showDivider: true
+            ) {
+                HStack(spacing: 6) {
+                    SettingsPillButton("−1", icon: "arrow.uturn.backward", tint: .gray) { module.undo() }
+                    SettingsPillButton("+1", icon: "plus", tint: .purple) { module.tap() }
+                    SettingsPillButton("Reset", icon: "arrow.counterclockwise", tint: .red) { module.reset() }
+                }
+            }
+            SettingsRow(title: "Target", subtitle: "Pilih cepat atau atur sendiri (1 sampai 1000).", showDivider: showDivider) {
+                HStack(spacing: 6) {
+                    ForEach(TasbihModule.presets, id: \.self) { preset in
+                        SettingsPillButton("\(preset)", icon: "target", tint: module.target == preset ? .purple : .gray) { module.setTarget(preset) }
+                    }
+                    Stepper("", value: Binding(get: { module.target }, set: { module.setTarget($0) }), in: 1...1000)
+                        .labelsHidden()
+                        .accessibilityLabel("Target dzikir kustom")
+                }
+            }
         }
     }
 }
