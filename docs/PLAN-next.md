@@ -212,3 +212,8 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 
 - Baseline sebelum A1, checkout bersih `321be3a`, macOS 26.6.2. Proses terpasang PID 12246: `ps -p 12246 -o time=` 1:32.88 → 1:32.92 dalam 30 detik (21:56:29–21:56:59 WIB), **0,13% satu core**. Pill jaringan aktif; identitas build proses dan posisi notch tidak dibuktikan. Ini sampel observasional, bukan kelulusan idle. Matriks musik mati/nyala × collapsed/peek dengan pill mati belum diukur; preferensi dan media pengguna tidak diubah.
 - Baseline UI: `docs/qa/settings/before-dark.png`, render offscreen halaman Shortcuts asli pada lebar minimum 700 pt. Halaman ini tidak memerlukan data pribadi. Bukan tangkapan desktop atau bukti VoiceOver.
+
+## Hasil A2 (pill "butuh kamu" di compact)
+- Slot kiri compact: panggilan/kamera/mikrofon/transfer tetap di atas; lalu **butuh kamu > timer > pet > cincin baterai**. Tampil hanya bila "AI di compact" nyala.
+- Pill berisi jumlah (`waitingCount`), tanpa jam berjalan (tanpa timer). Klik hanya di pill membuka Claude Desktop; sisa notch tetap expand. Label VoiceOver: "N sesi Claude butuh kamu".
+- Render offscreen dengan dua sesi permission fiktif (HOME palsu): pill "2" tampil benar. Belum diuji: klik tembus di tepi, apakah klik pill juga memicu expand induk, VoiceOver sungguhan.
