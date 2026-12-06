@@ -78,6 +78,7 @@ public final class ClipboardService: ObservableObject {
         
         // Start proactive pasteboard monitoring
         startPasteboardMonitoring()
+        observeScreenSleep()
         setupEventDrivenCopyMonitor()
         
         // Check on Island expansion
@@ -94,13 +95,29 @@ public final class ClipboardService: ObservableObject {
     
     private func startPasteboardMonitoring() {
         pollTimer?.invalidate()
-        // 0.45s interval checking integer changeCount takes ~0.0001% CPU
-        let timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { [weak self] _ in
+        // NSPasteboard has no change notification. Reading the integer changeCount is cheap, so the cost
+        // is wake-ups: 1s with wide tolerance lets the system coalesce them. Cmd+C and opening the
+        // island still trigger an immediate check, and the timer pauses while the screen is off.
+        let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             self?.checkPasteboard()
         }
-        timer.tolerance = 0.1
+        timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
         self.pollTimer = timer
+    }
+    
+    /// Registered once: stops the timer while the screen is off and restarts it on wake
+    private func observeScreenSleep() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.pollTimer?.invalidate()
+            self?.pollTimer = nil
+        }
+        workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.checkPasteboard()
+            if self.pollTimer == nil { self.startPasteboardMonitoring() }
+        }
     }
     
     /// Secondary accelerator: captures Cmd+C/Cmd+X if Accessibility permission is enabled

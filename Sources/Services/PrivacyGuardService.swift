@@ -60,30 +60,44 @@ public final class PrivacyGuardService: ObservableObject {
         
         // Listen to device connection/disconnection
         NotificationCenter.default.publisher(for: .AVCaptureDeviceWasConnected)
-            .sink { [weak self] _ in self?.checkCameraInUse() }
+            .sink { [weak self] _ in self?.observeCameraDevices(); self?.checkCameraInUse() }
             .store(in: &cancellables)
         
         NotificationCenter.default.publisher(for: .AVCaptureDeviceWasDisconnected)
-            .sink { [weak self] _ in self?.checkCameraInUse() }
+            .sink { [weak self] _ in self?.observeCameraDevices(); self?.checkCameraInUse() }
             .store(in: &cancellables)
         
-        // Poll camera status every 1.5 seconds with minimal overhead
+        observeCameraDevices()
+        
+        // Safety net only: isInUseByAnotherApplication is documented as KVO observable, but a missed
+        // change should not leave the indicator stuck. It reuses one session, so each tick is a cheap read.
         cameraPollTimer?.invalidate()
-        cameraPollTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             self?.checkCameraInUse()
+        }
+        timer.tolerance = 3
+        cameraPollTimer = timer
+    }
+    
+    private lazy var cameraDiscovery = AVCaptureDevice.DiscoverySession(
+        deviceTypes: [.builtInWideAngleCamera, .externalUnknown],
+        mediaType: .video,
+        position: .unspecified
+    )
+    private var cameraObservers: [NSKeyValueObservation] = []
+    
+    private func observeCameraDevices() {
+        cameraObservers = cameraDiscovery.devices.map { device in
+            device.observe(\.isInUseByAnotherApplication, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.checkCameraInUse() }
+            }
         }
     }
     
     public func checkCameraInUse() {
         guard !isSimulatingSpyGuard else { return }
         
-        let session = AVCaptureDevice.DiscoverySession(
-            deviceTypes: [.builtInWideAngleCamera, .externalUnknown],
-            mediaType: .video,
-            position: .unspecified
-        )
-        
-        let inUse = session.devices.contains { $0.isInUseByAnotherApplication }
+        let inUse = cameraDiscovery.devices.contains { $0.isInUseByAnotherApplication }
         if self.isCameraInUse != inUse {
             DispatchQueue.main.async {
                 self.isCameraInUse = inUse
