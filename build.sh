@@ -123,7 +123,9 @@ if [ "$1" = "run" ]; then
     sleep 0.3
 fi
 
-if [ -w "/Applications" ] || [ -w "${INSTALLED_APP}" ]; then
+if [ "$1" = "--no-install" ]; then
+    echo "-> Local build only; skipping /Applications sync."
+elif [ -w "/Applications" ] || [ -w "${INSTALLED_APP}" ]; then
     echo "-> Syncing to ${INSTALLED_APP}..."
     mkdir -p "${INSTALLED_APP}"
     rsync -a --delete "${APP_BUNDLE}/" "${INSTALLED_APP}/"
