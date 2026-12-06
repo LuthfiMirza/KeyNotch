@@ -1088,6 +1088,25 @@ private struct AIDevSettingsSection: View {
     @ObservedObject var agents = AgentStatusService.shared
     @ObservedObject var devTools = DevToolsService.shared
     @ObservedObject var hooks = ClaudeHookManager.shared
+    @ObservedObject var health = HealthCollector.shared
+    
+    private func healthColor(_ level: HealthLevel) -> Color {
+        switch level {
+        case .working: return .green
+        case .installed: return .blue
+        case .attention: return .orange
+        case .unknown: return .gray
+        }
+    }
+    
+    private func healthLabel(_ level: HealthLevel) -> String {
+        switch level {
+        case .working: return "Bekerja"
+        case .installed: return "Terpasang"
+        case .attention: return "Perlu tindakan"
+        case .unknown: return "Tidak diketahui"
+        }
+    }
     
     private func quotaToggle(_ title: String, _ subtitle: String, _ key: String, divider: Bool) -> some View {
         SettingsRow(title: title, subtitle: subtitle, showDivider: divider) {
@@ -1138,6 +1157,24 @@ private struct AIDevSettingsSection: View {
         VStack(alignment: .leading, spacing: 16) {
             AgentSettingsCard(health: hooks.health, detail: hooks.detail + (ai.claude?.updatedAt != nil ? " · kuota \(claudeSummaryText)" : ""), feedback: hooks.feedback, nineRouterStatus: nineRouterStatus, test: hooks.runTest, confirmInstall: confirmInstall, confirmUninstall: confirmUninstall, login: ai.openLogin, dashboard: ai.openDashboard)
 
+            SettingsCard("Cek kesehatan") {
+                ForEach(Array(health.items.enumerated()), id: \.element.id) { index, item in
+                    SettingsRow(title: item.title, subtitle: item.detail, showDivider: index < health.items.count - 1) {
+                        StatusBadge(text: healthLabel(item.level), color: healthColor(item.level))
+                            .accessibilityLabel("\(item.title): \(healthLabel(item.level))")
+                    }
+                }
+                if health.items.isEmpty {
+                    SettingsRow(title: "Memeriksa…", subtitle: "Hanya membaca status lokal; tidak membuka Keychain atau mengambil kuota.", showDivider: false) { EmptyView() }
+                }
+                HStack {
+                    Spacer()
+                    SettingsPillButton(health.checking ? "Memeriksa…" : "Periksa ulang", icon: "arrow.clockwise", tint: .blue) { health.refresh() }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+            }
+            .onAppear { health.refresh() }
+            
             SettingsCard("Peringatan kuota") {
                 quotaToggle("Kuota Claude langsung melalui Keychain", "Gunakan kredensial Claude Code dari Keychain untuk meminta kuota ke Anthropic. Kredensial tidak disimpan atau dicatat. Jika mati, gunakan data statusline saja.", ClaudeLiveUsage.prefKey, divider: true)
                 quotaToggle("Peringatan pemakaian 80%", "Tampilkan satu HUD per periode saat pemakaian melewati 80%", AIUsageService.prefWarn80, divider: true)

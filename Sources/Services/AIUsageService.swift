@@ -184,6 +184,8 @@ public final class AIUsageService: NSObject, ObservableObject {
     
     // MARK: - Claude live limits (Keychain token, opt-out in Settings)
     
+    /// When a live reading last succeeded (shown in the health check; never the token)
+    @Published public private(set) var claudeLiveSuccessAt: Date? = nil
     private var liveAt = Date.distantPast
     private var liveFetching = false
     
@@ -197,6 +199,7 @@ public final class AIUsageService: NSObject, ObservableObject {
             self.liveFetching = false
             guard let usage = usage else { self.liveAt = .distantPast; return }
             self.claude = usage
+            self.claudeLiveSuccessAt = Date()
             self.processAlerts(usage.quotas, source: "claude", title: "Claude", observedAt: usage.updatedAt)
         }
     }
