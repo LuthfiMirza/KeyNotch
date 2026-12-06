@@ -263,3 +263,10 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Pet: `PetMoods.isLateNight` membaca modul lewat registry (nol instance bila mati); kalimat "Sudah malam, istirahat yuk" hanya bila kuota tidak sedang menipis.
 - 29 tes (aturan waktu murni + siklus hidup dengan jam/penjadwal palsu): batas 21:59/22:00/04:59/05:00, kunci malam lewat tengah malam, boundary berikutnya, satu HUD per malam, malam berikutnya, susulan setelah bangun tanpa duplikat, restart, meeting, stop/callback basi, ganti jam, observer 3 terdaftar dan dilepas, toggle 5x.
 - Belum diuji: malam sungguhan di app dan tidur/bangun Mac nyata; pet di notch compact saat larut.
+
+## Hasil modul 4 (D6 penghitung dzikir)
+- `TasbihModule`: ⌥⇧T menambah satu dari aplikasi mana pun (Carbon `RegisterEventHotKey`, tanpa izin Aksesibilitas) dengan HUD singkat "N / target"; mencapai target = HUD "N tercapai · Putaran ke-X" lalu mulai putaran baru. Target 33/99/100 atau kustom 1..1000; −1, +1 dan Reset di Settings > Fitur. Reset otomatis saat tanggal berganti (malas), tanpa timer. Data satu nilai kecil (`keynotch_tasbih_v1`), data rusak = hari baru.
+- Kunci pintasan dimiliki modul: didaftarkan di `start`, dilepas bersama handler-nya di `stop`; modul mati tidak menyentuh hotkey. Bila ⌥⇧T sudah dipakai app lain, modul tetap jalan dan Settings menyebutkannya.
+- Baris pintasan "Tambah hitungan dzikir" di halaman Pintasan hanya muncul saat modul menyala.
+- 22 tes (state murni + siklus hidup dengan hotkey palsu) + uji hotkey Carbon asli: daftar → pemilik kedua gagal → lepas → pemilik kedua berhasil, lalu 5x daftar/lepas semua berhasil (membuktikan pelepasan benar-benar membebaskan tombol).
+- Catatan jujur: satu asersi "toggle storm" di skrip uji ditulis longgar; pembuktian sebenarnya ada pada uji hotkey Carbon asli. Belum diuji: menekan ⌥⇧T sungguhan di app dan HUD-nya, dan bentrok dengan app lain.
