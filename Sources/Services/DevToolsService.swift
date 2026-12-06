@@ -37,11 +37,22 @@ public final class DevToolsService: ObservableObject {
         }
     }
     
-    private let commonDevPorts: Set<Int> = [
-        80, 443, 3000, 3001, 3030, 4000, 4200, 4321,
-        5000, 5173, 5174, 5432, 6379, 8000, 8001,
-        8080, 8081, 8888, 9000, 20128, 27017
+    /// Databases and brokers recognised out of the box. Detection only reads the existing
+    /// listening-socket scan; no new scanner and no connection to these services is made.
+    public static let knownServices: [(port: Int, name: String)] = [
+        (3306, "MySQL/MariaDB"), (5432, "PostgreSQL"), (6379, "Redis"),
+        (27017, "MongoDB"), (9200, "Elasticsearch"), (5672, "RabbitMQ")
     ]
+    
+    public static func serviceName(for port: Int) -> String? {
+        knownServices.first { $0.port == port }?.name
+    }
+    
+    private let commonDevPorts: Set<Int> = Set([
+        80, 443, 3000, 3001, 3030, 4000, 4200, 4321,
+        5000, 5173, 5174, 8000, 8001,
+        8080, 8081, 8888, 9000, 20128
+    ]).union(DevToolsService.knownServices.map { $0.port })
     
     private let devProcessPrefixes: [String] = [
         "node", "vite", "next", "bun", "deno", "python", "uvicorn",

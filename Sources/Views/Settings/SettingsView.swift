@@ -1157,10 +1157,21 @@ private struct AIDevSettingsSection: View {
                 }
                 
                 SettingsRow(
+                    title: "Layanan dikenali otomatis",
+                    subtitle: DevToolsService.knownServices.map { ":\($0.port) \($0.name)" }.joined(separator: " · ") + ". Port lain bisa ditambah di atas.",
+                    showDivider: true
+                ) {
+                    EmptyView()
+                }
+                
+                SettingsRow(
                     title: "Server lokal aktif",
                     subtitle: devTools.activePorts.isEmpty
                         ? "No active dev servers scanned yet"
-                        : devTools.activePorts.map { ":\($0.port) (\($0.command))" }.joined(separator: ", "),
+                        : devTools.activePorts.map { port in
+                            let name = DevToolsService.serviceName(for: port.port).map { " \($0)" } ?? ""
+                            return ":\(port.port)\(name) (\(port.command))"
+                        }.joined(separator: ", "),
                     showDivider: false
                 ) {
                     SettingsPillButton(devTools.isScanning ? "Memindai…" : "Pindai sekarang", icon: "antenna.radiowaves.left.and.right", tint: .purple) {
