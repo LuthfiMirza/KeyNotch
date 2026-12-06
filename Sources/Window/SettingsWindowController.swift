@@ -2,14 +2,14 @@ import Cocoa
 import SwiftUI
 
 public enum SettingsSection: String, CaseIterable, Identifiable {
-    case general = "General"
-    case dailyInfo = "Daily Info"
+    case general = "Umum"
+    case dailyInfo = "Info harian"
     case notchHUD = "Notch & HUD"
-    case productivity = "Productivity"
-    case whatsapp = "WhatsApp & Calls"
+    case productivity = "Produktivitas"
+    case whatsapp = "WhatsApp & Panggilan"
     case aiDev = "AI & Dev"
-    case shortcuts = "Shortcuts"
-    case permissions = "Permissions & About"
+    case shortcuts = "Pintasan"
+    case permissions = "Izin & Tentang"
     
     public var id: String { rawValue }
     
@@ -41,14 +41,14 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
     
     public var subtitle: String {
         switch self {
-        case .general: return "Startup, notch size, visible tabs, default tab, and utilities"
+        case .general: return "Login, ukuran notch, tab, dan utilitas sistem"
         case .dailyInfo: return "Jadwal Sholat, pengingat adzan, kota custom, dan mini cuaca"
-        case .notchHUD: return "Compact notch widgets, audio & Bluetooth HUD, and live previews"
-        case .productivity: return "Timer presets, Screen OCR accuracy, clipboard, and color picker"
-        case .whatsapp: return "Message notifications, call alerts, and privacy controls"
-        case .aiDev: return "Claude Code, 9router, Localhost Port Radar, and terminal hooks"
-        case .shortcuts: return "Global keyboard shortcuts for instant access"
-        case .permissions: return "macOS system permissions and application information"
+        case .notchHUD: return "Widget notch, audio, Bluetooth, dan pratinjau HUD"
+        case .productivity: return "Timer, OCR layar, papan klip, dan pemilih warna"
+        case .whatsapp: return "Notifikasi pesan, panggilan, dan privasi"
+        case .aiDev: return "Claude Code, 9router, port lokal, dan hook terminal"
+        case .shortcuts: return "Perintah keyboard dan gerakan trackpad"
+        case .permissions: return "Izin sistem macOS dan informasi aplikasi"
         }
     }
 }
@@ -107,17 +107,16 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         
         let win = KeyNotchSettingsWindow(
             contentRect: NSRect(x: 0, y: 0, width: 760, height: 550),
-            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        win.title = "KeyNotch Settings"
+        win.title = "Pengaturan KeyNotch"
         win.titlebarAppearsTransparent = true
         win.titleVisibility = .hidden
         win.isMovableByWindowBackground = true
         win.isReleasedWhenClosed = false
-        win.appearance = NSAppearance(named: .darkAqua)
-        win.backgroundColor = NSColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1.0)
+        win.backgroundColor = .windowBackgroundColor
         win.minSize = NSSize(width: 700, height: 490)
         win.maxSize = NSSize(width: 920, height: 740)
         win.delegate = self

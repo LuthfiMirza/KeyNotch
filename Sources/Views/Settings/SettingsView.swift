@@ -26,6 +26,11 @@ private struct VisualEffectBlur: NSViewRepresentable {
 public struct SettingsRootView: View {
     @ObservedObject var nav = SettingsNavigationState.shared
     
+    @State private var query = ""
+    @State private var target: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     public init() {}
     
     public var body: some View {
@@ -33,10 +38,14 @@ public struct SettingsRootView: View {
             // MARK: Left Sidebar (macOS System Settings Style)
             sidebarView
                 .frame(width: 215)
-                .background(VisualEffectBlur(material: .sidebar, blendingMode: .behindWindow))
+                .background(Group {
+                    if reduceTransparency { Color(nsColor: .windowBackgroundColor) }
+                    else if #available(macOS 26, *) { Color.clear.glassEffect(.regular, in: Rectangle()) }
+                    else { VisualEffectBlur(material: .sidebar, blendingMode: .behindWindow) }
+                })
             
             Rectangle()
-                .fill(Color.white.opacity(0.08))
+                .fill(Color.primary.opacity(0.08))
                 .frame(width: 1)
             
             // MARK: Right Content Area
@@ -44,18 +53,23 @@ public struct SettingsRootView: View {
                 detailHeader
                 
                 Divider()
-                    .background(Color.white.opacity(0.06))
+                    .background(Color.primary.opacity(0.06))
                 
-                ScrollView(.vertical, showsIndicators: true) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        sectionContent
+                ScrollViewReader { reader in
+                    ScrollView(.vertical, showsIndicators: true) {
+                        VStack(alignment: .leading, spacing: 18) { sectionContent }
+                            .environment(\.settingsSearchTarget, target)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 18)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 18)
+                    .onChange(of: target) { title in
+                        guard let title = title else { return }
+                        DispatchQueue.main.async { reader.scrollTo(title, anchor: .center); target = nil }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(red: 0.11, green: 0.11, blue: 0.125))
+            .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(minWidth: 700, minHeight: 490)
     }
@@ -76,7 +90,7 @@ public struct SettingsRootView: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                                .stroke(Color.primary.opacity(0.14), lineWidth: 1)
                         )
                         .frame(width: 34, height: 34)
                     
@@ -87,20 +101,36 @@ public struct SettingsRootView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("KeyNotch")
                         .font(.system(size: 13.5, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Dynamic Island · v1.0")
+                        .foregroundColor(.primary)
+                    Text("Versi \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")")
                         .font(.system(size: 10.5))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.secondary)
                 }
             }
             .padding(.top, 38)
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
             
+            TextField("Cari pengaturan", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12).padding(.bottom, 9)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 3) {
+                    if !searchTerm.isEmpty && SettingsSection.allCases.allSatisfy({ $0.matches(searchTerm).isEmpty }) {
+                        Text("Tidak ada pengaturan yang cocok").font(.caption).foregroundColor(.secondary)
+                    }
                     ForEach(SettingsSection.allCases) { section in
-                        sidebarRow(section)
+                        if searchTerm.isEmpty { sidebarRow(section) }
+                        else {
+                            let matches = section.matches(searchTerm)
+                            if !matches.isEmpty {
+                                Text(section.rawValue).font(.caption).foregroundColor(.secondary)
+                                ForEach(matches, id: \.self) { title in
+                                    Button(title) { nav.selectedSection = section; target = title; query = "" }
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                                }
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 10)
@@ -109,7 +139,7 @@ public struct SettingsRootView: View {
             Spacer()
             
             Divider()
-                .background(Color.white.opacity(0.08))
+                .background(Color.primary.opacity(0.08))
                 .padding(.horizontal, 12)
             
             HStack(spacing: 8) {
@@ -117,16 +147,16 @@ public struct SettingsRootView: View {
                     .fill(Color.green)
                     .frame(width: 7, height: 7)
                 
-                Text(Bundle.main.bundlePath.hasPrefix("/Applications") ? "Installed App" : "Local Build")
+                Text(Bundle.main.bundlePath.hasPrefix("/Applications") ? "Aplikasi terpasang" : "Build lokal")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(.secondary)
                 
                 Spacer()
                 
                 Button(action: {
                     NSApplication.shared.terminate(nil)
                 }) {
-                    Text("Quit")
+                    Text("Keluar")
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundColor(.red.opacity(0.85))
                         .padding(.horizontal, 8)
@@ -141,10 +171,12 @@ public struct SettingsRootView: View {
         }
     }
     
+    private var searchTerm: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     private func sidebarRow(_ section: SettingsSection) -> some View {
         let isSelected = nav.selectedSection == section
         return Button(action: {
-            withAnimation(.easeInOut(duration: 0.14)) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.14)) {
                 nav.selectedSection = section
             }
         }) {
@@ -161,7 +193,7 @@ public struct SettingsRootView: View {
                 
                 Text(section.rawValue)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-                    .foregroundColor(isSelected ? .white : .white.opacity(0.82))
+                    .foregroundColor(isSelected ? Color(nsColor: .selectedMenuItemTextColor) : .primary)
                     .lineLimit(1)
                 
                 Spacer()
@@ -193,10 +225,10 @@ public struct SettingsRootView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(nav.selectedSection.rawValue)
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                 Text(nav.selectedSection.subtitle)
                     .font(.system(size: 11.5))
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.secondary)
             }
             
             Spacer()
@@ -231,151 +263,6 @@ public struct SettingsRootView: View {
     }
 }
 
-// MARK: - Reusable Native macOS Settings Components
-
-private struct SettingsCard<Content: View>: View {
-    let title: String?
-    let content: Content
-    
-    init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let title = title {
-                Text(title.uppercased())
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.45))
-                    .padding(.leading, 4)
-            }
-            
-            VStack(spacing: 0) {
-                content
-            }
-            .background(Color.white.opacity(0.045))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(Color.white.opacity(0.085), lineWidth: 1)
-            )
-        }
-    }
-}
-
-private struct SettingsRow<Control: View>: View {
-    let title: String
-    let subtitle: String?
-    let showDivider: Bool
-    let control: Control
-    
-    init(
-        title: String,
-        subtitle: String? = nil,
-        showDivider: Bool = true,
-        @ViewBuilder control: () -> Control
-    ) {
-        self.title = title
-        self.subtitle = subtitle
-        self.showDivider = showDivider
-        self.control = control()
-    }
-    
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundColor(.white)
-                    if let subtitle = subtitle {
-                        Text(subtitle)
-                            .font(.system(size: 11))
-                            .foregroundColor(.white.opacity(0.48))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                
-                Spacer(minLength: 12)
-                
-                // The text column gives way first, so badges and buttons never wrap
-                control.layoutPriority(1)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            
-            if showDivider {
-                Rectangle()
-                    .fill(Color.white.opacity(0.065))
-                    .frame(height: 1)
-                    .padding(.leading, 14)
-            }
-        }
-    }
-}
-
-private struct SettingsPillButton: View {
-    let title: String
-    let icon: String?
-    let tint: Color
-    let action: () -> Void
-    
-    init(_ title: String, icon: String? = nil, tint: Color = .white, action: @escaping () -> Void) {
-        self.title = title
-        self.icon = icon
-        self.tint = tint
-        self.action = action
-    }
-    
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                if let icon = icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 10.5, weight: .semibold))
-                }
-                Text(title)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .foregroundColor(tint == .white ? .white : tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(tint == .white ? Color.white.opacity(0.11) : tint.opacity(0.16))
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .stroke(tint.opacity(tint == .white ? 0.14 : 0.3), lineWidth: 0.75)
-            )
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-}
-
-private struct StatusBadge: View {
-    let text: String
-    let color: Color
-    
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(color)
-                .frame(width: 6, height: 6)
-            Text(text)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(color)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(color.opacity(0.14))
-        .clipShape(Capsule())
-    }
-}
-
 // MARK: - 1. General Settings Section
 
 private struct GeneralSettingsSection: View {
@@ -386,13 +273,13 @@ private struct GeneralSettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Startup") {
+            SettingsCard("Saat login") {
                 SettingsRow(
-                    title: "Launch KeyNotch at Login",
-                    subtitle: "Automatically start KeyNotch when you log in to macOS",
+                    title: "Buka KeyNotch saat login",
+                    subtitle: "Mulai KeyNotch saat Anda masuk ke macOS",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Buka KeyNotch saat login", isOn: Binding(
                         get: { launch.isEnabled },
                         set: { launch.setEnabled($0) }
                     ))
@@ -401,20 +288,20 @@ private struct GeneralSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "macOS Login Items",
-                    subtitle: "Verify or manage startup items in System Settings",
+                    title: "Item login macOS",
+                    subtitle: "Kelola aplikasi yang dibuka saat login di Pengaturan Sistem",
                     showDivider: false
                 ) {
-                    SettingsPillButton("Open Login Items", icon: "arrow.up.forward.app") {
+                    SettingsPillButton("Buka item login", icon: "arrow.up.forward.app") {
                         launch.openSystemSettings(.loginItems)
                     }
                 }
             }
             
-            SettingsCard("Notch Behavior & Size") {
+            SettingsCard("Perilaku dan ukuran notch") {
                 SettingsRow(
-                    title: "Expanded Island Width",
-                    subtitle: "Customize how wide the Dynamic Island opens on your display",
+                    title: "Lebar notch terbuka",
+                    subtitle: "Atur lebar notch saat terbuka",
                     showDivider: true
                 ) {
                     Picker("", selection: $state.expandedWidthPreset) {
@@ -427,11 +314,11 @@ private struct GeneralSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Hover Peek Mode",
-                    subtitle: "Tuck into a slim 4px bezel lip when idle; reveal smoothly on hover",
+                    title: "Intip saat kursor mendekat",
+                    subtitle: "Sisakan tepi 4 piksel saat diam; arahkan kursor untuk mengintip",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Intip saat kursor mendekat", isOn: Binding(
                         get: { state.isHoverPeekMode },
                         set: { state.setHoverPeekMode($0) }
                     ))
@@ -440,11 +327,11 @@ private struct GeneralSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Auto-Hide in Full Screen",
-                    subtitle: "Hide the island automatically while watching videos or gaming in Full Screen",
+                    title: "Sembunyikan saat layar penuh",
+                    subtitle: "Sembunyikan notch ketika aplikasi memakai layar penuh",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Sembunyikan saat layar penuh", isOn: Binding(
                         get: { state.autoHideOnFullScreen },
                         set: { _ in state.toggleAutoHideFullScreen() }
                     ))
@@ -453,11 +340,11 @@ private struct GeneralSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Hide Island Temporarily",
-                    subtitle: "Completely hide the notch overlay until turned back on",
+                    title: "Sembunyikan notch sementara",
+                    subtitle: "Sembunyikan seluruh notch hingga diaktifkan kembali",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Sembunyikan notch sementara", isOn: Binding(
                         get: { state.isHidden },
                         set: { _ in state.toggleHidden() }
                     ))
@@ -466,14 +353,14 @@ private struct GeneralSettingsSection: View {
                 }
             }
             
-            SettingsCard("Tabs & Navigation") {
+            SettingsCard("Tab dan navigasi") {
                 SettingsRow(
-                    title: "Default Tab on Expand",
-                    subtitle: "Choose which tab opens first whenever you expand the notch",
+                    title: "Tab awal saat notch dibuka",
+                    subtitle: "Pilih tab yang muncul pertama kali saat notch dibuka",
                     showDivider: true
                 ) {
                     Picker("", selection: $state.defaultTabRawValue) {
-                        Text("Remember Last Tab").tag("last")
+                        Text("Ingat tab terakhir").tag("last")
                         ForEach(state.visibleTabs) { tab in
                             Text(tab.rawValue).tag(tab.rawValue)
                         }
@@ -484,11 +371,11 @@ private struct GeneralSettingsSection: View {
                 
                 ForEach(Array(IslandTab.allCases.enumerated()), id: \.element.id) { idx, tab in
                     SettingsRow(
-                        title: "Show \(tab.rawValue) Tab",
-                        subtitle: idx == IslandTab.allCases.count - 1 ? "At least one tab must remain visible" : nil,
+                        title: "Tampilkan tab \(tab.rawValue)",
+                        subtitle: idx == IslandTab.allCases.count - 1 ? "Sedikitnya satu tab harus tetap terlihat" : nil,
                         showDivider: idx < IslandTab.allCases.count - 1
                     ) {
-                        Toggle("", isOn: Binding(
+                        Toggle("Tampilkan tab \(tab.rawValue)", isOn: Binding(
                             get: { state.isTabEnabled(tab) },
                             set: { state.setTabEnabled(tab, enabled: $0) }
                         ))
@@ -499,13 +386,13 @@ private struct GeneralSettingsSection: View {
                 }
             }
             
-            SettingsCard("System Utilities") {
+            SettingsCard("Utilitas sistem") {
                 SettingsRow(
                     title: "Caffeinate (Prevent Sleep)",
-                    subtitle: "Keep your Mac display awake without changing Energy Saver settings",
+                    subtitle: "Cegah layar tertidur tanpa mengubah pengaturan energi",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Caffeinate (Prevent Sleep)", isOn: Binding(
                         get: { caffeinate.isCaffeinated },
                         set: { enable in
                             if enable { caffeinate.activate() } else { caffeinate.deactivate() }
@@ -516,11 +403,11 @@ private struct GeneralSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Global Microphone Mute",
-                    subtitle: "Mute or unmute your system audio input across all meeting apps",
+                    title: "Bisukan mikrofon global",
+                    subtitle: "Bisukan atau aktifkan mikrofon untuk semua aplikasi rapat",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Bisukan mikrofon global", isOn: Binding(
                         get: { mic.isMuted },
                         set: { mic.setMute($0) }
                     ))
@@ -548,9 +435,9 @@ private struct DailyInfoSettingsSection: View {
                         HStack {
                             Text(daily.isRefreshing ? "Mengambil jadwal sholat…" : "Jadwal belum tersedia")
                                 .font(.system(size: 11.5))
-                                .foregroundColor(.white.opacity(0.5))
+                                .foregroundColor(.secondary)
                             Spacer()
-                            SettingsPillButton("Refresh", icon: "arrow.clockwise") {
+                            SettingsPillButton("Muat ulang", icon: "arrow.clockwise") {
                                 daily.refresh(force: true)
                             }
                         }
@@ -561,15 +448,15 @@ private struct DailyInfoSettingsSection: View {
                                 VStack(spacing: 3) {
                                     Text(item.name)
                                         .font(.system(size: 10, weight: isNext ? .bold : .medium))
-                                        .foregroundColor(isNext ? .mint : .white.opacity(0.55))
+                                        .foregroundColor(isNext ? .mint : .secondary)
                                     Text(item.timeString)
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                                        .foregroundColor(isNext ? .white : .white.opacity(0.82))
+                                        .foregroundColor(isNext ? .primary : .primary)
                                         .monospacedDigit()
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(isNext ? Color.mint.opacity(0.18) : Color.white.opacity(0.04))
+                                .background(isNext ? Color.mint.opacity(0.18) : Color.primary.opacity(0.04))
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -590,7 +477,7 @@ private struct DailyInfoSettingsSection: View {
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundColor(.yellow)
                             }
-                            SettingsPillButton("Refresh", icon: "arrow.clockwise") {
+                            SettingsPillButton("Muat ulang", icon: "arrow.clockwise") {
                                 daily.refresh(force: true)
                             }
                         }
@@ -631,10 +518,10 @@ private struct DailyInfoSettingsSection: View {
                                 }) {
                                     Text(preset)
                                         .font(.system(size: 10.5, weight: active ? .bold : .medium))
-                                        .foregroundColor(active ? .black : .white.opacity(0.75))
+                                        .foregroundColor(active ? .black : .primary)
                                         .padding(.horizontal, 9)
                                         .padding(.vertical, 4)
-                                        .background(active ? Color.mint : Color.white.opacity(0.08))
+                                        .background(active ? Color.mint : Color.primary.opacity(0.08))
                                         .clipShape(Capsule())
                                 }
                                 .buttonStyle(PlainButtonStyle())
@@ -646,7 +533,7 @@ private struct DailyInfoSettingsSection: View {
                 .padding(.vertical, 9)
                 
                 Rectangle()
-                    .fill(Color.white.opacity(0.065))
+                    .fill(Color.primary.opacity(0.065))
                     .frame(height: 1)
                     .padding(.leading, 14)
                 
@@ -682,7 +569,7 @@ private struct DailyInfoSettingsSection: View {
                     subtitle: "Menampilkan waktu sholat berikutnya & countdown saat notch dibuka",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $daily.showPrayerTimes)
+                    Toggle("Tampilkan Jadwal Sholat di Header Notch", isOn: $daily.showPrayerTimes)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -692,7 +579,7 @@ private struct DailyInfoSettingsSection: View {
                     subtitle: "Munculkan notifikasi halus di Dynamic Island menjelang atau saat adzan",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $daily.prayerReminderEnabled)
+                    Toggle("Pengingat Masuk Waktu Sholat (HUD)", isOn: $daily.prayerReminderEnabled)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -719,10 +606,10 @@ private struct DailyInfoSettingsSection: View {
                     showDivider: true
                 ) {
                     HStack(spacing: 8) {
-                        SettingsPillButton("Test HUD", icon: "bell.fill", tint: .mint) {
+                        SettingsPillButton("Uji HUD", icon: "bell.fill", tint: .mint) {
                             daily.testPrayerAlertHUD()
                         }
-                        Toggle("", isOn: $daily.prayerReminderSound)
+                        Toggle("Bunyi Notifikasi Pengingat", isOn: $daily.prayerReminderSound)
                             .toggleStyle(.switch)
                             .labelsHidden()
                     }
@@ -733,7 +620,7 @@ private struct DailyInfoSettingsSection: View {
                     subtitle: "Tampilkan waktu sholat berikutnya / suhu saat notch dalam mode idle",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: $daily.showInCompactNotch)
+                    Toggle("Tampilkan Ringkas di Compact Notch", isOn: $daily.showInCompactNotch)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -743,10 +630,10 @@ private struct DailyInfoSettingsSection: View {
             SettingsCard("Mini Cuaca (Open-Meteo)") {
                 SettingsRow(
                     title: "Tampilkan Suhu Cuaca",
-                    subtitle: "Fetch otomatis 1x per jam secara gratis tanpa API key",
+                    subtitle: "Perbarui saat diperlukan jika data sudah berumur satu jam",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $daily.showWeather)
+                    Toggle("Tampilkan Suhu Cuaca", isOn: $daily.showWeather)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -795,43 +682,43 @@ private struct NotchHUDSettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Compact Notch Widgets") {
+            SettingsCard("Widget notch ringkas") {
                 SettingsRow(
-                    title: "Show AI Pets in Compact Notch",
-                    subtitle: "Display Claude & Codex pixel pets and remaining quota in compact notch",
+                    title: "Tampilkan pet AI di notch ringkas",
+                    subtitle: "Tampilkan pet Claude dan Codex beserta sisa kuotanya",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $state.showAIPetsInCompactNotch)
+                    Toggle("Tampilkan pet AI di notch ringkas", isOn: $state.showAIPetsInCompactNotch)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
                 
                 SettingsRow(
-                    title: "Couple Characters Instead of Claude Pet",
-                    subtitle: "Show the two chibi characters in the compact notch for Claude activity",
+                    title: "Gunakan karakter pasangan untuk Claude",
+                    subtitle: "Tampilkan pasangan karakter saat Claude aktif",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $state.useCouplePet)
+                    Toggle("Gunakan karakter pasangan untuk Claude", isOn: $state.useCouplePet)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
                 
                 SettingsRow(
-                    title: "Show Timer Countdown in Compact Notch",
-                    subtitle: "Display live MM:SS ring & countdown while Focus/Quick Timer is running",
+                    title: "Tampilkan hitung mundur timer",
+                    subtitle: "Tampilkan hitung mundur saat timer berjalan",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $state.showTimerInCompactNotch)
+                    Toggle("Tampilkan hitung mundur timer", isOn: $state.showTimerInCompactNotch)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
                 
                 SettingsRow(
-                    title: "Show Network Speed in Notch",
-                    subtitle: "Display live download speed and latency indicator in the compact notch",
+                    title: "Tampilkan kecepatan jaringan",
+                    subtitle: "Tampilkan kecepatan unduh dan latensi jaringan",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Tampilkan kecepatan jaringan", isOn: Binding(
                         get: { network.showInCompactNotch },
                         set: { _ in network.toggleShowInCompactNotch() }
                     ))
@@ -840,11 +727,11 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Show Market Ticker in Notch",
-                    subtitle: "Display your pinned currency, stock, or crypto quote in the compact notch",
+                    title: "Tampilkan harga pasar",
+                    subtitle: "Tampilkan harga mata uang, saham, atau kripto pilihan",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Tampilkan harga pasar", isOn: Binding(
                         get: { market.showTickerInCompactNotch },
                         set: { _ in market.toggleShowTickerInNotch() }
                     ))
@@ -853,8 +740,8 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Pinned Market Ticker",
-                    subtitle: "Choose which symbol is shown when Market Ticker is enabled",
+                    title: "Simbol pasar pilihan",
+                    subtitle: "Pilih simbol yang ditampilkan saat harga pasar aktif",
                     showDivider: false
                 ) {
                     Picker("", selection: $market.pinnedTickerId) {
@@ -867,10 +754,10 @@ private struct NotchHUDSettingsSection: View {
                 }
             }
             
-            SettingsCard("Audio & Bluetooth HUD") {
+            SettingsCard("HUD audio dan Bluetooth") {
                 SettingsRow(
-                    title: "Default Audio Output",
-                    subtitle: "Switch Mac output speakers, AirPods, or HDMI directly",
+                    title: "Keluaran audio utama",
+                    subtitle: "Pilih speaker Mac, AirPods, atau HDMI",
                     showDivider: true
                 ) {
                     Picker("", selection: Binding(
@@ -890,8 +777,8 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Default Microphone Input",
-                    subtitle: "Switch active system microphone input device",
+                    title: "Mikrofon utama",
+                    subtitle: "Pilih perangkat masukan untuk mikrofon sistem",
                     showDivider: true
                 ) {
                     Picker("", selection: Binding(
@@ -911,17 +798,17 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Bluetooth Connect Popup HUD",
-                    subtitle: "Show animated notch capsule whenever a Bluetooth device connects",
+                    title: "HUD koneksi Bluetooth",
+                    subtitle: "Tampilkan HUD saat perangkat Bluetooth terhubung",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: $bluetooth.showConnectHUD)
+                    Toggle("HUD koneksi Bluetooth", isOn: $bluetooth.showConnectHUD)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
             }
             
-            SettingsCard("Live HUD Previews") {
+            SettingsCard("Pratinjau HUD") {
                 VStack(spacing: 10) {
                     HStack(spacing: 10) {
                         previewCardButton(title: "Charging HUD", subtitle: "MagSafe 70%", icon: "bolt.fill", color: .green) {
@@ -976,25 +863,25 @@ private struct NotchHUDSettingsSection: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                     Text(subtitle)
                         .font(.system(size: 10))
-                        .foregroundColor(.white.opacity(0.48))
+                        .foregroundColor(.secondary)
                 }
                 
                 Spacer()
                 
                 Image(systemName: "play.fill")
                     .font(.system(size: 9))
-                    .foregroundColor(.white.opacity(0.35))
+                    .foregroundColor(.secondary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.05))
+            .background(Color.primary.opacity(0.05))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 0.75)
+                    .stroke(Color.primary.opacity(0.08), lineWidth: 0.75)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -1010,10 +897,10 @@ private struct ProductivitySettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Focus & Quick Timer") {
+            SettingsCard("Timer fokus dan timer cepat") {
                 SettingsRow(
-                    title: "Default Pomodoro Duration",
-                    subtitle: "Starting duration for the primary Focus Timer preset",
+                    title: "Durasi awal Pomodoro",
+                    subtitle: "Pilih durasi awal sesi fokus",
                     showDivider: true
                 ) {
                     Picker("", selection: $pomodoro.defaultPomodoroMinutes) {
@@ -1029,11 +916,11 @@ private struct ProductivitySettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Play Sound When Timer Finishes",
-                    subtitle: "Emit a gentle system beep alongside the completion HUD",
+                    title: "Bunyikan suara saat timer selesai",
+                    subtitle: "Putar bunyi sistem saat timer selesai",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: $pomodoro.playSoundOnFinish)
+                    Toggle("Bunyikan suara saat timer selesai", isOn: $pomodoro.playSoundOnFinish)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -1041,37 +928,37 @@ private struct ProductivitySettingsSection: View {
             
             SettingsCard("1-Click Screen OCR (⌥ ⇧ O)") {
                 SettingsRow(
-                    title: "Recognition Engine Mode",
-                    subtitle: "Accurate gives best quality for code & small fonts; Fast prioritizes speed",
+                    title: "Mode pengenalan teks",
+                    subtitle: "Gunakan mode akurat untuk kode dan huruf kecil, atau mode cepat untuk hasil segera",
                     showDivider: true
                 ) {
                     Picker("", selection: $converter.ocrAccurateMode) {
-                        Text("Accurate").tag(true)
-                        Text("Fast").tag(false)
+                        Text("Akurat").tag(true)
+                        Text("Cepat").tag(false)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 165)
                 }
                 
                 SettingsRow(
-                    title: "Test Interactive Screen OCR",
-                    subtitle: "Select any region on screen and automatically copy extracted text",
+                    title: "Uji OCR layar",
+                    subtitle: "Pilih area layar untuk menyalin teks hasil pengenalan",
                     showDivider: false
                 ) {
-                    SettingsPillButton("Snip OCR Now", icon: "text.viewfinder", tint: .cyan) {
+                    SettingsPillButton("Pilih area layar", icon: "text.viewfinder", tint: .cyan) {
                         SettingsWindowController.shared.close()
                         FileConverterService.shared.captureScreenAndOCR()
                     }
                 }
             }
             
-            SettingsCard("Clipboard & Quick Tools") {
+            SettingsCard("Papan klip dan alat cepat") {
                 SettingsRow(
-                    title: "Clean Plain-Text Sanitizer",
-                    subtitle: "Automatically strip rich text styles and hidden formatting when copying",
+                    title: "Bersihkan format teks",
+                    subtitle: "Hapus gaya dan format tersembunyi saat menyalin teks",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Bersihkan format teks", isOn: Binding(
                         get: { clipboard.autoCleanPlainText },
                         set: { _ in clipboard.toggleAutoCleanPlainText() }
                     ))
@@ -1080,11 +967,11 @@ private struct ProductivitySettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Sequential Auto-Queue Mode",
-                    subtitle: "Queue copied snippets automatically for ordered pasting via ⌥ ⇧ V",
+                    title: "Antrean salin otomatis",
+                    subtitle: "Tempel cuplikan sesuai urutan salin dengan ⌥ ⇧ V",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: Binding(
+                    Toggle("Antrean salin otomatis", isOn: Binding(
                         get: { clipboard.autoQueueMode },
                         set: { _ in clipboard.toggleAutoQueueMode() }
                     ))
@@ -1093,18 +980,18 @@ private struct ProductivitySettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Stored Clipboard Data",
-                    subtitle: "\(clipboard.history.count) history items · \(clipboard.pasteQueue.count) queued",
+                    title: "Data papan klip",
+                    subtitle: "\(clipboard.history.count) item riwayat · \(clipboard.pasteQueue.count) dalam antrean",
                     showDivider: true
                 ) {
                     HStack(spacing: 6) {
-                        SettingsPillButton("Clear History", icon: "trash", tint: .red) {
+                        SettingsPillButton("Hapus riwayat", icon: "trash", tint: .red) {
                             clipboard.clearHistory()
                         }
                         .opacity(clipboard.history.isEmpty ? 0.45 : 1.0)
                         .disabled(clipboard.history.isEmpty)
                         
-                        SettingsPillButton("Clear Queue", icon: "xmark.circle", tint: .orange) {
+                        SettingsPillButton("Kosongkan antrean", icon: "xmark.circle", tint: .orange) {
                             clipboard.clearQueue()
                         }
                         .opacity(clipboard.pasteQueue.isEmpty ? 0.45 : 1.0)
@@ -1113,11 +1000,11 @@ private struct ProductivitySettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Screen Color Picker (Loupe)",
-                    subtitle: "Sample any pixel on screen and copy its HEX color immediately",
+                    title: "Pemilih warna layar",
+                    subtitle: "Pilih piksel di layar untuk menyalin kode warna HEX",
                     showDivider: false
                 ) {
-                    SettingsPillButton("Pick Color", icon: "eyedropper") {
+                    SettingsPillButton("Pilih warna", icon: "eyedropper") {
                         SettingsWindowController.shared.close()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                             DevToolsService.shared.pickColor()
@@ -1137,33 +1024,33 @@ private struct WhatsAppSettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("WhatsApp Integration") {
+            SettingsCard("Integrasi WhatsApp") {
                 SettingsRow(
-                    title: "WhatsApp Island Notifications",
-                    subtitle: "Show incoming WhatsApp messages and calls directly inside the notch",
+                    title: "Notifikasi WhatsApp di notch",
+                    subtitle: "Tampilkan pesan dan panggilan masuk di notch",
                     showDivider: true
                 ) {
-                    Toggle("", isOn: $wa.isEnabled)
+                    Toggle("Notifikasi WhatsApp di notch", isOn: $wa.isEnabled)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
                 
                 SettingsRow(
-                    title: "Hide Message Preview (Privacy Mode)",
-                    subtitle: "Show sender name only and hide message text until you interact",
+                    title: "Sembunyikan pratinjau pesan",
+                    subtitle: "Tampilkan nama pengirim saja sampai Anda membuka pesan",
                     showDivider: false
                 ) {
-                    Toggle("", isOn: $wa.hideMessagePreview)
+                    Toggle("Sembunyikan pratinjau pesan", isOn: $wa.hideMessagePreview)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .disabled(!wa.isEnabled)
                 }
             }
             
-            SettingsCard("Connection & Status") {
+            SettingsCard("Koneksi dan status") {
                 SettingsRow(
-                    title: "Local Database Monitor",
-                    subtitle: "Event-driven SQLite watcher (0.0% idle CPU)",
+                    title: "Pemantau basis data lokal",
+                    subtitle: "Pantau perubahan basis data SQLite melalui event",
                     showDivider: true
                 ) {
                     StatusBadge(
@@ -1173,17 +1060,17 @@ private struct WhatsAppSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Full Disk Access",
-                    subtitle: "Required so KeyNotch can read WhatsApp Desktop's local message container",
+                    title: "Akses disk penuh",
+                    subtitle: "Diperlukan untuk membaca pesan lokal WhatsApp Desktop",
                     showDivider: false
                 ) {
                     HStack(spacing: 8) {
                         StatusBadge(
-                            text: launch.fullDiskAccessGranted ? "Granted" : "Required",
+                            text: launch.fullDiskAccessGranted ? "Diizinkan" : "Required",
                             color: launch.fullDiskAccessGranted ? .green : .orange
                         )
                         if !launch.fullDiskAccessGranted {
-                            SettingsPillButton("Grant Access", icon: "lock.open") {
+                            SettingsPillButton("Beri akses", icon: "lock.open") {
                                 launch.openSystemSettings(.fullDiskAccess)
                             }
                         }
@@ -1204,16 +1091,7 @@ private struct AIDevSettingsSection: View {
     
     private func quotaToggle(_ title: String, _ subtitle: String, _ key: String, divider: Bool) -> some View {
         SettingsRow(title: title, subtitle: subtitle, showDivider: divider) {
-            DefaultsSwitch(key: key)
-        }
-    }
-    
-    private var hookBadge: (String, Color) {
-        switch hooks.health {
-        case .installed: return ("Installed", .green)
-        case .partial: return ("Incomplete", .orange)
-        case .notInstalled: return ("Not Installed", .gray)
-        case .conflict: return ("Needs Attention", .red)
+            DefaultsSwitch(key: key).accessibilityLabel(title)
         }
     }
     
@@ -1221,8 +1099,8 @@ private struct AIDevSettingsSection: View {
         let alert = NSAlert()
         alert.messageText = "Install Claude Code hooks?"
         alert.informativeText = "KeyNotch will add 6 hooks and a status line to ~/.claude/settings.json so the notch can show Claude's state and quota.\n\nOnly session state, times and quota numbers are saved. Prompts, commands and file paths are never recorded. A backup of the file is saved first, and your other settings stay as they are."
-        alert.addButton(withTitle: "Install")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Pasang")
+        alert.addButton(withTitle: "Batal")
         if alert.runModal() == .alertFirstButtonReturn { hooks.install() }
     }
     
@@ -1230,97 +1108,47 @@ private struct AIDevSettingsSection: View {
         let alert = NSAlert()
         alert.messageText = "Remove KeyNotch's Claude Code hooks?"
         alert.informativeText = "Only KeyNotch's own entries are removed from ~/.claude/settings.json. Hooks and settings that you or other tools added are kept. A backup is saved first."
-        alert.addButton(withTitle: "Remove")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Hapus")
+        alert.addButton(withTitle: "Batal")
         alert.buttons.first?.hasDestructiveAction = true
         if alert.runModal() == .alertFirstButtonReturn { hooks.uninstall() }
     }
     
-    private var claudeHookInstalled: Bool {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let base = home.appendingPathComponent(".keynotch")
-        let scripts = ["claude-status-hook.py", "claude-statusline.py"]
-        guard scripts.allSatisfy({ FileManager.default.fileExists(atPath: base.appendingPathComponent($0).path) }) else { return false }
-        // The scripts alone do nothing: Claude Code must also reference them (only checks names, never shows the file)
-        let settings = home.appendingPathComponent(".claude/settings.json")
-        guard let text = try? String(contentsOf: settings, encoding: .utf8) else { return false }
-        return scripts.allSatisfy { text.contains($0) }
-    }
-    
     private var agentStatusText: String {
         switch agents.claude {
-        case .working: return "Working"
-        case .permission: return "Waiting for permission"
-        case .done: return "Just finished"
-        case .idle: return "Idle"
-        case .sleeping: return "No active session"
+        case .working: return "Bekerja"
+        case .permission: return "Menunggu izin"
+        case .done: return "Baru selesai"
+        case .idle: return "Siaga"
+        case .sleeping: return "Tidak ada sesi aktif"
         }
     }
     
     private var nineRouterStatus: (String, Color) {
         switch ai.quotaState {
-        case .ready: return ("Connected", .green)
-        case .loading: return ("Syncing…", .blue)
-        case .needsLogin: return ("Login Needed", .orange)
-        case .unavailable: return ("Offline", .red)
-        case .idle: return ("Idle", .gray)
+        case .ready: return ("Terhubung", .green)
+        case .loading: return ("Menyinkronkan…", .blue)
+        case .needsLogin: return ("Perlu login", .orange)
+        case .unavailable: return ("Luring", .red)
+        case .idle: return ("Siaga", .gray)
         }
     }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("Claude Code & 9router") {
-                SettingsRow(
-                    title: "Claude Hook & Status Line",
-                    subtitle: hooks.detail + (ai.claude?.updatedAt != nil ? " · quota \(claudeSummaryText)" : ""),
-                    showDivider: hooks.feedback != nil
-                ) {
-                    HStack(spacing: 8) {
-                        StatusBadge(text: hookBadge.0, color: hookBadge.1)
-                        if hooks.health == .installed || hooks.health == .partial {
-                            SettingsPillButton("Test", icon: "checkmark.seal") { hooks.runTest() }
-                            SettingsPillButton("Uninstall", icon: "trash", tint: .red) { confirmUninstall() }
-                        } else if hooks.health == .notInstalled {
-                            SettingsPillButton("Install", icon: "square.and.arrow.down", tint: .green) { confirmInstall() }
-                        }
-                        if hooks.health == .partial {
-                            SettingsPillButton("Repair", icon: "wrench.and.screwdriver", tint: .orange) { confirmInstall() }
-                        }
-                    }
-                }
-                
-                if let feedback = hooks.feedback {
-                    SettingsRow(title: feedback, subtitle: nil, showDivider: true) { EmptyView() }
-                }
-                
-                SettingsRow(
-                    title: "9router / Codex Quota (localhost:20128)",
-                    subtitle: "Connects only to your local 9router using your own browser login",
-                    showDivider: false
-                ) {
-                    HStack(spacing: 8) {
-                        StatusBadge(text: nineRouterStatus.0, color: nineRouterStatus.1)
-                        SettingsPillButton("Login", icon: "person.badge.key.fill", tint: .orange) {
-                            ai.openLogin()
-                        }
-                        SettingsPillButton("Dashboard", icon: "safari") {
-                            ai.openDashboard()
-                        }
-                    }
-                }
-            }
-            
-            SettingsCard("Quota Alerts") {
-                quotaToggle("Live Claude limits via Keychain", "Reads Claude Code's own login token from Keychain to ask Anthropic for current limits. The token is never stored or logged. Off = use the statusline snapshot only", ClaudeLiveUsage.prefKey, divider: true)
-                quotaToggle("Warn at 80% used", "One HUD per limit window when usage crosses 80%", AIUsageService.prefWarn80, divider: true)
-                quotaToggle("Warn at 95% used", "One HUD per limit window when usage crosses 95%", AIUsageService.prefWarn95, divider: true)
-                quotaToggle("Notify when a limit resets", "Only after a reset was actually observed, never from stale data", AIUsageService.prefReset, divider: false)
+            AgentSettingsCard(health: hooks.health, detail: hooks.detail + (ai.claude?.updatedAt != nil ? " · kuota \(claudeSummaryText)" : ""), feedback: hooks.feedback, nineRouterStatus: nineRouterStatus, test: hooks.runTest, confirmInstall: confirmInstall, confirmUninstall: confirmUninstall, login: ai.openLogin, dashboard: ai.openDashboard)
+
+            SettingsCard("Peringatan kuota") {
+                quotaToggle("Kuota Claude langsung melalui Keychain", "Gunakan kredensial Claude Code dari Keychain untuk meminta kuota ke Anthropic. Kredensial tidak disimpan atau dicatat. Jika mati, gunakan data statusline saja.", ClaudeLiveUsage.prefKey, divider: true)
+                quotaToggle("Peringatan pemakaian 80%", "Tampilkan satu HUD per periode saat pemakaian melewati 80%", AIUsageService.prefWarn80, divider: true)
+                quotaToggle("Peringatan pemakaian 95%", "Tampilkan satu HUD per periode saat pemakaian melewati 95%", AIUsageService.prefWarn95, divider: true)
+                quotaToggle("Beri tahu saat kuota direset", "Hanya beri tahu setelah reset teramati, bukan dari data lama", AIUsageService.prefReset, divider: false)
             }
             
             SettingsCard("Localhost Port Radar") {
                 SettingsRow(
-                    title: "Custom Extra Ports to Watch",
-                    subtitle: "Comma-separated ports added to automatic dev detection (e.g. 3005, 7000, 9222)",
+                    title: "Port tambahan",
+                    subtitle: "Pisahkan nomor port dengan koma, misalnya 3005, 7000, 9222",
                     showDivider: true
                 ) {
                     TextField("3005, 7000, 9222", text: $devTools.customPortsText)
@@ -1329,30 +1157,30 @@ private struct AIDevSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Active Localhost Servers",
+                    title: "Server lokal aktif",
                     subtitle: devTools.activePorts.isEmpty
                         ? "No active dev servers scanned yet"
                         : devTools.activePorts.map { ":\($0.port) (\($0.command))" }.joined(separator: ", "),
                     showDivider: false
                 ) {
-                    SettingsPillButton(devTools.isScanning ? "Scanning…" : "Scan Now", icon: "antenna.radiowaves.left.and.right", tint: .purple) {
+                    SettingsPillButton(devTools.isScanning ? "Memindai…" : "Pindai sekarang", icon: "antenna.radiowaves.left.and.right", tint: .purple) {
                         devTools.scanActivePorts()
                     }
                 }
             }
             
-            SettingsCard("Terminal Long Command Notifier") {
+            SettingsCard("Notifikasi perintah terminal") {
                 SettingsRow(
-                    title: "Minimum Command Duration",
-                    subtitle: "Trigger notch HUD automatically when a terminal command takes at least this long",
+                    title: "Durasi minimum perintah",
+                    subtitle: "Tampilkan HUD bila perintah terminal berjalan selama durasi ini atau lebih",
                     showDivider: true
                 ) {
                     Picker("", selection: $devTools.terminalMinDuration) {
-                        Text("5 seconds").tag(5)
-                        Text("10 seconds (Default)").tag(10)
-                        Text("15 seconds").tag(15)
-                        Text("30 seconds").tag(30)
-                        Text("60 seconds").tag(60)
+                        Text("5 detik").tag(5)
+                        Text("10 detik (bawaan)").tag(10)
+                        Text("15 detik").tag(15)
+                        Text("30 detik").tag(30)
+                        Text("60 detik").tag(60)
                     }
                     .labelsHidden()
                     .frame(width: 165)
@@ -1361,21 +1189,21 @@ private struct AIDevSettingsSection: View {
                 SettingsRow(
                     title: "zsh Hook (~/.keynotch/keynotch-zsh-hook.zsh)",
                     subtitle: "Also provides `keynotch-notify \"message\"` for manual CLI notifications",
-                    showDivider: false
+                    showDivider: false, stacked: true
                 ) {
                     HStack(spacing: 8) {
                         StatusBadge(
-                            text: devTools.isTerminalHookInstalled ? "Installed" : "Not Installed",
+                            text: devTools.isTerminalHookInstalled ? "Terpasang" : "Belum terpasang",
                             color: devTools.isTerminalHookInstalled ? .green : .orange
                         )
                         SettingsPillButton(
-                            devTools.isTerminalHookInstalled ? "Reinstall" : "Install Hook",
+                            devTools.isTerminalHookInstalled ? "Pasang ulang" : "Pasang hook",
                             icon: "terminal.fill",
                             tint: .cyan
                         ) {
                             devTools.installTerminalHook()
                         }
-                        SettingsPillButton("Test HUD", icon: "play.fill") {
+                        SettingsPillButton("Uji HUD", icon: "play.fill") {
                             devTools.testCommandNotification()
                         }
                     }
@@ -1392,10 +1220,10 @@ private struct AIDevSettingsSection: View {
         if let updated = ai.claude?.updatedAt {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
-            let pctText = ai.claudeFiveHour.map { " · \(Int($0.rounded()))% left" } ?? ""
-            return "Last quota data \(f.string(from: updated))\(pctText) · \(agentStatusText)"
+            let pctText = ai.claudeFiveHour.map { " · \(Int($0.rounded()))% tersisa" } ?? ""
+            return "Data kuota terakhir \(f.string(from: updated))\(pctText) · \(agentStatusText)"
         }
-        return "Appears automatically after Claude Code responds in your terminal"
+        return "Muncul setelah Claude Code merespons di terminal"
     }
 }
 
@@ -1403,18 +1231,18 @@ private struct AIDevSettingsSection: View {
 
 private struct ShortcutsSettingsSection: View {
     private let shortcuts: [(title: String, desc: String, keys: [String])] = [
-        ("Expand / Collapse KeyNotch", "Open or close the Dynamic Island from anywhere", ["⌥", "Space"]),
-        ("1-Click Screen OCR", "Snip any area of the screen and copy recognized text", ["⌥", "⇧", "O"]),
-        ("Paste Next Snippet (Queue)", "Pop and paste the next item in Sequential Queue", ["⌥", "⇧", "V"]),
-        ("Global Microphone Mute", "Toggle system microphone mute during meetings", ["⌥", "⇧", "M"]),
-        ("Screen Color Picker", "Activate native macOS pixel color loupe", ["⌥", "⇧", "C"]),
-        ("Switch Tabs (When Expanded)", "Navigate between enabled tabs smoothly", ["←", "→"]),
-        ("2-Finger Swipe (When Expanded)", "Swipe left/right on Trackpad over the notch", ["Trackpad"]),
-        ("Close Settings Window", "Close this preferences window", ["⌘", "W"])
+        ("Buka atau tutup KeyNotch", "Buka atau tutup notch dari aplikasi mana pun", ["⌥", "Space"]),
+        ("OCR layar", "Pilih area layar untuk menyalin teksnya", ["⌥", "⇧", "O"]),
+        ("Tempel cuplikan berikutnya", "Tempel item berikutnya dari antrean", ["⌥", "⇧", "V"]),
+        ("Bisukan mikrofon global", "Aktifkan atau bisukan mikrofon saat rapat", ["⌥", "⇧", "M"]),
+        ("Pemilih warna layar", "Ambil warna piksel dengan alat macOS", ["⌥", "⇧", "C"]),
+        ("Pindah tab saat notch terbuka", "Beralih di antara tab aktif", ["←", "→"]),
+        ("Geser dua jari saat notch terbuka", "Geser ke kiri atau kanan di atas notch dengan trackpad", ["Trackpad"]),
+        ("Tutup Pengaturan", "Tutup jendela pengaturan ini", ["⌘", "W"])
     ]
     
     var body: some View {
-        SettingsCard("Global & Island Shortcuts") {
+        SettingsCard("Pintasan global dan notch") {
             ForEach(Array(shortcuts.enumerated()), id: \.offset) { index, item in
                 SettingsRow(
                     title: item.title,
@@ -1425,14 +1253,14 @@ private struct ShortcutsSettingsSection: View {
                         ForEach(item.keys, id: \.self) { key in
                             Text(key)
                                 .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white.opacity(0.9))
+                                .foregroundColor(.secondary)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(Color.white.opacity(0.11))
+                                .background(Color.primary.opacity(0.11))
                                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                        .stroke(Color.white.opacity(0.18), lineWidth: 0.75)
+                                        .stroke(Color.primary.opacity(0.18), lineWidth: 0.75)
                                 )
                         }
                     }
@@ -1449,42 +1277,42 @@ private struct PermissionsAboutSettingsSection: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard("macOS Privacy Permissions") {
-                permissionRow(title: "Calendar Access", subtitle: "Detects real upcoming Google Meet / Zoom / Teams links", granted: launch.calendarGranted, pane: .calendar, showDivider: true)
-                permissionRow(title: "Camera Access", subtitle: "Powers Quick Mirror Check & video call framing preview", granted: launch.cameraGranted, pane: .camera, showDivider: true)
-                permissionRow(title: "Microphone Access", subtitle: "Enables meeting privacy radar and global mic mute", granted: launch.microphoneGranted, pane: .microphone, showDivider: true)
-                permissionRow(title: "Accessibility", subtitle: "Used for media key HUD interception & WhatsApp Quick Reply", granted: launch.accessibilityGranted, pane: .accessibility, showDivider: true)
-                permissionRow(title: "Full Disk Access", subtitle: "Allows reading local WhatsApp Desktop messages & calls", granted: launch.fullDiskAccessGranted, pane: .fullDiskAccess, showDivider: false)
+            SettingsCard("Izin privasi macOS") {
+                permissionRow(title: "Akses kalender", subtitle: "Detects real upcoming Google Meet / Zoom / Teams links", granted: launch.calendarGranted, pane: .calendar, showDivider: true)
+                permissionRow(title: "Akses kamera", subtitle: "Powers Quick Mirror Check & video call framing preview", granted: launch.cameraGranted, pane: .camera, showDivider: true)
+                permissionRow(title: "Akses mikrofon", subtitle: "Enables meeting privacy radar and global mic mute", granted: launch.microphoneGranted, pane: .microphone, showDivider: true)
+                permissionRow(title: "Aksesibilitas", subtitle: "Used for media key HUD interception & WhatsApp Quick Reply", granted: launch.accessibilityGranted, pane: .accessibility, showDivider: true)
+                permissionRow(title: "Akses disk penuh", subtitle: "Allows reading local WhatsApp Desktop messages & calls", granted: launch.fullDiskAccessGranted, pane: .fullDiskAccess, showDivider: false)
             }
             
-            SettingsCard("Privacy & Data") {
+            SettingsCard("Privasi dan data") {
                 ForEach(Array(Self.dataNotes.enumerated()), id: \.offset) { index, note in
                     SettingsRow(title: note.0, subtitle: note.1, showDivider: true) { EmptyView() }
                 }
                 SettingsRow(
-                    title: "Delete KeyNotch data",
+                    title: "Hapus data KeyNotch",
                     subtitle: "Clears clipboard history, paste queue, file shelf, Claude status files and saved quota numbers. Settings, hooks and other apps' data stay.",
                     showDivider: false
                 ) {
-                    SettingsPillButton("Delete…", icon: "trash", tint: .red) { confirmDeleteData() }
+                    SettingsPillButton("Hapus…", icon: "trash", tint: .red) { confirmDeleteData() }
                 }
             }
             
-            SettingsCard("About KeyNotch") {
-                SettingsRow(title: "Version", subtitle: "Zero-Xcode Native Swift · AppKit + SwiftUI", showDivider: true) {
+            SettingsCard("Tentang KeyNotch") {
+                SettingsRow(title: "Versi", subtitle: "Zero-Xcode Native Swift · AppKit + SwiftUI", showDivider: true) {
                     Text("1.0.0")
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.75))
+                        .foregroundColor(.secondary)
                 }
                 
-                SettingsRow(title: "App Location", subtitle: Bundle.main.bundlePath, showDivider: true) {
-                    SettingsPillButton("Refresh Status", icon: "arrow.clockwise") {
+                SettingsRow(title: "Lokasi aplikasi", subtitle: Bundle.main.bundlePath, showDivider: true) {
+                    SettingsPillButton("Perbarui status", icon: "arrow.clockwise") {
                         launch.refreshAllStatuses()
                     }
                 }
                 
-                SettingsRow(title: "Quit Application", subtitle: "Stop KeyNotch and remove it from the menu bar", showDivider: false) {
-                    SettingsPillButton("Quit KeyNotch", icon: "power", tint: .red) {
+                SettingsRow(title: "Keluar dari aplikasi", subtitle: "Tutup KeyNotch dan hapus ikonnya dari bar menu", showDivider: false) {
+                    SettingsPillButton("Keluar dari KeyNotch", icon: "power", tint: .red) {
                         NSApplication.shared.terminate(nil)
                     }
                 }
@@ -1493,10 +1321,10 @@ private struct PermissionsAboutSettingsSection: View {
     }
     
     private static let dataNotes: [(String, String)] = [
-        ("WhatsApp & Calls", "Reads WhatsApp Desktop's local message and call databases, read-only, to show alerts. Nothing is sent anywhere. Turn it off in WhatsApp & Calls."),
-        ("Calendar", "Reads upcoming event titles and meeting links on this Mac to power the Join button."),
-        ("Clipboard & File Shelf", "Keeps recent copied text and the files you staged, on this Mac only."),
-        ("Camera & Microphone", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
+        ("WhatsApp dan panggilan", "Reads WhatsApp Desktop's local message and call databases, read-only, to show alerts. Nothing is sent anywhere. Turn it off in WhatsApp & Calls."),
+        ("Kalender", "Reads upcoming event titles and meeting links on this Mac to power the Join button."),
+        ("Papan klip dan rak berkas", "Keeps recent copied text and the files you staged, on this Mac only."),
+        ("Kamera dan mikrofon", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
         ("Claude Code", "Hooks save session state and times; the status line saves quota percentages. Prompts, commands and paths are never stored."),
         ("9router", "Reads quota through your own login on 127.0.0.1. KeyNotch never sees your password."),
         ("Internet", "lrclib.net (song and artist, for lyrics), CoinGecko, Yahoo Finance and open.er-api.com (prices), Open-Meteo and Aladhan (your chosen city, for weather and prayer times), and a ping to 1.1.1.1 or 8.8.8.8.")
@@ -1506,8 +1334,8 @@ private struct PermissionsAboutSettingsSection: View {
         let alert = NSAlert()
         alert.messageText = "Delete KeyNotch data?"
         alert.informativeText = "This clears clipboard history, the paste queue, the file shelf and KeyNotch's Claude status files. It cannot be undone. Your files, settings and hooks are not touched."
-        alert.addButton(withTitle: "Delete")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Hapus")
+        alert.addButton(withTitle: "Batal")
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         ClipboardService.shared.clearHistory()
@@ -1529,8 +1357,8 @@ private struct PermissionsAboutSettingsSection: View {
     ) -> some View {
         SettingsRow(title: title, subtitle: subtitle, showDivider: showDivider) {
             HStack(spacing: 8) {
-                StatusBadge(text: granted ? "Granted" : "Not Set", color: granted ? .green : .orange)
-                SettingsPillButton("Open", icon: "arrow.up.forward.app") {
+                StatusBadge(text: granted ? "Diizinkan" : "Belum diatur", color: granted ? .green : .orange)
+                SettingsPillButton("Buka", icon: "arrow.up.forward.app") {
                     launch.openSystemSettings(pane)
                 }
             }
@@ -1553,5 +1381,26 @@ private struct DefaultsSwitch: View {
         Toggle("", isOn: Binding(get: { isOn }, set: { isOn = $0; UserDefaults.standard.set($0, forKey: key) }))
             .toggleStyle(.switch)
             .labelsHidden()
+    }
+}
+
+
+struct CoupleSwatchRow: View {
+    let colors: [NSColor]
+    @Binding var selection: Int
+    
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(colors.indices, id: \.self) { i in
+                Button { selection = i } label: {
+                    Circle()
+                        .fill(Color(nsColor: colors[i]))
+                        .frame(width: 18, height: 18)
+                        .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+                        .overlay(Circle().stroke(Color.accentColor, lineWidth: selection == i ? 2 : 0).padding(-3))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
