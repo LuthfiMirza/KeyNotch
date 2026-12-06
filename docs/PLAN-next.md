@@ -243,3 +243,10 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - `triggerHUD(passive:)` baru; yang ditandai pasif: kuota (2), agen (1), pengingat adzan (bukan uji), notifikasi perintah terminal. HUD bertipe WhatsApp dianggap pesan. HUD lain tetap umpan balik langsung.
 - Uji: 13 tes engine; uji HUD nyata per profil (volume/panggilan selalu tampil; WhatsApp tertahan di Kerja/Meeting/Presentasi; pasif tertahan di Meeting/Presentasi); pengaturan tersimpan tidak berubah; `clear()` memulihkan.
 - Keputusan saya (bisa diubah): daftar yang pasif; Kerja tidak menahan kuota/agen. Belum diuji: Presentasi di notch compact sungguhan, dan HUD antrean saat profil berakhir.
+
+## Hasil E (halaman Fitur + modul pertama D2)
+- Irisan utuh sesuai saran Codex: katalog statis (`FeatureCatalog`, membaca judul/ikon tidak membuat modul), `ModuleRegistry` (hanya modul aktif yang dibuat, `start`/`stop` idempoten, instance dibuang saat mati), halaman Settings "Fitur" per kategori dengan toggle, dan satu modul sederhana: penghitung minum dan peregangan (D2).
+- D2: tanpa timer/observer; hanya satu nilai kecil di UserDefaults (`keynotch_hydration_v1`, hari + dua angka). Reset malas saat tanggal lokal berganti; 0..99; data rusak = hari baru; tap/callback sesudah `stop` diabaikan. Default mati.
+- 19 tes: default hanya `defaultEnabled` yang nyala; membangun registry/membaca katalog tidak membuat modul; peluncuran hanya memulai yang aktif; nyalakan dua kali = satu start; matikan dua kali = satu stop; urutan toggle seimbang; restart dengan modul mati tidak pernah membuatnya; id tak dikenal diabaikan; hitungan, persistensi, reset hari berikutnya, batas 0/99, penyimpanan rusak, target.
+- Render nyata (HOME palsu): halaman Fitur dengan opsi modul tampil benar.
+- Keterbatasan jujur: tes menghitung start/stop/pembuatan, bukan task/proses anak/hotkey/observer yang bocor (D2 memang tidak punya satupun). Slot compact belum dibuat; ditambahkan saat modul kedua membutuhkannya. Belum diuji: toggle di jendela asli dan restart app sungguhan.
