@@ -39,9 +39,7 @@ public struct AIUsageTabView: View {
     /// Only opens the app; approving a request is always done by the user inside Claude
     private var waitingPill: some View {
         Button {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
-                NSWorkspace.shared.open(url)
-            }
+            agents.openClaude()
         } label: {
             let since = agents.oldestWaiting.map { Self.age($0) } ?? ""
             Text("\(agents.waitingCount) sesi butuh kamu\(since.isEmpty ? "" : " · \(since)")")

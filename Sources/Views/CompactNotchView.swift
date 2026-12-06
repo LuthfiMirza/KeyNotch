@@ -222,6 +222,25 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
+                } else if agents.waitingCount > 0 && state.showAIPetsInCompactNotch {
+                    // Priority among the shared slots: waiting for you > timer > pet.
+                    // Only this pill reacts to a click (opens Claude); the rest of the notch keeps expanding.
+                    Button(action: { agents.openClaude() }) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "exclamationmark.bubble.fill")
+                                .font(.system(size: 9.5, weight: .bold))
+                            Text("\(agents.waitingCount)")
+                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                        }
+                        .foregroundColor(.orange)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.orange.opacity(0.22)))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .help("Buka Claude")
+                    .accessibilityLabel("\(agents.waitingCount) sesi Claude butuh kamu. Buka Claude")
                 } else if pomodoro.isRunning && state.showTimerInCompactNotch {
                     HStack(spacing: 4) {
                         ZStack {

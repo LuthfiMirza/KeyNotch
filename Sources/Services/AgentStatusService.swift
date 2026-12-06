@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Combine
 
 /// Watches ~/.keynotch for changes. Event driven: no polling, only a one-shot
@@ -78,6 +79,13 @@ public final class AgentStatusService: ObservableObject {
             notify("Claude butuh izin", "Cek sesi Claude Code kamu", "exclamationmark.bubble.fill")
         } else if next == .done && lastTurnLength > 60 {
             notify("Claude selesai", "Tugasnya sudah beres", "checkmark.circle.fill")
+        }
+    }
+    
+    /// Opens the Claude desktop app if it is installed. Never approves or answers anything.
+    public func openClaude() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
+            NSWorkspace.shared.open(url)
         }
     }
     
