@@ -174,10 +174,10 @@ enum CharacterPalette {
     ]
     private static let hijabs: [CharacterColor] = [
         .init(0.847, 0.706, 0.737), .init(0.930, 0.890, 0.810),
-        .init(0.16), .init(0.16, 0.21, 0.40), .init(0.55, 0.70, 0.58), .init(0.66, 0.52, 0.70),
+        .init(0.25), .init(0.20, 0.27, 0.50), .init(0.55, 0.70, 0.58), .init(0.66, 0.52, 0.70),
     ]
     private static let hairs: [CharacterColor] = [
-        .init(0.106, 0.106, 0.122), .init(0.260, 0.170, 0.110),
+        .init(0.235, 0.215, 0.260), .init(0.320, 0.215, 0.140),
         .init(0.520, 0.320, 0.170), .init(0.650, 0.650, 0.670),
     ]
     private static let furs: [CharacterColor] = [
@@ -191,7 +191,7 @@ enum CharacterPalette {
     ]
     private static let legacyShirts: [CharacterColor] = [
         .init(0.165, 0.208, 0.400), .init(0.140, 0.300, 0.220),
-        .init(0.12), .init(0.480, 0.150, 0.180), .init(0.88),
+        .init(0.23), .init(0.480, 0.150, 0.180), .init(0.88),
     ]
     static let legacyTopCount = legacyTops.count
     static let legacyShirtCount = legacyShirts.count

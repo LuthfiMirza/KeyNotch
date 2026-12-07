@@ -3,6 +3,9 @@ import SwiftUI
 struct CharacterSettingsSection: View {
     static let notchTitle = "Tampilkan karakter di notch ringkas"
 
+    static let walkTitle = "Jalan di samping notch"
+    static let eatTitle = "Makan dengan matcha"
+
     @ObservedObject private var state = IslandState.shared
     @State private var selectedID: UUID?
     @State private var confirmDeletion = false
@@ -33,6 +36,13 @@ struct CharacterSettingsSection: View {
             if let selected = selected {
                 editor(selected)
             }
+            SettingsCard("Desktop") {
+                SettingsRow(title: Self.walkTitle,
+                            subtitle: "Karakter berkepala maskot jalan di menu bar. Klik tetap tembus. Sembunyi saat layar penuh, meeting, kamera aktif, atau hemat daya.",
+                            showDivider: false) {
+                    Toggle(Self.walkTitle, isOn: $state.characterWalk).toggleStyle(.switch).labelsHidden()
+                }
+            }
             SettingsCard("Notch") {
                 SettingsRow(title: Self.notchTitle, subtitle: "Gantikan pet Claude dengan maksimal dua karakter pilihan",
                             showDivider: false) {
@@ -48,11 +58,11 @@ struct CharacterSettingsSection: View {
         } label: {
             VStack(spacing: 4) {
                 PetView(kind: .couple, mood: .idle, lively: false, profiles: [profile])
-                    .frame(width: 23, height: 32)
+                    .frame(width: 28, height: 44)
                     .accessibilityHidden(true)
                 Text(displayName(profile)).font(.caption).lineLimit(1)
             }
-            .frame(width: 66, height: 56)
+            .frame(width: 66, height: 68)
             .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.05)))
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(
                 selected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selected ? 2 : 1
@@ -95,13 +105,23 @@ struct CharacterSettingsSection: View {
                 CharacterSwatchRow(title: "Warna atasan", colors: CharacterPalette.tops.map(\.base),
                                    selection: field(profile, \.top))
             }
+            if profile.kind == .hijab {
+                SettingsRow(title: Self.eatTitle, subtitle: "Muncul 30 detik di bawah notch, memakai warna karakter ini") {
+                    HStack(spacing: 10) {
+                        EatingPreview(profile: profile)
+                            .frame(width: CGFloat(EatingScene.width * 2), height: CGFloat(EatingScene.height * 2))
+                            .accessibilityHidden(true)
+                        Button("Tampilkan") { EatingScenePanel.shared.show(profile) }
+                    }
+                }
+            }
             SettingsRow(title: "Kacamata") {
                 Toggle("Kacamata", isOn: field(profile, \.glasses)).toggleStyle(.switch).labelsHidden()
             }
             SettingsRow(title: "Jam tangan") {
                 Toggle("Jam tangan", isOn: field(profile, \.watch)).toggleStyle(.switch).labelsHidden()
             }
-            SettingsRow(title: "Tampil di desktop", subtitle: "Berlaku setelah mode desktop tersedia") {
+            SettingsRow(title: "Tampil di desktop", subtitle: "Ikut jalan di samping notch") {
                 Toggle("Tampil di desktop", isOn: field(profile, \.onDesktop)).toggleStyle(.switch).labelsHidden()
             }
             SettingsRow(title: "Tampil di notch", subtitle: !onNotch && notchFull ? "Maksimal 2 karakter" : nil) {

@@ -48,7 +48,8 @@ extension SettingsSection {
         case .characters: return [
             "Karakter saya", "Nama", "Tipe", "Warna utama", "Warna kulit", "Warna atasan",
             "Kacamata", "Jam tangan", "Tampil di desktop", "Tampil di notch", "Hapus karakter",
-            CharacterSettingsSection.notchTitle,
+            CharacterSettingsSection.notchTitle, CharacterSettingsSection.walkTitle,
+            CharacterSettingsSection.eatTitle,
         ]
         case .productivity: return [
             "Durasi awal Pomodoro",

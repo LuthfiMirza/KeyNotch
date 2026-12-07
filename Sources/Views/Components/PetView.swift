@@ -162,10 +162,12 @@ public final class PetLayerView: NSView {
     private func rebuildCouple(root: CALayer, mood: PetMood, lively: Bool, profiles: [CharacterProfile]) {
         guard let first = profiles.first else { return }
         let second = profiles.dropFirst().first
-        let columns: CGFloat = second == nil ? 14 : 26
-        let cell = min(bounds.width / columns, bounds.height / 20)
+        let width = SpriteArt.smallWidth
+        let columns = CGFloat(second == nil ? width : width * 2)
+        let cell = min(bounds.width / columns, bounds.height / CGFloat(SpriteArt.smallHeight))
+        let unit = cell * 2   // effects and bounces are measured in art pixels
         let lead = character(first, column: 0, cell: cell, in: root)
-        let partner = second.map { character($0, column: 14, cell: cell, in: root) }
+        let partner = second.map { character($0, column: width, cell: cell, in: root) }
         let calm = mood == .idle || mood == .tired || mood == .sleeping
         if mood == .sleeping || mood == .tired {
             lead.opacity = 0.6
@@ -175,10 +177,10 @@ public final class PetLayerView: NSView {
         
         switch mood {
         case .idle:
-            loop(lead, "transform.translation.y", [0, cell, 0], 1.6)
+            loop(lead, "transform.translation.y", [0, unit, 0], 1.6)
             if let partner = partner {
                 let bob = CAKeyframeAnimation(keyPath: "transform.translation.y")
-                bob.values = [0, cell, 0]
+                bob.values = [0, unit, 0]
                 bob.duration = 1.6
                 bob.beginTime = CACurrentMediaTime() + 0.5
                 bob.fillMode = .backwards
@@ -186,33 +188,33 @@ public final class PetLayerView: NSView {
                 partner.add(bob, forKey: "bob")
             }
         case .working:
-            loop(lead, "transform.translation.y", [0, cell * 0.8, 0], 0.32)
-            if let partner = partner { loop(partner, "transform.translation.y", [cell * 0.8, 0, cell * 0.8], 0.32) }
+            loop(lead, "transform.translation.y", [0, unit * 0.8, 0], 0.32)
+            if let partner = partner { loop(partner, "transform.translation.y", [unit * 0.8, 0, unit * 0.8], 0.32) }
         case .permission:
             let mark = CAShapeLayer()
             let path = CGMutablePath()
-            path.addRect(CGRect(x: 12 * cell, y: bounds.height - 6 * cell, width: 2 * cell, height: 5 * cell))
-            path.addRect(CGRect(x: 12 * cell, y: bounds.height - 9 * cell, width: 2 * cell, height: 2 * cell))
+            path.addRect(CGRect(x: 13 * unit, y: bounds.height - 6 * unit, width: 2 * unit, height: 5 * unit))
+            path.addRect(CGRect(x: 13 * unit, y: bounds.height - 9 * unit, width: 2 * unit, height: 2 * unit))
             mark.path = path
             mark.fillColor = NSColor.systemOrange.cgColor
             root.addSublayer(mark)
-            loop(lead, "transform.translation.y", [0, cell * 3, 0, 0], 0.7)
+            loop(lead, "transform.translation.y", [0, unit * 3, 0, 0], 0.7)
             loop(mark, "opacity", [1, 0.2, 1], 0.7)
         case .happy:
-            loop(lead, "transform.translation.y", [0, cell * 3, 0], 0.5)
-            if let partner = partner { loop(partner, "transform.translation.y", [cell * 3, 0, cell * 3], 0.5) }
+            loop(lead, "transform.translation.y", [0, unit * 3, 0], 0.5)
+            if let partner = partner { loop(partner, "transform.translation.y", [unit * 3, 0, unit * 3], 0.5) }
         case .tired, .sleeping:
             let z = CAShapeLayer()
             let path = CGMutablePath()
-            let x: CGFloat = second == nil ? 8 : 11
-            path.addRect(CGRect(x: x * cell, y: bounds.height - 3 * cell, width: 4 * cell, height: cell))
-            path.addRect(CGRect(x: (x + 2) * cell, y: bounds.height - 4 * cell, width: cell, height: cell))
-            path.addRect(CGRect(x: (x + 1) * cell, y: bounds.height - 5 * cell, width: cell, height: cell))
-            path.addRect(CGRect(x: x * cell, y: bounds.height - 6 * cell, width: 4 * cell, height: cell))
+            let x: CGFloat = second == nil ? 9 : 12
+            path.addRect(CGRect(x: x * unit, y: bounds.height - 3 * unit, width: 4 * unit, height: unit))
+            path.addRect(CGRect(x: (x + 2) * unit, y: bounds.height - 4 * unit, width: unit, height: unit))
+            path.addRect(CGRect(x: (x + 1) * unit, y: bounds.height - 5 * unit, width: unit, height: unit))
+            path.addRect(CGRect(x: x * unit, y: bounds.height - 6 * unit, width: 4 * unit, height: unit))
             z.path = path
             z.fillColor = NSColor.systemBlue.cgColor
             root.addSublayer(z)
-            loop(z, "transform.translation.y", [0, cell * 4], 2.0)
+            loop(z, "transform.translation.y", [0, unit * 4], 2.0)
             loop(z, "opacity", [1, 0], 2.0)
         }
     }

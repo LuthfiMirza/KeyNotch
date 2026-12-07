@@ -393,6 +393,23 @@ Backlog (jangan dikerjakan sekarang): import sprite sheet PNG, pixel editor, pem
 - Preview detail dan animasinya masuk Tahap 2. Opsi per profil “Tampil di desktop” menyimpan preferensi untuk Tahap 3. Tahap 1 memakai ikon kompatibel `person.2.fill`.
 - Belum diuji langsung di aplikasi: navigasi dan lompat dari pencarian Settings, konfirmasi hapus, toggle kembali ke Claude, restart app dengan preferensi yang dipakai pengguna, dan regresi visual Codex. Layout notch fisik, CPU aplikasi hasil Tahap 1, dan runtime macOS 12 juga belum diuji.
 
+### Perbaikan sprite kecil setelah review Tahap 1
+
+- Garis tepi **ditolak pengguna** (terlihat tidak tajam). Sprite kecil kini digandakan dengan Scale2x menjadi 28×44 termasuk margin, tanpa garis tepi; warna gelap diterangkan agar terlihat di notch hitam. Bingkai kacamata mengitari sisi luar dan bawah mata. Berlaku juga untuk Tahap 2: **jangan pakai garis tepi** (bagian 6.2 dan warna garis tepi di Lampiran A batal).
+- Diperiksa lewat render PNG di latar terang dan hitam, dan build lulus. Tampilan di notch fisik belum dilihat.
+
+### Irisan pertama Tahap 3: jalan di samping notch (`menuBar`)
+
+- Pengguna memilih **kepala maskot penuh** saat berjalan (badan tetap milik karakter, kepala diganti pet milik KeyNotch). `SpriteArt.walkFrames`.
+- `CharacterWalkController`: panel selebar layar setinggi menu bar, satu level di bawah `NotchPanel`, selalu `ignoresMouseEvents = true`, gerak penuh Core Animation. Toggle "Jalan di samping notch" (`keynotch_char_desktop`, default mati). Memakai profil dengan `onDesktop`.
+- Diukur: KeyNotch 0,0-0,6% saat berjalan. WindowServer 28-34% saat berjalan dan 24-47% saat mati, di mesin yang sedang dipakai, jadi biaya fitur **belum bisa disimpulkan**; ukur ulang saat layar diam.
+- Belum ada: posisi `perch`/`dock`/`free`, aktivitas, klik/seret/menu, jam tenang, ukuran, pengecualian dari cadangan pengaturan.
+
+### Irisan pertama aktivitas `eat`: makan dengan matcha
+
+- `EatingScene.swift`: adegan 34×48 (dua frame) untuk tipe `hijab` memakai warna profil; pratinjau di Settings > Karakter dan tombol "Tampilkan" (30 detik di bawah notch, klik tembus).
+- Belum ada: pemicu otomatis jam makan, tipe karakter lain.
+
 ---
 
 ## Lampiran A: spesifikasi gambar dari mockup yang disetujui

@@ -9,6 +9,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         Self.shared = self
         // Initialize Core Window Engine
         NotchWindowController.shared.setup()
+        CharacterWalkController.shared.start()
         
         // Initialize Global Carbon HotKey (Option + Space)
         HotKeyService.shared.register()
