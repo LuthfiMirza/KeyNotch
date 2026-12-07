@@ -104,8 +104,8 @@ diduplikasi.
 
 ### W3. Download
 - Kartu unduhan: versi, ukuran, tanggal, SHA-256, syarat (macOS 12+, Apple Silicon & Intel).
-  Data dari `https://api.github.com/repos/LuthfiMirza/KeyNotch/releases/latest` di browser (tanpa token),
-  cache `sessionStorage`. Fallback bila 404/rate limit: tombol ke halaman Releases + teks "Rilis pertama segera".
+  Browser memilih rilis stabil terbaru yang punya DMG dari API GitHub Releases (tanpa token), lalu cache
+  `sessionStorage`. Daftar kosong atau API gagal memakai tautan Releases dan pesan fallback.
 - **Panduan membuka app (wajib, karena belum dinotarisasi)**, langkah bergambar (ilustrasi HTML/CSS, bukan
   screenshot yang menampilkan UI Apple berhak cipta secara utuh):
   1. Buka `.dmg`, seret KeyNotch ke Applications.
