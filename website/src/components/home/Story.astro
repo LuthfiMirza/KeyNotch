@@ -115,6 +115,13 @@ const { lang } = Astro.props;
 
   .home-story[data-motion] .animated-story { display: block; }
 
+  @media (prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px) {
+    .static-story {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 3400px;
+    }
+  }
+
   .outro-copy {
     position: absolute;
     inset: clamp(32px, 7vh, 68px) 20px auto;
