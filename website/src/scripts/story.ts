@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { chapters, type ChapterId } from './chapters';
+import { revealHome } from './reveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,7 +11,7 @@ const stage = story?.querySelector<HTMLElement>('.stage');
 const hero = stage?.querySelector<HTMLElement>('.hero-copy');
 
 if (story && stage && hero) {
-  const media = gsap.matchMedia(story);
+  const media = gsap.matchMedia(story.closest('[data-home]') ?? story);
   // The static cards remain usable if motion is disabled or the script is unavailable.
   media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px)', () => {
     story.dataset.motion = '';
@@ -20,6 +21,7 @@ if (story && stage && hero) {
     gsap.ticker.add(tick);
 
     scrollStory(stage, hero);
+    revealHome();
 
     return () => {
       delete story.dataset.motion;

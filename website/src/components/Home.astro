@@ -1,6 +1,7 @@
 ---
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
+import Bento from './home/Bento.astro';
 import Story from './home/Story.astro';
 import '../styles/home.css';
 
@@ -13,16 +14,8 @@ const title = t(lang, 'brand');
 ---
 
 <Base lang={lang} title={title} description={t(lang, 'description')} path="/">
-  <Story lang={lang} />
-  <div class="page-shell">
-    <section id="features">
-      <h2>{t(lang, 'features')}</h2>
-    </section>
+  <div data-home>
+    <Story lang={lang} />
+    <Bento lang={lang} />
   </div>
 </Base>
-
-<style>
-  #features {
-    margin-block-start: clamp(3rem, 10vw, 8rem);
-  }
-</style>
