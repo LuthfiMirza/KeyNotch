@@ -148,16 +148,14 @@ const opened = Boolean(tab);
   .dots i { display: block; width: 5.5em; height: 5.5em; border-radius: 10em; background: rgb(255 255 255 / .28); }
   .dots .active, .dots .active i { width: 18em; }
   .dots .active i { background: white; }
-  .dots button {
-    position: relative;
+  .dots button, .dots button.active {
     border: 0;
     padding: 0;
     background: none;
-    width: 19em;
+    width: 24px;
+    height: 24px;
     cursor: pointer;
   }
-  .dots button.active { width: 19em; }
-  .dots button::after { content: ''; position: absolute; inset: -6em -3em; }
   .dots button:focus-visible { outline: 2px solid #aebfff; border-radius: 1px; }
   .gear {
     position: absolute;
