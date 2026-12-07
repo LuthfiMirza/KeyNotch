@@ -186,7 +186,7 @@ const shortcuts = [
   .music-content {
     position: relative;
     height: 146em;
-    padding: 5em 20em 0;
+    padding: 19em 20em 0;
     display: flex;
   }
   .music-content::before {
@@ -212,7 +212,8 @@ const shortcuts = [
   .scrubber i::after { content: ''; position: absolute; right: 0; top: -2.5em; width: 8em; height: 8em; border-radius: 50%; background: #fff; }
   .playback { display: flex; align-items: center; gap: 14em; }
   .transport { display: flex; align-items: center; gap: .8em; font-size: 17em; }
-  .transport svg { fill: currentColor; }
+  .transport :global(svg) { fill: currentColor; }
+  .transport :global(svg:nth-child(2)) { font-size: 1.3em; }
   .playback .transport { margin: auto; }
   .lyrics .transport { margin: 0 auto 0 0; }
   .lyrics-pill {
@@ -261,7 +262,7 @@ const shortcuts = [
     align-content: center;
     gap: 4em;
   }
-  .drop-zone svg { font-size: 24em; color: #ccc; }
+  .drop-zone :global(svg) { font-size: 24em; color: #ccc; }
   .drop-zone b { font-size: 11em; }
   .drop-zone small { font-size: 9em; color: #aaa; }
 
@@ -271,8 +272,8 @@ const shortcuts = [
 
   .reminders { display: grid; grid-template-columns: 1fr 220em; gap: 14em; padding-top: 4em; }
   .tasks { padding-right: 14em; border-right: 1px solid #fff2; }
-  .tasks .section-title svg { color: #f6d54a; }
-  .focus .section-title svg { color: #45e074; }
+  .tasks .section-title :global(svg) { color: #f6d54a; }
+  .focus .section-title :global(svg) { color: #45e074; }
   .task-input {
     margin-top: 8em;
     padding: 5em 8em;

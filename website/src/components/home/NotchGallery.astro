@@ -90,7 +90,7 @@ const { lang } = Astro.props;
     font: inherit;
     font-size: .8125rem;
   }
-  .gallery-nav svg { vertical-align: middle; }
+  .gallery-nav :global(svg) { vertical-align: middle; }
   .gallery-nav [aria-pressed='true'] { background: var(--fg); color: var(--bg); }
   .gallery-panel {
     background: radial-gradient(ellipse at 26% 85%, #605275, transparent 80%), #2c3857;
