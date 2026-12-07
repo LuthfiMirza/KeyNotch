@@ -398,6 +398,20 @@ public final class MediaRemoteService: ObservableObject {
         isPlaying = false
     }
     
+    /// Explicit pause that can never start playback: no toggle command is sent anywhere.
+    public func pauseOnly() {
+        DistributedNotificationCenter.default().postNotificationName(
+            NSNotification.Name("com.keynotch.command.pause"),
+            object: nil,
+            userInfo: nil,
+            deliverImmediately: true
+        )
+        if let mrSendCommand = mrSendCommand {
+            _ = mrSendCommand(1, nil) // 1 = Pause
+        }
+        isPlaying = false
+    }
+    
     public func nextTrack() {
         DistributedNotificationCenter.default().postNotificationName(
             NSNotification.Name("com.keynotch.command.next"),

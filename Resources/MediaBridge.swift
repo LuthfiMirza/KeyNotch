@@ -237,6 +237,10 @@ dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.playPause"), 
     _ = mrSendCommand?(2, nil) // kMRTogglePlayPause
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { updateNowPlaying() }
 }
+dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.pause"), object: nil, queue: .main) { _ in
+    _ = mrSendCommand?(1, nil) // kMRPause
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { updateNowPlaying() }
+}
 dnc.addObserver(forName: NSNotification.Name("com.keynotch.command.next"), object: nil, queue: .main) { _ in
     _ = mrSendCommand?(4, nil) // kMRNextTrack
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { updateNowPlaying() }
