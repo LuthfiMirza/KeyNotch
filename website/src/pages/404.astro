@@ -1,0 +1,27 @@
+---
+import { localizedPath, t } from '../i18n';
+import Base from '../layouts/Base.astro';
+
+const languages = ['en', 'id'] as const;
+---
+
+<Base lang="en" title={t('en', 'notFound')} description={t('en', 'notFoundDescription')}>
+  <div class="page-shell">
+    {languages.map((lang) => {
+      const Heading = lang === 'en' ? 'h1' : 'h2';
+      return (
+        <section lang={lang}>
+          <Heading>{t(lang, 'notFound')}</Heading>
+          <p>{t(lang, 'notFoundDescription')}</p>
+          <a href={localizedPath(lang, '/')}>{t(lang, 'backHome')}</a>
+        </section>
+      );
+    })}
+  </div>
+</Base>
+
+<style>
+  section + section {
+    margin-block-start: var(--space-lg);
+  }
+</style>
