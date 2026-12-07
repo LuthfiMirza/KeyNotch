@@ -10,8 +10,16 @@ final class CharacterWalkController {
     private var toggle: AnyCancellable?
     private var cancellables = Set<AnyCancellable>()
     private var panel: NSPanel?
-    private var screenAsleep = false
-    private var screenLocked = false
+    private var visibility: CharacterVisibility?
+    private var setup: Setup?
+
+    private struct Setup: Equatable {
+        let appearances: [CharacterProfile.Appearance]
+        let mascot: Bool
+        let displayID: NSNumber?
+        let frame: NSRect
+        let scale: CGFloat
+    }
 
     private let speed: CGFloat = 28   // points per second
 
@@ -24,69 +32,63 @@ final class CharacterWalkController {
 
     private func attach() {
         let state = IslandState.shared
-        let workspace = NSWorkspace.shared.notificationCenter
-        let distributed = DistributedNotificationCenter.default()
-        func notice(_ center: NotificationCenter, _ name: Notification.Name, _ apply: @escaping () -> Void = {}) {
-            center.publisher(for: name).receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in apply(); self?.refresh() }
-                .store(in: &cancellables)
-        }
-        func changes<P: Publisher>(_ publisher: P) where P.Failure == Never {
-            // @Published fires before the value changes, so refresh on the next run loop turn
-            publisher.dropFirst().receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in self?.refresh() }
-                .store(in: &cancellables)
-        }
-
-        changes(state.$characterRoster)
-        changes(state.$characterWalkMascot)
-        changes(state.$isExpanded)
-        changes(state.$activeHUD.map { $0 != nil }.removeDuplicates())
-        changes(state.$activeCall.map { $0 != nil }.removeDuplicates())
-        changes(state.$isHidden)
-        changes(state.$isFullScreenAppActive.removeDuplicates())
-        changes(ProfileService.shared.$stored)
-        changes(PrivacyGuardService.shared.$isCameraInUse.removeDuplicates())
-        notice(.default, NSApplication.didChangeScreenParametersNotification)
-        notice(.default, Notification.Name.NSProcessInfoPowerStateDidChange)
-        notice(workspace, NSWorkspace.screensDidSleepNotification) { [weak self] in self?.screenAsleep = true }
-        notice(workspace, NSWorkspace.screensDidWakeNotification) { [weak self] in self?.screenAsleep = false }
-        notice(distributed, Notification.Name("com.apple.screenIsLocked")) { [weak self] in self?.screenLocked = true }
-        notice(distributed, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in self?.screenLocked = false }
+        visibility = CharacterVisibility { [weak self] in self?.refresh() }
+        state.$characterRoster.map { $0.characters.filter(\.onDesktop).map(\.appearance) }
+            .removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &cancellables)
+        state.$characterWalkMascot.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &cancellables)
         refresh()
     }
 
     private func detach() {
         cancellables.removeAll()
+        visibility = nil
         remove()
-        screenAsleep = false
-        screenLocked = false
-    }
-
-    private var shouldHide: Bool {
-        let state = IslandState.shared
-        let profile = ProfileService.shared.active
-        return screenAsleep || screenLocked || state.isHidden || state.isExpanded
-            || state.activeHUD != nil || state.activeCall != nil || state.isFullScreenAppActive
-            || profile == .meeting || profile == .presentation
-            || PrivacyGuardService.shared.isCameraInUse
-            || ProcessInfo.processInfo.isLowPowerModeEnabled
-            || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     private func remove() {
         panel?.orderOut(nil)
         panel = nil
+        setup = nil
     }
 
     private func refresh() {
-        remove()
-        let walkers = IslandState.shared.characterRoster.characters.filter { $0.onDesktop }
-        guard !shouldHide, !walkers.isEmpty, let screen = NSScreen.main else { return }
+        guard let visibility = visibility else { return }
+        if visibility.shouldHide {
+            if let panel = panel, panel.isVisible, let layer = panel.contentView?.layer {
+                let elapsed = layer.convertTime(CACurrentMediaTime(), from: nil)
+                layer.speed = 0
+                layer.timeOffset = elapsed
+                panel.orderOut(nil)
+            }
+            return
+        }
 
+        let state = IslandState.shared
+        let walkers = state.characterRoster.characters.filter(\.onDesktop)
+        guard !walkers.isEmpty, let screen = NSScreen.main else { remove(); return }
         let size = NSSize(width: CGFloat(SpriteArt.smallWidth) / 2, height: CGFloat(SpriteArt.smallHeight) / 2)
         let height = max(screen.frame.maxY - screen.visibleFrame.maxY, size.height + 2)
         let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - height, width: screen.frame.width, height: height)
+        let current = Setup(appearances: walkers.map(\.appearance), mascot: state.characterWalkMascot,
+                            displayID: screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+                            frame: frame, scale: screen.backingScaleFactor)
+        if setup == current, let panel = panel {
+            if !panel.isVisible, let layer = panel.contentView?.layer {
+                let elapsed = layer.timeOffset
+                layer.speed = 1
+                layer.timeOffset = 0
+                layer.beginTime = 0
+                layer.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) - elapsed
+                panel.orderFrontRegardless()
+            }
+            return
+        }
+        remove()
+        setup = current
 
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -105,7 +107,7 @@ final class CharacterWalkController {
         let travel = frame.width - size.width
         let duration = Double(travel / speed)
         for (index, profile) in walkers.enumerated() {
-            let frames = SpriteArt.walkFrames(for: profile, mascot: IslandState.shared.characterWalkMascot)
+            let frames = SpriteArt.walkFrames(for: profile, mascot: current.mascot)
                 .compactMap { image($0, profile: profile) }
             guard frames.count == 4 else { continue }
             let layer = CALayer()

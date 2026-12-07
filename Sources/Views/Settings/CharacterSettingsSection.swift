@@ -79,7 +79,7 @@ struct CharacterSettingsSection: View {
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
             ForEach(Activity.allCases) { activity in
                 Button {
-                    EatingScenePanel.shared.show(ActivityScene.view(activity, profiles: performers, scale: 3))
+                    ScenePanel.shared.show(ActivityScene.view(activity, profiles: performers, scale: 3))
                 } label: {
                     VStack(spacing: 4) {
                         ActivityPreview(activity: activity, profiles: performers)
@@ -158,7 +158,7 @@ struct CharacterSettingsSection: View {
                         EatingPreview(profile: profile)
                             .frame(width: CGFloat(EatingScene.width * 2), height: CGFloat(EatingScene.height * 2))
                             .accessibilityHidden(true)
-                        Button("Tampilkan") { EatingScenePanel.shared.show(profile) }
+                        Button("Tampilkan") { ScenePanel.shared.show(profile) }
                     }
                 }
             }
@@ -211,7 +211,7 @@ private struct ActivityPreview: NSViewRepresentable {
     let profiles: [CharacterProfile]
 
     final class Holder: NSView {
-        var shown: [CharacterProfile] = []
+        var shown: [CharacterProfile.Appearance]?
         // Clicks belong to the button underneath
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
@@ -220,8 +220,9 @@ private struct ActivityPreview: NSViewRepresentable {
 
     func updateNSView(_ holder: Holder, context: Context) {
         // Rebuild only when the characters change, so the loop is not restarted on every edit elsewhere
-        guard holder.shown != profiles else { return }
-        holder.shown = profiles
+        let appearances = profiles.map(\.appearance)
+        guard holder.shown != appearances else { return }
+        holder.shown = appearances
         holder.subviews.forEach { $0.removeFromSuperview() }
         holder.addSubview(ActivityScene.view(activity, profiles: profiles, scale: 2))
     }

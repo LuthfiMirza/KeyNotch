@@ -100,57 +100,16 @@ enum EatingScene {
 struct EatingPreview: NSViewRepresentable {
     let profile: CharacterProfile
 
-    func makeNSView(context: Context) -> NSView {
-        let holder = NSView()
-        updateNSView(holder, context: context)
-        return holder
+    final class Holder: NSView {
+        var shownAppearance: CharacterProfile.Appearance?
     }
 
-    func updateNSView(_ holder: NSView, context: Context) {
+    func makeNSView(context: Context) -> Holder { Holder() }
+
+    func updateNSView(_ holder: Holder, context: Context) {
+        guard holder.shownAppearance != profile.appearance else { return }
+        holder.shownAppearance = profile.appearance
         holder.subviews.forEach { $0.removeFromSuperview() }
         holder.addSubview(EatingScene.view(for: profile))
-    }
-}
-
-/// Shows the scene under the notch for a short while. Never takes clicks.
-final class EatingScenePanel {
-    static let shared = EatingScenePanel()
-    private var panel: NSPanel?
-    private var showing = 0
-
-    func show(_ profile: CharacterProfile) {
-        show(EatingScene.view(for: profile))
-    }
-
-    func show(_ content: NSView, seconds: Double = 30) {
-        hide()
-        guard let screen = NSScreen.main else { return }
-        let size = content.frame.size
-        let top = screen.frame.maxY - IslandState.shared.notchHeight
-        let frame = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height,
-                           width: size.width, height: size.height)
-
-        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.hidesOnDeactivate = false
-        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.statusWindow)))
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        panel.contentView = content
-        panel.orderFrontRegardless()
-        self.panel = panel
-
-        let current = showing
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
-            if self?.showing == current { self?.hide() }
-        }
-    }
-
-    func hide() {
-        showing += 1
-        panel?.orderOut(nil)
-        panel = nil
     }
 }

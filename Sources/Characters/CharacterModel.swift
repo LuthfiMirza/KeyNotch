@@ -15,6 +15,19 @@ public struct CharacterProfile: Codable, Equatable, Identifiable {
     var watch: Bool
     var onDesktop: Bool
 
+    struct Appearance: Equatable {
+        let kind: CharacterKind
+        let primary: Int
+        let skin: Int
+        let top: Int
+        let glasses: Bool
+        let watch: Bool
+    }
+
+    var appearance: Appearance {
+        Appearance(kind: kind, primary: primary, skin: skin, top: top, glasses: glasses, watch: watch)
+    }
+
     init(id: UUID = UUID(), name: String = "Karakter", kind: CharacterKind = .shortHair,
          primary: Int = 0, skin: Int = 0, top: Int = 4, glasses: Bool = false,
          watch: Bool = false, onDesktop: Bool = true) {
