@@ -1107,9 +1107,9 @@ private struct AIDevSettingsSection: View {
         }
     }
     
-    private func quotaToggle(_ title: String, _ subtitle: String, _ key: String, divider: Bool) -> some View {
+    private func quotaToggle(_ title: String, _ subtitle: String, _ key: String, defaultOn: Bool = true, divider: Bool) -> some View {
         SettingsRow(title: title, subtitle: subtitle, showDivider: divider) {
-            DefaultsSwitch(key: key).accessibilityLabel(title)
+            DefaultsSwitch(key: key, defaultOn: defaultOn).accessibilityLabel(title)
         }
     }
     
@@ -1175,7 +1175,7 @@ private struct AIDevSettingsSection: View {
             .onAppear { health.refresh() }
             
             SettingsCard("Peringatan kuota") {
-                quotaToggle("Kuota Claude langsung melalui Keychain", "Gunakan kredensial Claude Code dari Keychain untuk meminta kuota ke Anthropic. Kredensial tidak disimpan atau dicatat. Jika mati, gunakan data statusline saja.", ClaudeLiveUsage.prefKey, divider: true)
+                quotaToggle("Kuota Claude langsung melalui Keychain", "Gunakan kredensial Claude Code dari Keychain untuk meminta kuota ke Anthropic. Kredensial tidak disimpan atau dicatat. Dialog izin macOS hanya muncul saat kamu menekan muat ulang di tab AI. Bawaan mati: gunakan data statusline saja.", ClaudeLiveUsage.prefKey, defaultOn: false, divider: true)
                 SettingsRow(title: "Perbarui token Claude otomatis", subtitle: "Saat token kedaluwarsa dan kamu membuka tab AI atau menekan muat ulang, jalankan satu permintaan Haiku kecil lewat Claude Code. Memakai sedikit kuota, bisa memulai jendela 5 jam, paling sering sekali per jam. Butuh kuota langsung menyala.", showDivider: true) {
                     Toggle("", isOn: $autoPing)
                         .toggleStyle(.switch)
@@ -1389,7 +1389,7 @@ private struct PermissionsAboutSettingsSection: View {
         ("Papan klip dan rak berkas", "Keeps recent copied text and the files you staged, on this Mac only."),
         ("Kamera dan mikrofon", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
         ("Pengingat tagihan", "Nama, tanggal, dan jumlah opsional yang kamu ketik disimpan di Mac ini saja. Tidak ada nomor rekening, tidak ada pembayaran. Jumlah tidak pernah ditampilkan di notifikasi."),
-        ("Claude Code", "Hooks save session state and times; the status line saves quota percentages. Prompts, commands and paths are never stored. Live quota reads Claude Code's token from the Keychain for the request only."),
+        ("Claude Code", "Hooks save session state and times; the status line saves quota percentages. Prompts, commands and paths are never stored. Live quota is off by default. When on, it reads Claude Code's token from the Keychain for the request only, and only the AI tab's refresh button can make macOS ask for permission."),
         ("9router", "Reads quota through your own login on 127.0.0.1. KeyNotch never sees your password."),
         ("Internet", "lrclib.net (song and artist, for lyrics), CoinGecko, Yahoo Finance and open.er-api.com (prices), Open-Meteo and Aladhan (your chosen city, for weather and prayer times), and a ping to 1.1.1.1 or 8.8.8.8.")
     ]
@@ -1438,9 +1438,9 @@ private struct DefaultsSwitch: View {
     let key: String
     @State private var isOn: Bool
     
-    init(key: String) {
+    init(key: String, defaultOn: Bool = true) {
         self.key = key
-        _isOn = State(initialValue: (UserDefaults.standard.object(forKey: key) as? Bool) ?? true)
+        _isOn = State(initialValue: (UserDefaults.standard.object(forKey: key) as? Bool) ?? defaultOn)
     }
     
     var body: some View {
