@@ -79,7 +79,7 @@ export default {
   dailyBody: "Lihat cuaca setempat dan jadwal salat dengan metode Kemenag, MUIS, JAKIM, atau MWL.",
   fullLabel: "Layar penuh & Hover Peek",
   fullTitle: "Beri ruang untuk aplikasi layar penuh.",
-  fullBody: "KeyNotch bisa bersembunyi saat aplikasi layar penuh. Arahkan penunjuk ke tepi atas untuk memunculkannya, atau gunakan Hover Peek agar notch tetap tipis saat tertutup.",
+  fullBody: "KeyNotch bisa bersembunyi saat aplikasi layar penuh. Arahkan penunjuk ke bagian tengah tepi atas untuk memunculkannya, atau gunakan Hover Peek agar notch tetap tipis saat tertutup.",
   bentoTitle: "Alat praktis untuk dipakai sehari-hari.",
   clipboardLabel: "Riwayat clipboard & antrean tempel",
   clipboardBody: "Simpan riwayat teks yang disalin, hapus formatnya, dan antrekan item untuk ditempel berurutan.",

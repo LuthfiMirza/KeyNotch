@@ -77,7 +77,7 @@ export default {
   dailyBody: "See local weather and prayer times with Kemenag, MUIS, JAKIM or MWL calculation methods.",
   fullLabel: "Full screen & Hover Peek",
   fullTitle: "Give full-screen apps their space.",
-  fullBody: "KeyNotch can hide in full screen. Move to the top edge to reveal it, or use Hover Peek for a slim collapsed notch.",
+  fullBody: "KeyNotch can hide in full screen. Move to the center of the top edge to reveal it, or use Hover Peek for a slim collapsed notch.",
   bentoTitle: "Small tools you’ll reach for every day.",
   clipboardLabel: "Clipboard history & paste queue",
   clipboardBody: "Keep a history of copied text, strip formatting, and queue items to paste in order.",
