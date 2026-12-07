@@ -65,7 +65,7 @@ diduplikasi.
 - [x] W0 Kerangka + deploy
 - [x] W1 Design system, layout, SEO
 - [x] W2 Home
-- [ ] W3 Download
+- [x] W3 Download
 - [ ] W4 What's New
 - [ ] W5 Help
 - [ ] W6 Privacy
