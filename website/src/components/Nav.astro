@@ -32,7 +32,7 @@ const current = localizedPath(lang, path);
     <div class="actions">
       <LangSwitch lang={lang} path={path} />
       <a class="download" href={download}>{t(lang, 'download')}</a>
-      <details class="mobile">
+      <details class="mobile" data-mobile-menu>
         <summary>{t(lang, 'menu')}</summary>
         <ul>
           {links.map(({ href, label }) => (
@@ -43,6 +43,27 @@ const current = localizedPath(lang, path);
     </div>
   </nav>
 </header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('[data-mobile-menu]');
+  const toggle = menu?.querySelector('summary');
+
+  if (menu && toggle) {
+    menu.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a[href]')) {
+        menu.open = false;
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        menu.open = false;
+        toggle.focus();
+      }
+    });
+  }
+</script>
 
 <style>
   header {
