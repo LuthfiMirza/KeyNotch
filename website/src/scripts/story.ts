@@ -68,7 +68,7 @@ function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement, 
       .fromTo(`${view(id)} .notch`, {
         scaleX: before.width / after.width,
         scaleY: before.height / after.height,
-      }, { scaleX: 1, scaleY: 1, duration: 0.35, ease: 'back.out(1.1)' }, '<')
+      }, { scaleX: 1, scaleY: 1, duration: 0.35, ease: id === 'full' ? 'power2.out' : 'back.out(1.1)' }, '<')
       .to(view(id), { autoAlpha: 1, duration: 0.24 }, '<')
       .fromTo(caption, { y: 18 }, { autoAlpha: 1, y: 0, duration: 0.32 }, '<0.13');
 
