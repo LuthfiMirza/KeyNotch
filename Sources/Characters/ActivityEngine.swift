@@ -97,7 +97,8 @@ enum ActivityEngine {
     }
 
     struct State {
-        private var previous: Set<Activity> = []
+        /// Conditions already played or turned down. A blocked one is not listed, so it can still play later.
+        private var handled: Set<Activity> = []
         private var lastShown: [Activity: Date] = [:]
         private var lowBatteryShown = false
         private(set) var scene: Scene?
@@ -112,14 +113,13 @@ enum ActivityEngine {
             if inputs.onAC { lowBatteryShown = false }
 
             guard visible else {
-                // Keep already seen conditions, while allowing new ones that are still valid at reveal.
-                previous.formIntersection(current)
+                // Keep already handled conditions, while allowing new ones that are still valid at reveal.
+                handled.formIntersection(current)
                 dismiss()
                 return nil
             }
 
-            let old = previous
-            previous = current
+            handled.formIntersection(current)
             if let shown = scene {
                 let activity = shown.activity
                 if disabled.contains(activity.rawValue) || count == 0 || (activity.needsTwo && count < 2)
@@ -133,7 +133,8 @@ enum ActivityEngine {
             for decision in ordered {
                 let activity = decision.activity
                 if let shown = scene, ActivityEngine.priority(activity) >= ActivityEngine.priority(shown.activity) { break }
-                guard activity == .call || (!manual && !old.contains(Self.episode(activity))) else { continue }
+                guard activity == .call || (!manual && !handled.contains(Self.episode(activity))) else { continue }
+                handled.insert(Self.episode(activity))
                 guard canPlay(activity, now: now, calendar: calendar) else { continue }
                 scene = Scene(activity: activity, expiresAt: decision.duration.map { now.addingTimeInterval($0) })
                 lastShown[Self.episode(activity)] = now

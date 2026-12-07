@@ -113,10 +113,22 @@ struct ActivityEngineTests {
         var mixed = work
         mixed.musicPlaying = true
         assert(step(&state, mixed, morning.addingTimeInterval(5)) == .typing)
-        assert(step(&state, mixed, morning.addingTimeInterval(21)) == nil)
+        assert(step(&state, mixed, morning.addingTimeInterval(21)) == .dance)
+        assert(step(&state, mixed, morning.addingTimeInterval(42)) == nil)
         state = ActivityEngine.State()
         assert(step(&state, music, morning, manual: true) == nil)
-        assert(step(&state, music, morning.addingTimeInterval(31)) == nil)
+        assert(step(&state, music, morning.addingTimeInterval(31)) == .dance)
+
+        // Lunch that starts during another scene plays afterwards; a condition that ended does not
+        state = ActivityEngine.State()
+        assert(step(&state, work, time(11, 59).addingTimeInterval(50)) == .typing)
+        assert(step(&state, work, time(12)) == .typing)
+        assert(step(&state, work, time(12).addingTimeInterval(11)) == .eat)
+        state = ActivityEngine.State()
+        assert(step(&state, work, morning) == .typing)
+        assert(step(&state, mixed, morning.addingTimeInterval(5)) == .typing)
+        assert(step(&state, work, morning.addingTimeInterval(10)) == .typing)
+        assert(step(&state, work, morning.addingTimeInterval(21)) == nil)
 
         state = ActivityEngine.State()
         var battery = idle

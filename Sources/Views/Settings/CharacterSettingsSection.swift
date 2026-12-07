@@ -12,6 +12,7 @@ struct CharacterSettingsSection: View {
     @ObservedObject private var state = IslandState.shared
     @State private var selectedID: UUID?
     @State private var confirmDeletion = false
+    @State private var blockedReason: String?
 
     private var roster: CharacterRoster { state.characterRoster }
 
@@ -64,6 +65,12 @@ struct CharacterSettingsSection: View {
                     activityGallery
                 }
             }
+            .alert("Adegan belum bisa tampil",
+                   isPresented: Binding(get: { blockedReason != nil }, set: { if !$0 { blockedReason = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(blockedReason ?? "")
+            }
             SettingsCard("Notch") {
                 SettingsRow(title: Self.notchTitle, subtitle: "Gantikan pet Claude dengan maksimal dua karakter pilihan",
                             showDivider: false) {
@@ -79,7 +86,7 @@ struct CharacterSettingsSection: View {
             ForEach(Activity.allCases) { activity in
                 VStack(alignment: .leading, spacing: 4) {
                     Button {
-                        ActivityDirector.shared.preview(activity)
+                        blockedReason = ActivityDirector.shared.preview(activity)
                     } label: {
                         VStack(spacing: 4) {
                             ActivityPreview(activity: activity, profiles: performers)
@@ -176,7 +183,7 @@ struct CharacterSettingsSection: View {
                         EatingPreview(profile: profile)
                             .frame(width: CGFloat(EatingScene.width * 2), height: CGFloat(EatingScene.height * 2))
                             .accessibilityHidden(true)
-                        Button("Tampilkan") { ActivityDirector.shared.previewEating(profile) }
+                        Button("Tampilkan") { blockedReason = ActivityDirector.shared.previewEating(profile) }
                     }
                 }
             }

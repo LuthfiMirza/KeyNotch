@@ -12,13 +12,21 @@ final class CharacterVisibility {
         return session?["CGSSessionScreenIsLocked"] as? Bool == true
     }
 
-    var shouldHide: Bool {
+    var shouldHide: Bool { hideReason != nil }
+
+    var hideReason: String? {
         let state = IslandState.shared
         let profile = ProfileService.shared.active
-        return screenAsleep || screenLocked || Self.isSessionLocked || state.isHidden || state.isExpanded
-            || state.activeHUD != nil || state.activeCall != nil || state.isFullScreenAppActive
-            || profile == .meeting || profile == .presentation || PrivacyGuardService.shared.isCameraInUse
-            || ProcessInfo.processInfo.isLowPowerModeEnabled || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if screenAsleep || screenLocked || Self.isSessionLocked { return "Layar sedang terkunci atau tidur." }
+        if state.isHidden { return "KeyNotch sedang disembunyikan." }
+        if state.isExpanded { return "Notch sedang terbuka. Tutup dulu, lalu coba lagi." }
+        if state.activeHUD != nil || state.activeCall != nil { return "Ada notifikasi atau panggilan di notch. Coba lagi sebentar." }
+        if state.isFullScreenAppActive { return "Ada aplikasi layar penuh." }
+        if profile == .meeting || profile == .presentation { return "Profil Meeting atau Presentasi sedang aktif." }
+        if PrivacyGuardService.shared.isCameraInUse { return "Kamera sedang dipakai." }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return "Low Power Mode sedang aktif." }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return "Reduce Motion sedang aktif di System Settings." }
+        return nil
     }
 
     init(onChange: @escaping () -> Void) {

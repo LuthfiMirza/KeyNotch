@@ -1,17 +1,23 @@
 import Cocoa
+import Combine
 
 /// Transient scene under the notch. Always lets clicks reach the window underneath.
 final class ScenePanel {
     static let shared = ScenePanel()
 
+    /// Walkers step aside while a scene is up, so nobody appears twice
+    @Published private(set) var isShowing = false
+
     private var panel: NSPanel?
     private var visibility: CharacterVisibility?
     private var onObscured: (() -> Void)?
 
-    func show(_ content: @autoclosure () -> NSView, onObscured: @escaping () -> Void) -> Bool {
+    /// Returns nil once the scene is on screen, otherwise why it cannot be shown
+    func show(_ content: @autoclosure () -> NSView, onObscured: @escaping () -> Void) -> String? {
         hide()
         let visibility = CharacterVisibility { [weak self] in self?.refresh() }
-        guard !visibility.shouldHide, let screen = NSScreen.main else { return false }
+        if let reason = visibility.hideReason { return reason }
+        guard let screen = NSScreen.main else { return "Layar tidak tersedia." }
 
         let content = content()
         let panel = NSPanel(contentRect: frame(on: screen, size: content.frame.size),
@@ -28,7 +34,8 @@ final class ScenePanel {
         self.visibility = visibility
         self.onObscured = onObscured
         panel.orderFrontRegardless()
-        return true
+        isShowing = true
+        return nil
     }
 
     private func frame(on screen: NSScreen, size: NSSize) -> NSRect {
@@ -53,5 +60,6 @@ final class ScenePanel {
         visibility = nil
         panel?.orderOut(nil)
         panel = nil
+        isShowing = false
     }
 }

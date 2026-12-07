@@ -66,29 +66,33 @@ final class ActivityDirector {
         refresh()
     }
 
-    func preview(_ activity: Activity) {
+    /// Manual previews return why they could not be shown, or nil when they are on screen
+    @discardableResult
+    func preview(_ activity: Activity) -> String? {
         let performers = IslandState.shared.characterRoster.scenePerformers
-        guard !performers.isEmpty, !activity.needsTwo || performers.count >= 2 else { return }
-        preview { self.sceneView(activity, performers: performers, scale: 3) }
+        guard !performers.isEmpty, !activity.needsTwo || performers.count >= 2 else { return "Butuh dua karakter." }
+        return preview { self.sceneView(activity, performers: performers, scale: 3) }
     }
 
-    func previewEating(_ profile: CharacterProfile) {
+    @discardableResult
+    func previewEating(_ profile: CharacterProfile) -> String? {
         preview { EatingScene.view(for: profile) }
     }
 
-    private func preview(_ content: () -> NSView) {
+    private func preview(_ content: () -> NSView) -> String? {
         let state = IslandState.shared
         if visibility != nil && AgentStatusService.shared.claude == .permission
             && !state.characterDisabledActivities.contains(Activity.call.rawValue) {
             refresh()
-            return
+            return "Claude sedang menunggu izinmu."
         }
 
-        let shown = panel.show(content()) { [weak self] in self?.obscured() }
+        let blocked = panel.show(content()) { [weak self] in self?.obscured() }
         displayed = nil
         engine.dismiss()
-        manualUntil = shown ? Date().addingTimeInterval(30) : nil
+        manualUntil = blocked == nil ? Date().addingTimeInterval(30) : nil
         refresh()
+        return blocked
     }
 
     private func sceneView(_ activity: Activity, performers: [CharacterProfile], scale: Int) -> NSView {
@@ -146,7 +150,7 @@ final class ActivityDirector {
             if let next = next {
                 manualUntil = nil
                 if panel.show(sceneView(next.activity, performers: performers, scale: 2),
-                              onObscured: { [weak self] in self?.obscured() }) {
+                              onObscured: { [weak self] in self?.obscured() }) == nil {
                     displayed = next
                 } else {
                     engine.dismiss()

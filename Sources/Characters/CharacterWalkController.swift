@@ -37,6 +37,9 @@ final class CharacterWalkController {
             .removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &cancellables)
+        ScenePanel.shared.$isShowing.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &cancellables)
         state.$characterWalkMascot.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &cancellables)
@@ -57,7 +60,7 @@ final class CharacterWalkController {
 
     private func refresh() {
         guard let visibility = visibility else { return }
-        if visibility.shouldHide {
+        if visibility.shouldHide || ScenePanel.shared.isShowing {
             if let panel = panel, panel.isVisible, let layer = panel.contentView?.layer {
                 let elapsed = layer.convertTime(CACurrentMediaTime(), from: nil)
                 layer.speed = 0

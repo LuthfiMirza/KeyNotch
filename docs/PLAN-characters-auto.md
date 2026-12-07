@@ -164,3 +164,9 @@ Pemeriksaan awal cocok dengan bagian 1. Galeri dan pilihan kepala jalan sudah te
 - Untuk galeri `longHair` dan `cat`, 48 frame per adegan berhasil dirender. Satu frame per aktivitas diperiksa secara visual untuk pasangan dan aktivitas yang mendukung satu pemain. Gerakan tiap frame belum diperiksa secara visual.
 - Belum diuji langsung pada aplikasi penuh dengan data pengguna. Ini mencakup transisi dari Claude Code dan pemutar musik asli, penyelesaian Pomodoro, perubahan daya dan cuaca nyata, waktu lokal saat Mac baru bangun atau zona waktu berubah, lock screen, Reduce Motion, navigasi serta pencarian Settings, dan round-trip cadangan melalui UI. Status fullscreen, kamera, dan Presentasi diuji lewat simulasi pada panel AppKit.
 - CPU idle build baru dan runtime macOS 12 belum diukur. Ketiga build memakai `./build.sh --no-install` pada macOS 26.6.2. Bundle Tahap C mencatat deployment target x86_64 macOS 12.0. Peringatan lama `allowedFileTypes` masih muncul.
+
+## 11. Perbaikan sesudah review
+
+- Pemicu yang tertahan adegan lebih penting atau pratinjau manual tidak lagi hangus. Ia diputar sesudahnya selama kondisinya masih berlaku.
+- Karakter jalan sembunyi selama adegan tampil, lalu lanjut dari posisi yang sama.
+- Pratinjau manual yang terhalang menampilkan alasannya.
