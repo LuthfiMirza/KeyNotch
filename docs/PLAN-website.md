@@ -46,7 +46,32 @@ website/
 Halaman `id/*` hanya pembungkus tipis: render komponen halaman yang sama dengan `lang="id"`. Konten tidak
 diduplikasi.
 
-## Fase kerja (satu fase = satu commit/PR, urut)
+## Aturan git untuk Codex (wajib)
+1. **Satu branch per fase**, dibuat dari `main` terbaru: `website/w0-setup`, `website/w1-layout`, `website/w2-home`,
+   `website/w3-download`, `website/w4-whats-new`, `website/w5-help`, `website/w6-privacy`, `website/w7-polish`.
+   Jangan commit langsung ke `main` (push ke `main` = deploy produksi di Cloudflare).
+2. **Commit kecil**: satu perubahan logis per commit, sekecil apa pun (ganti satu teks juga satu commit).
+   Jangan menumpuk banyak perubahan tak terkait dalam satu commit.
+3. **Format pesan** (Conventional Commits, bahasa Inggris, scope `website`):
+   `feat(website): ...`, `fix(website): ...`, `style(website): ...`, `content(website): ...`, `chore(website): ...`, `docs(website): ...`.
+   Baris pertama ≤ 72 karakter; badan pesan menjelaskan *kenapa* bila tidak jelas dari judulnya.
+4. **Push setelah setiap commit**: `git push -u origin <branch>`. Tiap push memberi URL preview Cloudflare.
+5. Sebelum commit: `npm run build` di `website/` harus sukses. Jangan commit `node_modules/`, `dist/`, `.env`.
+6. Fase selesai: centang fase di bagian "Progres" di bawah (commit `docs(website): mark Wn done`), push, lalu
+   berhenti dan minta audit. **Jangan merge ke `main` sendiri**; merge setelah audit lolos dan user setuju.
+7. Temuan audit diperbaiki di branch yang sama, satu commit per temuan: `fix(website): <temuan> (audit Wn)`.
+
+## Progres
+- [ ] W0 Kerangka + deploy
+- [ ] W1 Design system, layout, SEO
+- [ ] W2 Home
+- [ ] W3 Download
+- [ ] W4 What's New
+- [ ] W5 Help
+- [ ] W6 Privacy
+- [ ] W7 Polish & peluncuran
+
+## Fase kerja (satu fase = satu branch, urut)
 
 ### W0. Kerangka Astro + deploy
 - Scaffold Astro minimal di `website/` (bukan template contoh yang penuh file).
