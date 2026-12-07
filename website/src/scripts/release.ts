@@ -41,10 +41,12 @@ export async function loadRelease() {
     // The download page works when storage is blocked.
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const response = await fetch(endpoint, {
       credentials: 'omit',
-      signal: AbortSignal.timeout(6000),
+      signal: controller.signal,
     });
     if (!response.ok) return;
     const data: unknown = await response.json();
@@ -59,5 +61,7 @@ export async function loadRelease() {
     return release;
   } catch {
     // The pre-rendered Releases link remains available.
+  } finally {
+    clearTimeout(timeout);
   }
 }
