@@ -20,28 +20,30 @@ const current = localizedPath(lang, path);
 ---
 
 <header>
-  <nav aria-label={t(lang, 'mainNavigation')}>
-    <a class="logo" href={home}>{t(lang, 'brand')}</a>
+  <div class="nav-bar">
+    <nav aria-label={t(lang, 'mainNavigation')}>
+      <a class="logo" href={home}>{t(lang, 'brand')}</a>
 
-    <ul class="desktop">
-      {links.map(({ href, label }) => (
-        <li><a href={href} aria-current={current === href ? 'page' : undefined}>{t(lang, label)}</a></li>
-      ))}
-    </ul>
+      <ul class="desktop">
+        {links.map(({ href, label }) => (
+          <li><a href={href} aria-current={current === href ? 'page' : undefined}>{t(lang, label)}</a></li>
+        ))}
+      </ul>
 
-    <div class="actions">
-      <LangSwitch lang={lang} path={path} />
-      <a class="download" href={download}>{t(lang, 'download')}</a>
-      <details class="mobile" data-mobile-menu>
-        <summary>{t(lang, 'menu')}</summary>
-        <ul>
-          {links.map(({ href, label }) => (
-            <li><a href={href} aria-current={current === href ? 'page' : undefined}>{t(lang, label)}</a></li>
-          ))}
-        </ul>
-      </details>
-    </div>
-  </nav>
+      <div class="actions">
+        <LangSwitch lang={lang} path={path} />
+        <a class="download" href={download}>{t(lang, 'download')}</a>
+        <details class="mobile" data-mobile-menu>
+          <summary>{t(lang, 'menu')}</summary>
+          <ul>
+            {links.map(({ href, label }) => (
+              <li><a href={href} aria-current={current === href ? 'page' : undefined}>{t(lang, label)}</a></li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </nav>
+  </div>
 </header>
 
 <script>
@@ -67,8 +69,17 @@ const current = localizedPath(lang, path);
 
 <style>
   header {
-    position: relative;
+    min-height: var(--nav-height);
+  }
+
+  .nav-bar {
+    position: fixed;
+    z-index: 50;
+    inset: 0 0 auto;
     border-bottom: 1px solid var(--line);
+    background: rgba(5, 6, 8, 0.65);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
   }
 
   nav, .actions, .desktop {
@@ -81,6 +92,7 @@ const current = localizedPath(lang, path);
     justify-content: space-between;
     gap: var(--space-md);
     margin-inline: auto;
+    min-height: calc(var(--nav-height) - 1px);
     padding: var(--space-sm) var(--gutter);
     font-size: 0.875rem;
   }

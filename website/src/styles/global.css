@@ -4,6 +4,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: calc(var(--nav-height) + var(--space-md));
+}
+
 body {
   display: flex;
   flex-direction: column;
@@ -44,7 +48,7 @@ a {
 
 .skip-link {
   position: fixed;
-  z-index: 2;
+  z-index: 51;
   inset: var(--space-md) auto auto var(--space-md);
   padding: var(--space-sm) var(--space-md);
   background: var(--bg);

@@ -15,5 +15,6 @@
   --space-md: 16px;
   --space-lg: 32px;
   --gutter: clamp(20px, 6vw, 72px);
+  --nav-height: 64px;
   --content-width: 1320px;
 }
