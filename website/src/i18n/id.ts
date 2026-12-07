@@ -164,4 +164,9 @@ export default {
   uninstallTitle: "Hapus aplikasi",
   uninstallSteps: "Matikan buka saat login, hapus hook Claude Code dari Pengaturan KeyNotch jika pernah dipasang, lalu keluar dari KeyNotch dan pindahkan KeyNotch.app dari Applications ke Tong Sampah.",
   uninstallData: "Preferensi dan file integrasi disimpan terpisah dari app. Lihat Privasi untuk lokasi dan cakupan penghapusan data dari dalam aplikasi.",
+  changeTba: "Tanggal rilis akan diumumkan",
+  changeNew: "Baru",
+  changeImproved: "Peningkatan",
+  changeFixed: "Perbaikan",
+  changeGithub: "Lihat di GitHub",
 } satisfies Record<keyof typeof en, string>;

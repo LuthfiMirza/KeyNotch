@@ -1,0 +1,41 @@
+---
+import { getCollection } from 'astro:content';
+import { t, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import '../styles/content.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const entries = (await getCollection('changelog')).sort((a, b) =>
+  b.data.version.localeCompare(a.data.version, 'en', { numeric: true }),
+);
+const groups = [
+  ['new', 'changeNew'],
+  ['improved', 'changeImproved'],
+  ['fixed', 'changeFixed'],
+] as const;
+const formatDate = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' });
+const releases = 'https://github.com/LuthfiMirza/KeyNotch/releases';
+---
+
+<Base lang={lang} path="/whats-new/" title={t(lang, 'whatsNew')} description={t(lang, 'whatsNewDescription')}>
+  <div class="page-shell content-page">
+    <h1>{t(lang, 'whatsNew')}</h1>
+    {entries.map(({ data }) => (
+      <article class="content-panel">
+        <h2>{data.version}</h2>
+        <p>{data.date ? <time datetime={data.date}>{formatDate.format(new Date(data.date))}</time> : t(lang, 'changeTba')}</p>
+        {groups.map(([group, label]) => data[lang][group].length > 0 && (
+          <>
+            <h3>{t(lang, label)}</h3>
+            <ul>{data[lang][group].map((text) => <li>{text}</li>)}</ul>
+          </>
+        ))}
+        <a href={data.date ? `${releases}/tag/${data.version}` : releases}>{t(lang, 'changeGithub')}</a>
+      </article>
+    ))}
+  </div>
+</Base>

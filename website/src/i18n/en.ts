@@ -162,4 +162,9 @@ export default {
   uninstallTitle: "Uninstall",
   uninstallSteps: "Turn off launch at login, remove Claude Code hooks from KeyNotch Settings if you installed them, then quit KeyNotch and move KeyNotch.app from Applications to Trash.",
   uninstallData: "Preferences and integration files are separate from the app bundle. See Privacy for their locations and what the in-app data removal covers.",
+  changeTba: "Release date to be announced",
+  changeNew: "New",
+  changeImproved: "Improved",
+  changeFixed: "Fixed",
+  changeGithub: "View on GitHub",
 } as const;
