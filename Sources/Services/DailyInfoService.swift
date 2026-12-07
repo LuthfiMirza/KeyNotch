@@ -174,10 +174,16 @@ public final class DailyInfoService: ObservableObject {
     @Published public private(set) var nextPrayerName: String? = nil
     @Published public private(set) var nextPrayerTime: String? = nil
     @Published public private(set) var nextPrayerCountdown: String? = nil
+    /// Imsak as published by the schedule source (never derived from Subuh); nil = not available.
+    /// Deliberately not part of `prayers`.
+    @Published public private(set) var imsakTime: String? = nil
+    /// Set by the fasting module while it is on: an absolute time such as "Buka 17:58" for the compact notch
+    @Published public var fastingBadge: String? = nil
     @Published public private(set) var weather: WeatherSnapshot? = nil
     @Published public private(set) var isRefreshing: Bool = false
     
     private var lastPrayerCacheKey: String = ""
+    private var imsakCacheKey: String = ""
     private var cachedCoords: (city: String, lat: Double, lon: Double)? = nil
     private var alertTimer: Timer?
     private var lastAlertFiredKey: String = ""
@@ -239,6 +245,7 @@ public final class DailyInfoService: ObservableObject {
     }
     
     public var compactBadgeText: String? {
+        if let fasting = fastingBadge { return fasting }
         guard showInCompactNotch else { return nil }
         if showPrayerTimes, let name = nextPrayerName, let time = nextPrayerTime {
             return "\(name) \(time)"
@@ -255,7 +262,7 @@ public final class DailyInfoService: ObservableObject {
     
     public func refreshIfNeeded() {
         let todayKey = currentPrayerCacheKey()
-        if showPrayerTimes && (lastPrayerCacheKey != todayKey || prayers.isEmpty) {
+        if showPrayerTimes && (lastPrayerCacheKey != todayKey || imsakCacheKey != todayKey || prayers.isEmpty) {
             fetchPrayerTimes(cacheKey: todayKey)
         }
         if showWeather {
@@ -376,8 +383,10 @@ public final class DailyInfoService: ObservableObject {
             }
             
             guard !parsed.isEmpty else { return }
+            let imsak = Self.parseImsak(timings)
             
             DispatchQueue.main.async {
+                self.storeImsak(imsak, key: cacheKey)   // before `prayers`, so observers see both
                 self.prayers = parsed
                 self.lastPrayerCacheKey = cacheKey
                 self.savePrayerCache(parsed, key: cacheKey)
@@ -385,6 +394,20 @@ public final class DailyInfoService: ObservableObject {
                 self.scheduleNextPrayerAlert()
             }
         }.resume()
+    }
+    
+    static func parseImsak(_ timings: [String: Any]) -> String? {
+        guard let raw = timings["Imsak"] as? String else { return nil }
+        let clean = String(raw.prefix(5))
+        let parts = clean.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) else { return nil }
+        return clean
+    }
+    
+    private func storeImsak(_ time: String?, key: String) {
+        imsakTime = time
+        imsakCacheKey = key
+        UserDefaults.standard.set(["key": key, "time": time ?? ""], forKey: "keynotch_imsak_cache_v1")
     }
     
     private func findNextPrayerDate() -> (PrayerTimeItem, Date)? {
@@ -512,6 +535,12 @@ public final class DailyInfoService: ObservableObject {
            key == currentPrayerCacheKey() {
             self.prayers = saved
             self.lastPrayerCacheKey = key
+        }
+        
+        if let saved = ud.dictionary(forKey: "keynotch_imsak_cache_v1") as? [String: String],
+           saved["key"] == currentPrayerCacheKey() {
+            self.imsakCacheKey = currentPrayerCacheKey()
+            self.imsakTime = saved["time"].flatMap { $0.isEmpty ? nil : $0 }
         }
         
         if let wData = ud.data(forKey: "keynotch_weather_cache_v1"),

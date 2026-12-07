@@ -354,14 +354,15 @@ public final class IslandState: ObservableObject {
         }
     }
     
-    public func triggerHUD(_ payload: HUDPayload, duration: TimeInterval = 1.4, passive: Bool = false) {
+    public func triggerHUD(_ payload: HUDPayload, duration: TimeInterval = 1.4, passive: Bool = false,
+                           throughQuiet: Bool = false) {
         // Only show HUD if not already fully expanded
         guard !isExpanded else { return }
         
         // Active profile (Meeting, Presentation...) may hold back messages and passive notifications.
         // Incoming calls and feedback for the user's own actions are never held back.
         let kind: HUDKind = payload.type == .whatsapp ? .message : (passive ? .passive : .feedback)
-        if ProfileService.shared.suppresses(kind) { return }
+        if ProfileService.shared.suppresses(kind, throughQuiet: throughQuiet) { return }
         
         // Protect Incoming Call: incoming calls are high-priority and shouldn't be interrupted by chat messages or volume
         if let active = activeHUD, active.type == .incomingCall && payload.type != .incomingCall {

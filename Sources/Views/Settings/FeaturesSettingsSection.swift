@@ -53,6 +53,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "adzanquiet" {
                 AdzanQuietOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "fasting" {
+                FastingOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -253,5 +256,42 @@ private struct AdzanQuietOptions: View {
         let f = DateFormatter()
         f.dateFormat = "HH.mm"
         return f.string(from: date)
+    }
+}
+
+private struct FastingOptions: View {
+    @ObservedObject var module = FastingModule.shared
+    @ObservedObject var daily = DailyInfoService.shared
+    let showDivider: Bool
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsRow(title: "Hari ini · \(daily.city)", subtitle: today, showDivider: true) { EmptyView() }
+            SettingsRow(title: "Berikutnya", subtitle: upcoming, showDivider: true) { EmptyView() }
+            SettingsRow(title: "Tampilkan di notch ringkas",
+                        subtitle: "Jam imsak atau buka berikutnya, menggantikan info harian di slot kanan. Tanpa hitung mundur.",
+                        showDivider: showDivider) {
+                Toggle("", isOn: Binding(get: { module.showsInCompact }, set: { module.setShowsInCompact($0) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .accessibilityLabel("Tampilkan imsak dan buka di notch ringkas")
+            }
+        }
+    }
+    
+    private var today: String {
+        guard daily.showPrayerTimes else { return "Nyalakan Jadwal Sholat agar fitur ini bekerja." }
+        guard let buka = daily.prayers.first(where: { $0.id == "Maghrib" })?.timeString else {
+            return "Menunggu jadwal sholat dimuat."
+        }
+        return "Imsak \(daily.imsakTime ?? "tidak tersedia") · Buka \(buka)"
+    }
+    
+    /// The countdown is computed when the page is drawn; nothing ticks
+    private var upcoming: String {
+        guard let event = module.nextEvent, let at = module.nextAt else { return "Belum ada." }
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return "\(event.label) pukul \(f.string(from: at)), \(Fasting.remaining(at.timeIntervalSinceNow))."
     }
 }
