@@ -1,0 +1,54 @@
+---
+import { localizedPath, t, type Lang } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<section class="home-cta" id="download">
+  <h2>{t(lang, 'ctaTitle')}<br /><span class="grad">{t(lang, 'ctaAccent')}</span></h2>
+  <p>{t(lang, 'ctaInfo')}</p>
+  <div class="hero-cta">
+    <a class="home-button" href={localizedPath(lang, '/download/')}>{t(lang, 'heroDownload')}</a>
+    <a class="home-button ghost" href="https://github.com/LuthfiMirza/KeyNotch">{t(lang, 'ctaGithub')}</a>
+  </div>
+</section>
+
+<style>
+  .home-cta {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(80px, 11vw, 160px) var(--gutter) clamp(80px, 9vw, 120px);
+    text-align: center;
+  }
+
+  .home-cta::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: min(900px, 120vw);
+    height: 500px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(138, 164, 255, 0.2), transparent);
+    pointer-events: none;
+  }
+
+  h2 {
+    position: relative;
+    font-size: clamp(40px, 6vw, 96px);
+    line-height: 1;
+  }
+
+  p {
+    position: relative;
+    margin: 18px 0 0;
+    color: var(--mute);
+    font-size: 17px;
+  }
+
+  .hero-cta { position: relative; }
+</style>

@@ -28,4 +28,11 @@ export function revealHome() {
     duration: 0.7,
     scrollTrigger: { trigger: '.stats', start: 'top 88%', once: true },
   });
+  gsap.from('.home-cta h2, .home-cta p, .home-cta .hero-cta', {
+    y: 35,
+    opacity: 0.4,
+    stagger: 0.1,
+    duration: 0.7,
+    scrollTrigger: { trigger: '.home-cta', start: 'top 78%', once: true },
+  });
 }

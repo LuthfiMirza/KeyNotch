@@ -2,6 +2,7 @@
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
 import Bento from './home/Bento.astro';
+import Cta from './home/Cta.astro';
 import Stats from './home/Stats.astro';
 import Story from './home/Story.astro';
 import '../styles/home.css';
@@ -19,5 +20,6 @@ const title = t(lang, 'brand');
     <Story lang={lang} />
     <Bento lang={lang} />
     <Stats lang={lang} />
+    <Cta lang={lang} />
   </div>
 </Base>

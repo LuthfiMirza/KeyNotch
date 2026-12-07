@@ -133,4 +133,8 @@ export default {
   statMacLabel: "macOS Monterey atau lebih baru",
   statFormats: "PNG / JPG",
   statFormatsLabel: "Format ekspor gambar dari Rak file",
+  ctaTitle: "Bikin notch-mu",
+  ctaAccent: "lebih berguna.",
+  ctaInfo: "Untuk macOS Monterey atau lebih baru.",
+  ctaGithub: "Lihat di GitHub",
 } satisfies Record<keyof typeof en, string>;

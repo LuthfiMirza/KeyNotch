@@ -131,4 +131,8 @@ export default {
   statMacLabel: "macOS Monterey and later",
   statFormats: "PNG / JPG",
   statFormatsLabel: "Image export formats in the Shelf",
+  ctaTitle: "Make your notch",
+  ctaAccent: "work for you.",
+  ctaInfo: "For macOS Monterey and later.",
+  ctaGithub: "View on GitHub",
 } as const;
