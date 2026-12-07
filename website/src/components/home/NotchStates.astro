@@ -4,7 +4,7 @@ import { chapters, type ChapterId } from '../../scripts/chapters';
 
 interface Props {
   lang: Lang;
-  state?: ChapterId;
+  state?: ChapterId | 'collapsed';
 }
 
 const { lang, state } = Astro.props;
