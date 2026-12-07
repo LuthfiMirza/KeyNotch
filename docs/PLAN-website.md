@@ -14,7 +14,7 @@ Aturan repo tetap berlaku untuk app (AGENTS.md). Website hidup terpisah di `webs
 | Halaman v1 | Home, Download, What's New, Help, Privacy | Pilihan user: lengkap 5 halaman. |
 | Bahasa | EN di `/`, ID di `/id/`, dari awal | Pilihan user. SEO per bahasa, `hreflang`. |
 | Distribusi app | GitHub Releases `.dmg`, ad-hoc signed (belum ada Apple Developer) | Halaman Download wajib punya panduan membuka app yang belum dinotarisasi. |
-| Monetisasi | **Asumsi**: gratis + open source + tombol donasi | Belum dikonfirmasi user (lihat "Pertanyaan terbuka"). Jangan buat halaman Pro. |
+| Distribusi dan kontak situs | Kode sumber tersedia di GitHub, donasi disembunyikan, tanpa analytics, kontak melalui GitHub Issues. | Default W3–W6. Repo belum memiliki lisensi. |
 
 ## Struktur folder target
 
@@ -48,7 +48,7 @@ diduplikasi.
 
 ## Aturan git untuk Codex (wajib)
 1. **Satu branch per fase**, dibuat dari `main` terbaru: `website/w0-setup`, `website/w1-layout`, `website/w2-home`,
-   `website/w3-download`, `website/w4-whats-new`, `website/w5-help`, `website/w6-privacy`, `website/w7-polish`.
+   `website/w7-polish`. W3–W6 memakai branch gabungan `website/w3-w6-content`.
    Jangan commit langsung ke `main` (push ke `main` = deploy produksi di Cloudflare).
 2. **Commit kecil**: satu perubahan logis per commit, sekecil apa pun (ganti satu teks juga satu commit).
    Jangan menumpuk banyak perubahan tak terkait dalam satu commit.
@@ -58,7 +58,7 @@ diduplikasi.
 4. **Push setelah setiap commit**: `git push -u origin <branch>`. Tiap push memberi URL preview Cloudflare.
 5. Sebelum commit: `npm run build` di `website/` harus sukses. Jangan commit `node_modules/`, `dist/`, `.env`.
 6. Fase selesai: centang fase di bagian "Progres" di bawah (commit `docs(website): mark Wn done`), push, lalu
-   berhenti dan minta audit. **Jangan merge ke `main` sendiri**; merge setelah audit lolos dan user setuju.
+   berhenti dan minta audit. Untuk branch gabungan, lanjutkan setiap fase secara urut dan minta audit setelah W6. **Jangan merge ke `main` sendiri**; merge setelah audit lolos dan user setuju.
 7. Temuan audit diperbaiki di branch yang sama, satu commit per temuan: `fix(website): <temuan> (audit Wn)`.
 
 ## Progres
@@ -71,7 +71,7 @@ diduplikasi.
 - [ ] W6 Privacy
 - [ ] W7 Polish & peluncuran
 
-## Fase kerja (satu fase = satu branch, urut)
+## Fase kerja (urut)
 
 ### W0. Kerangka Astro + deploy
 - Scaffold Astro minimal di `website/` (bukan template contoh yang penuh file).
@@ -84,7 +84,7 @@ diduplikasi.
 - Pindahkan token dari prototipe ke `tokens.css`. Font: system stack (`-apple-system, ...`); jangan load font web.
 - Nav: logo, Features (anchor di Home), Download, What's New, Help, LangSwitch, tombol Download.
   Di bawah 900px: menu jadi tombol + panel.
-- Footer: GitHub, Privacy, donasi (placeholder link), "Made in Indonesia", tahun dinamis.
+- Footer: GitHub, Privacy, "Made in Indonesia", tahun dinamis. Donasi disembunyikan.
 - `Base.astro`: `lang` di `<html>`, canonical, `hreflang` en/id/x-default, OG/Twitter per bahasa, `@astrojs/sitemap`.
 - 404 dua bahasa sederhana.
 - **Selesai bila**: semua 10 rute ada (konten boleh placeholder), LangSwitch di `/download/` membawa ke `/id/download/` dan sebaliknya.
@@ -113,7 +113,7 @@ diduplikasi.
   3. System Settings → Privacy & Security → gulir ke bawah → **Open Anyway** → konfirmasi.
   4. Alternatif Terminal: `xattr -dr com.apple.quarantine /Applications/KeyNotch.app` (tombol salin).
   Catatan: di macOS 15 Sequoia jalan pintas Control-klik → Open sudah tidak berlaku; jangan dijadikan langkah utama.
-- Penjelasan jujur kenapa ada peringatan (belum notarisasi Apple, kode terbuka di GitHub, bisa dicek checksum).
+- Penjelasan jujur kenapa ada peringatan (belum notarisasi Apple, kode sumber tersedia di GitHub, bisa dicek checksum).
 - Cara uninstall dan lokasi data lokal (ambil dari kode, lihat W6).
 - Bagian Homebrew disembunyikan sampai tap benar-benar ada.
 
@@ -137,8 +137,8 @@ diduplikasi.
 - **Daftar endpoint jaringan diambil dari kode** (grep URL/host di `Sources/`), dikelompokkan per fitur, dengan
   keterangan kapan dipanggil (mis. hanya saat tab terbuka) dan data apa yang dikirim.
 - Lokasi penyimpanan lokal (UserDefaults suite, Application Support, Keychain) dari kode.
-- Pernyataan: tanpa analytics, tanpa akun, tanpa server KeyNotch. Website sendiri: sebut bila memakai
-  Cloudflare Web Analytics (tanpa cookie) atau tidak sama sekali.
+- Pernyataan: tanpa analytics, tanpa akun, tanpa server KeyNotch. Website tidak memakai
+  analytics, termasuk Cloudflare Web Analytics.
 - Tanggal "terakhir diperbarui".
 
 ### W7. Polish & peluncuran
@@ -185,7 +185,4 @@ rilis belum ada (fallback W3).
 - [ ] Budget kinerja terpenuhi (ukuran bundle, Lighthouse).
 
 ## Pertanyaan terbuka untuk user
-1. Monetisasi: benar gratis + donasi? Platform donasi apa (Saweria, Trakteer, GitHub Sponsors) dan link-nya?
-2. Kontak di Privacy/Help: cukup GitHub Issues, atau ada email publik khusus?
-3. Website memakai Cloudflare Web Analytics (tanpa cookie) atau tanpa analytics sama sekali?
-4. Tagline utama: tetap "Your notch, finally useful." / "Notch-mu, akhirnya berguna."?
+1. Tagline utama: tetap "Your notch, finally useful." / "Notch-mu, akhirnya berguna."?
