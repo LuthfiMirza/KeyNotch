@@ -66,7 +66,7 @@ diduplikasi.
 - [x] W1 Design system, layout, SEO
 - [x] W2 Home
 - [x] W3 Download
-- [ ] W4 What's New
+- [x] W4 What's New
 - [ ] W5 Help
 - [ ] W6 Privacy
 - [ ] W7 Polish & peluncuran
