@@ -64,7 +64,7 @@ diduplikasi.
 ## Progres
 - [x] W0 Kerangka + deploy
 - [x] W1 Design system, layout, SEO
-- [ ] W2 Home
+- [x] W2 Home
 - [ ] W3 Download
 - [ ] W4 What's New
 - [ ] W5 Help
@@ -99,6 +99,8 @@ diduplikasi.
 - Teks klaim fitur: setiap klaim harus ada dasarnya di `Sources/` (lihat "Aturan konten").
 - Angka contoh (harga saham, kuota) wajib diberi label "Sample"/"Contoh".
 - **Selesai bila**: lolos budget kinerja, tidak ada error console, scroll mulus di MacBook M1 dan iPhone Safari.
+- **Verifikasi W2**: Chromium dan WebKit lulus untuk urutan bab, reduced motion, nav, dan viewport 390×844.
+  Uji kelancaran di MacBook M1 dan iPhone fisik masih terbuka untuk audit.
 
 ### W3. Download
 - Kartu unduhan: versi, ukuran, tanggal, SHA-256, syarat (macOS 12+, Apple Silicon & Intel).
