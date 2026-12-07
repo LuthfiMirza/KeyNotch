@@ -8,6 +8,7 @@ export default {
   help: 'Bantuan',
   privacy: 'Privasi',
   menu: 'Menu',
+  languageName: 'Bahasa Indonesia',
   mainNavigation: 'Navigasi utama',
   skipToContent: 'Lewati ke konten',
   github: 'GitHub',

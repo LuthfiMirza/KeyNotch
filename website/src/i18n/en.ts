@@ -6,6 +6,7 @@ export default {
   help: 'Help',
   privacy: 'Privacy',
   menu: 'Menu',
+  languageName: 'English',
   mainNavigation: 'Main navigation',
   skipToContent: 'Skip to content',
   github: 'GitHub',

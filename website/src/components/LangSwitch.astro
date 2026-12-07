@@ -1,0 +1,32 @@
+---
+import { localizedPath, t, type Lang, type PagePath } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  path: PagePath;
+}
+
+const { lang, path } = Astro.props;
+const target: Lang = lang === 'en' ? 'id' : 'en';
+---
+
+<a class="language" href={localizedPath(target, path)} hreflang={target} lang={target}
+  aria-label={t(target, 'languageName')}>
+  {target.toUpperCase()}
+</a>
+
+<style>
+  .language {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-sm);
+    color: var(--mute);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .language:hover {
+    color: var(--fg);
+  }
+</style>
