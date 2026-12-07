@@ -68,7 +68,7 @@ diduplikasi.
 - [x] W3 Download
 - [x] W4 What's New
 - [x] W5 Help
-- [ ] W6 Privacy
+- [x] W6 Privacy
 - [ ] W7 Polish & peluncuran
 
 ## Fase kerja (urut)
