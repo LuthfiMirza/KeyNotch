@@ -5,6 +5,8 @@ struct CharacterSettingsSection: View {
 
     static let walkTitle = "Jalan di samping notch"
     static let eatTitle = "Makan dengan matcha"
+    static let headTitle = "Kepala saat jalan"
+    static let activitiesTitle = "Aktivitas"
 
     @ObservedObject private var state = IslandState.shared
     @State private var selectedID: UUID?
@@ -38,9 +40,24 @@ struct CharacterSettingsSection: View {
             }
             SettingsCard("Desktop") {
                 SettingsRow(title: Self.walkTitle,
-                            subtitle: "Karakter berkepala maskot jalan di menu bar. Klik tetap tembus. Sembunyi saat layar penuh, meeting, kamera aktif, atau hemat daya.",
-                            showDivider: false) {
+                            subtitle: "Karakter jalan di menu bar. Klik tetap tembus. Sembunyi saat layar penuh, meeting, kamera aktif, atau hemat daya.") {
                     Toggle(Self.walkTitle, isOn: $state.characterWalk).toggleStyle(.switch).labelsHidden()
+                }
+                SettingsRow(title: Self.headTitle, showDivider: false) {
+                    Picker(Self.headTitle, selection: $state.characterWalkMascot) {
+                        Text("Maskot").tag(true)
+                        Text("Wajah sendiri").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
+            }
+            SettingsCard {
+                SettingsRow(title: Self.activitiesTitle,
+                            subtitle: "Klik untuk memunculkan 30 detik di bawah notch. Dimainkan dua karakter yang dipilih untuk notch.",
+                            showDivider: false, stacked: true) {
+                    activityGallery
                 }
             }
             SettingsCard("Notch") {
@@ -48,6 +65,36 @@ struct CharacterSettingsSection: View {
                             showDivider: false) {
                     Toggle(Self.notchTitle, isOn: $state.useCouplePet).toggleStyle(.switch).labelsHidden()
                 }
+            }
+        }
+    }
+
+    private var performers: [CharacterProfile] {
+        let chosen = roster.compactCharacters(enabled: true)
+        return chosen.isEmpty ? Array(roster.characters.prefix(2)) : chosen
+    }
+
+    private var activityGallery: some View {
+        let performers = performers
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+            ForEach(Activity.allCases) { activity in
+                Button {
+                    EatingScenePanel.shared.show(ActivityScene.view(activity, profiles: performers, scale: 3))
+                } label: {
+                    VStack(spacing: 4) {
+                        ActivityPreview(activity: activity, profiles: performers)
+                            .frame(width: CGFloat(ActivityScene.width * 2), height: CGFloat(ActivityScene.height * 2))
+                            .accessibilityHidden(true)
+                        Text(activity.title).font(.caption).lineLimit(1)
+                    }
+                    .padding(6)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.05)))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(activity.needsTwo && performers.count < 2)
+                .help(activity.needsTwo && performers.count < 2 ? "Butuh dua karakter" : activity.title)
             }
         }
     }
@@ -156,6 +203,27 @@ struct CharacterSettingsSection: View {
             get: { (roster.characters.first { $0.id == profile.id } ?? profile)[keyPath: keyPath] },
             set: { value in state.characterRoster.update(profile.id) { $0[keyPath: keyPath] = value } }
         )
+    }
+}
+
+private struct ActivityPreview: NSViewRepresentable {
+    let activity: Activity
+    let profiles: [CharacterProfile]
+
+    final class Holder: NSView {
+        var shown: [CharacterProfile] = []
+        // Clicks belong to the button underneath
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> Holder { Holder() }
+
+    func updateNSView(_ holder: Holder, context: Context) {
+        // Rebuild only when the characters change, so the loop is not restarted on every edit elsewhere
+        guard holder.shown != profiles else { return }
+        holder.shown = profiles
+        holder.subviews.forEach { $0.removeFromSuperview() }
+        holder.addSubview(ActivityScene.view(activity, profiles: profiles, scale: 2))
     }
 }
 

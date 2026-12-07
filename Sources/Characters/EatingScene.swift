@@ -118,10 +118,13 @@ final class EatingScenePanel {
     private var panel: NSPanel?
     private var showing = 0
 
-    func show(_ profile: CharacterProfile, seconds: Double = 30) {
+    func show(_ profile: CharacterProfile) {
+        show(EatingScene.view(for: profile))
+    }
+
+    func show(_ content: NSView, seconds: Double = 30) {
         hide()
         guard let screen = NSScreen.main else { return }
-        let content = EatingScene.view(for: profile)
         let size = content.frame.size
         let top = screen.frame.maxY - IslandState.shared.notchHeight
         let frame = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height,

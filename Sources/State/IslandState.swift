@@ -151,6 +151,10 @@ public final class IslandState: ObservableObject {
     @Published public var characterWalk: Bool {
         didSet { UserDefaults.standard.set(characterWalk, forKey: "keynotch_char_desktop") }
     }
+    /// Walkers wear the mascot head (otherwise their own face)
+    @Published public var characterWalkMascot: Bool {
+        didSet { UserDefaults.standard.set(characterWalkMascot, forKey: "keynotch_char_walk_mascot") }
+    }
     @Published public var useCouplePet: Bool {
         didSet {
             UserDefaults.standard.set(useCouplePet, forKey: "keynotch_couple_pet")
@@ -215,6 +219,7 @@ public final class IslandState: ObservableObject {
         self.showAIPetsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_ai_pets_compact") as? Bool ?? true
         self.characterRoster = CharacterRoster.load(from: .standard)
         self.characterWalk = UserDefaults.standard.bool(forKey: "keynotch_char_desktop")
+        self.characterWalkMascot = UserDefaults.standard.object(forKey: "keynotch_char_walk_mascot") as? Bool ?? true
         self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")

@@ -1,7 +1,7 @@
 import Cocoa
 import Combine
 
-/// Characters wearing the mascot head walk along the menu bar and pass behind the notch.
+/// Characters, by default wearing the mascot head, walk along the menu bar and pass behind the notch.
 /// The panel never takes clicks and Core Animation does all the movement, so the app does no
 /// per-frame work. While the toggle is off there is no panel and no observer besides the toggle.
 final class CharacterWalkController {
@@ -39,6 +39,7 @@ final class CharacterWalkController {
         }
 
         changes(state.$characterRoster)
+        changes(state.$characterWalkMascot)
         changes(state.$isExpanded)
         changes(state.$activeHUD.map { $0 != nil }.removeDuplicates())
         changes(state.$activeCall.map { $0 != nil }.removeDuplicates())
@@ -104,7 +105,8 @@ final class CharacterWalkController {
         let travel = frame.width - size.width
         let duration = Double(travel / speed)
         for (index, profile) in walkers.enumerated() {
-            let frames = SpriteArt.walkFrames(for: profile).compactMap { image($0, profile: profile) }
+            let frames = SpriteArt.walkFrames(for: profile, mascot: IslandState.shared.characterWalkMascot)
+                .compactMap { image($0, profile: profile) }
             guard frames.count == 4 else { continue }
             let layer = CALayer()
             layer.frame = NSRect(origin: NSPoint(x: 0, y: (height - size.height) / 2), size: size)

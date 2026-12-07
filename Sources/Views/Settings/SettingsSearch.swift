@@ -49,7 +49,8 @@ extension SettingsSection {
             "Karakter saya", "Nama", "Tipe", "Warna utama", "Warna kulit", "Warna atasan",
             "Kacamata", "Jam tangan", "Tampil di desktop", "Tampil di notch", "Hapus karakter",
             CharacterSettingsSection.notchTitle, CharacterSettingsSection.walkTitle,
-            CharacterSettingsSection.eatTitle,
+            CharacterSettingsSection.eatTitle, CharacterSettingsSection.headTitle,
+            CharacterSettingsSection.activitiesTitle,
         ]
         case .productivity: return [
             "Durasi awal Pomodoro",

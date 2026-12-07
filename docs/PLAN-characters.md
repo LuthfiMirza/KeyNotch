@@ -410,6 +410,12 @@ Backlog (jangan dikerjakan sekarang): import sprite sheet PNG, pixel editor, pem
 - `EatingScene.swift`: adegan 34×48 (dua frame) untuk tipe `hijab` memakai warna profil; pratinjau di Settings > Karakter dan tombol "Tampilkan" (30 detik di bawah notch, klik tembus).
 - Belum ada: pemicu otomatis jam makan, tipe karakter lain.
 
+### Galeri 12 aktivitas (irisan Tahap 2)
+
+- `ActivityScene.swift`: 12 aktivitas dari mockup (tanpa garis tepi), dua pemain dari `notchPair`, untuk keempat tipe. Galeri di Settings > Karakter; klik memunculkannya 30 detik di bawah notch. Pilihan "Kepala saat jalan" (`keynotch_char_walk_mascot`).
+- Diperiksa lewat render PNG satu frame per aktivitas dengan profil pengguna (`hijab` dan `shortHair`); `longHair` dan `cat` belum diperiksa mata.
+- **Belum ada:** pemicu otomatis (`ActivityEngine`/`ActivityDirector`), centang aktivitas, sprite 20×32.
+
 ---
 
 ## Lampiran A: spesifikasi gambar dari mockup yang disetujui

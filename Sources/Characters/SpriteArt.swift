@@ -10,8 +10,14 @@ enum SpriteArt {
         render(artRows(for: kind), face: kind == .cat ? "A" : "F")
     }
 
-    /// Walking cycle with the whole head swapped for the app's own mascot head
-    static func walkFrames(for profile: CharacterProfile) -> [[String]] {
+    /// Walking cycle, optionally with the whole head swapped for the app's own mascot head
+    static func walkFrames(for profile: CharacterProfile, mascot: Bool = true) -> [[String]] {
+        if !mascot {
+            let art = artRows(for: profile.kind)
+            let face: Character = profile.kind == .cat ? "A" : "F"
+            let stand = render(art, face: face)
+            return [stand, render(step(art, columns: 0..<6), face: face), stand, render(step(art, columns: 6..<12), face: face)]
+        }
         var body = Array(artRows(for: profile.kind).dropFirst(mascotHead.count))
         // Hijab and long hair drape onto the shoulders; with the head swapped that becomes shirt
         if profile.kind == .hijab || profile.kind == .longHair {
