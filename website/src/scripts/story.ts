@@ -47,7 +47,8 @@ function scrollStory(stage: HTMLElement, hero: HTMLElement) {
 
   gsap.set('.fit', { xPercent: -50, yPercent: -50 });
   gsap.set('.fit .laptop', { transformOrigin: '50% 14px' });
-  gsap.from('.hero-copy h1, .hero-copy p, .hero-copy .hero-cta', {
+  gsap.from('.hero-copy h1', { y: 18, duration: 0.65, ease: 'power3.out' });
+  gsap.from('.hero-copy p, .hero-copy .hero-cta', {
     y: 18, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'power3.out',
   });
   gsap.from('.fit .lid', { y: 65, opacity: 0, duration: 1.1, ease: 'expo.out' });
