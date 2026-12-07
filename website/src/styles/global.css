@@ -1,0 +1,61 @@
+@import './tokens.css';
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1rem/1.5 var(--font-system);
+}
+
+main {
+  flex: 1;
+}
+
+h1, h2 {
+  margin: 0;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 5.6vw, 5.25rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3.4vw, 2.875rem);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 2;
+  inset: var(--space-md) auto auto var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.page-shell {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: clamp(3rem, 9vw, 7.5rem) var(--gutter);
+}

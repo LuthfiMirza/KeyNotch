@@ -1,0 +1,19 @@
+:root {
+  color-scheme: dark;
+  --bg: #050608;
+  --fg: #f4f5f7;
+  --mute: #8b909a;
+  --line: rgba(255, 255, 255, 0.08);
+  --acc: #8aa4ff;
+  --green: #3ddc84;
+  --orange: #ff9f43;
+  --font-system: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --radius-notch: 7px;
+  --radius-card: 26px;
+  --radius-pill: 999px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 32px;
+  --gutter: clamp(20px, 6vw, 72px);
+  --content-width: 1320px;
+}
