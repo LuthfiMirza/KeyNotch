@@ -1,5 +1,6 @@
 ---
 import { localizedPath, t, type Lang } from '../i18n';
+import UninstallCleanup from './UninstallCleanup.astro';
 
 interface Props {
   lang: Lang;
@@ -41,6 +42,7 @@ const command = 'xattr -dr com.apple.quarantine /Applications/KeyNotch.app';
 <section aria-labelledby="uninstall-title">
   <h2 id="uninstall-title">{t(lang, 'uninstallTitle')}</h2>
   <p>{t(lang, 'uninstallSteps')}</p>
+  <UninstallCleanup lang={lang} />
   <p>{t(lang, 'uninstallData')} <a href={localizedPath(lang, '/privacy/')}>{t(lang, 'privacy')}</a></p>
 </section>
 

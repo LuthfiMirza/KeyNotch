@@ -1,5 +1,6 @@
 ---
 import { localizedPath, t, type Lang } from '../i18n';
+import UninstallCleanup from './UninstallCleanup.astro';
 
 interface Props {
   lang: Lang;
@@ -25,6 +26,7 @@ const entries = [
     <details>
       <summary>{t(lang, question)}</summary>
       <p>{t(lang, answer)} {href && label && <a href={href}>{t(lang, label)}</a>}</p>
+      {question === 'faqUninstallQ' && <UninstallCleanup lang={lang} />}
     </details>
   ))}
   <p><a href={issues}>{t(lang, 'reportIssue')}</a></p>

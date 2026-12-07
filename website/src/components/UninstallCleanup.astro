@@ -1,0 +1,25 @@
+---
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const zshLines = '# KeyNotch Long Command Notifier\n[ -f "$HOME/.keynotch/keynotch-zsh-hook.zsh" ] && source "$HOME/.keynotch/keynotch-zsh-hook.zsh"';
+---
+
+<p>{t(lang, 'uninstallZshManual')}</p>
+<ol>
+  <li>
+    {t(lang, 'uninstallZshEdit')}
+    <pre><code>{zshLines}</code></pre>
+  </li>
+  <li>{t(lang, 'uninstallLocalCleanup')}</li>
+  <li>{t(lang, 'uninstallPreferencesCleanup')}</li>
+</ol>
+
+<style>
+  li + li { margin-top: 0.75rem; }
+  pre { white-space: pre-wrap; padding: 0.5rem; }
+</style>
