@@ -69,7 +69,7 @@ diduplikasi.
 - [x] W4 What's New
 - [x] W5 Help
 - [x] W6 Privacy
-- [ ] W7 Polish & peluncuran
+- [x] W7 Polish & peluncuran
 
 ## Fase kerja (urut)
 
@@ -146,6 +146,8 @@ diduplikasi.
 - Lighthouse (mobile) ≥ 90 untuk Performance, Accessibility, Best Practices, SEO di semua halaman.
 - Cek tautan mati, `robots.txt`, `sitemap-index.xml`.
 - Domain custom aktif (langkah user di bawah).
+- **Verifikasi W7**: 10 halaman konten lulus Lighthouse mobile lokal dengan skor minimal 93.
+  LCP Home EN 0,611 dtk dan ID 0,608 dtk; CLS 0 di semua halaman. Aktivasi domain custom masih menunggu Cloudflare Pages.
 
 ## Jalur terpisah (bukan bagian plan ini, tapi Download bergantung padanya)
 Packaging rilis app: `AppIcon.icns`, universal binary (`lipo`), `.dmg`, SHA-256, GitHub Release `v1.0.0`,
