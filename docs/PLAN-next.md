@@ -288,3 +288,11 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Jeda memakai perintah eksplisit baru `com.keynotch.command.pause` di MediaBridge; `pause()` lama juga mengirim toggle sehingga tidak dipakai.
 - Satu timer sekali-bunyi; dihitung ulang saat jadwal berubah, bangun, zona waktu, atau ganti hari. Telat lebih dari 2 menit (Mac tidur): tidak melakukan apa pun.
 - Teruji: 27 pemeriksaan harness. Belum diverifikasi: jeda musik sungguhan (Spotify/YouTube) pada waktu sholat, tampilan opsi di jendela nyata.
+
+## Hasil: token Claude, Deny, dan tanda tangan tetap
+
+- Penyebab "tidak live": token Claude Code di Keychain kedaluwarsa dan hanya diperbarui oleh Claude Code CLI. Uji (7 Des): satu `claude -p` Haiku memperbaruinya; `claude auth status` tidak.
+- Opsi baru, default mati: "Perbarui token Claude otomatis" (hanya dari tab AI atau tombol muat ulang, maksimal sekali per jam, tanpa tools/MCP/hooks). KeyNotch tidak pernah menulis atau me-refresh token sendiri.
+- Setelah Deny di dialog Keychain, tidak ditanya lagi sampai tombol muat ulang ditekan.
+- `build.sh` menandatangani dengan sertifikat Apple Development bila ada (bisa diganti `KEYNOTCH_SIGN_ID`), jika tidak ad-hoc.
+- Belum diverifikasi di app nyata: jalur otomatis saat token benar-benar kedaluwarsa, dan "Always Allow" bertahan setelah build ulang.
