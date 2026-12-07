@@ -25,8 +25,9 @@ public final class ProfileService: ObservableObject {
     /// The profile that counts right now (expired profiles read as Normal)
     public var active: Profile { ProfileEngine.effective(stored, expiresAt: expiresAt, now: Date()) }
     
-    public func suppresses(_ kind: HUDKind) -> Bool {
-        if kind != .feedback, let until = quietUntil, until > Date() { return true }
+    /// `throughQuiet` skips only the adzan quiet window; the active profile still applies.
+    public func suppresses(_ kind: HUDKind, throughQuiet: Bool = false) -> Bool {
+        if !throughQuiet, kind != .feedback, let until = quietUntil, until > Date() { return true }
         return ProfileEngine.suppresses(kind, in: active)
     }
     public var hidesCompactAI: Bool { ProfileEngine.hidesCompactAI(in: active) }
