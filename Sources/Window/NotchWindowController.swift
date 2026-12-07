@@ -138,6 +138,14 @@ public final class NotchWindowController: NSObject {
             }
         }
         .store(in: &cancellables)
+
+        CompactNotchWidth.shared.$width
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard !state.hasPhysicalNotch, !state.isExpanded, state.activeHUD == nil, state.activeCall == nil else { return }
+                self?.updateMousePassthrough(at: NSEvent.mouseLocation)
+            }
+            .store(in: &cancellables)
     }
     
     // MARK: - Mouse Event Monitoring & Smart Pass-Through
@@ -293,17 +301,9 @@ public final class NotchWindowController: NSObject {
         } else if state.activeCall != nil {
             width = max(state.notchWidth + 40, 240)
             height = state.notchHeight
-        } else if state.isHoverPeekMode {
-            if state.isPeeking {
-                width = state.notchWidth
-                height = state.notchHeight
-            } else {
-                width = 180
-                height = 6 // slight buffer for micro-lip
-            }
         } else {
-            width = state.notchWidth
-            height = state.notchHeight
+            width = CompactNotchWidth.shared.visibleWidth
+            height = state.isHoverPeekMode && !state.isPeeking ? (state.hasPhysicalNotch ? 6 : 4) : state.notchHeight
         }
         
         let x = screen.frame.midX - (width / 2)
@@ -311,18 +311,31 @@ public final class NotchWindowController: NSObject {
         return NSRect(x: x, y: y, width: width, height: height)
     }
     
+    private func updateMousePassthrough(at location: NSPoint) {
+        updateMousePassthrough(at: location, in: activeNotchScreenRect())
+    }
+
+    private func updateMousePassthrough(at location: NSPoint, in rect: NSRect) {
+        guard let panel = panel else { return }
+        let state = IslandState.shared
+        var inside = rect.contains(location)
+        if inside && !state.hasPhysicalNotch && !state.isExpanded && state.activeHUD == nil && state.activeCall == nil {
+            let shape = rect.height == 4 ? NotchShape(cornerRadius: 2, topShoulderRadius: 0) : NotchShape()
+            let point = CGPoint(x: location.x - rect.minX, y: rect.maxY - location.y)
+            inside = shape.path(in: CGRect(origin: .zero, size: rect.size)).contains(point)
+        }
+        if panel.ignoresMouseEvents == inside {
+            panel.ignoresMouseEvents = !inside
+        }
+    }
+
     private func handleCursorLocation(_ location: NSPoint, isDragging: Bool) {
         autoreleasepool {
-            guard let panel = panel, let screen = NSScreen.main else { return }
+            guard panel != nil, let screen = NSScreen.main else { return }
             let state = IslandState.shared
             let activeRect = activeNotchScreenRect()
             
-            let isInside = activeRect.contains(location)
-            
-            // Smart pass-through: If cursor is outside the visible shape, pass clicks to underlying windows
-            if panel.ignoresMouseEvents == isInside {
-                panel.ignoresMouseEvents = !isInside
-            }
+            updateMousePassthrough(at: location, in: activeRect)
             
             // Hover Peek Detection (Hover Peek Mode or Full Screen Auto-Hide)
             if state.isHoverPeekMode && !state.isExpanded {
@@ -334,6 +347,7 @@ public final class NotchWindowController: NSObject {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
                             state.isPeeking = true
                         }
+                        if !state.hasPhysicalNotch { updateMousePassthrough(at: location) }
                     }
                 } else if state.isPeeking && distanceFromTop > (activeRect.height + 25) {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {

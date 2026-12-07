@@ -8,6 +8,7 @@ public struct NotchRootView: View {
     @ObservedObject var shelf = FileShelfService.shared
     @ObservedObject var reminders = ReminderService.shared
     @ObservedObject var daily = DailyInfoService.shared
+    @ObservedObject private var compactWidth = CompactNotchWidth.shared
     @State private var dragOffset: CGFloat = 0
     
     public init() {}
@@ -18,6 +19,11 @@ public struct NotchRootView: View {
     
     private var isMicroLip: Bool {
         state.isHoverPeekMode && !state.isPeeking && !state.isExpanded && state.activeHUD == nil && state.activeCall == nil && !isHiddenOrFullScreen
+    }
+
+    private var compactAnimationWidth: CGFloat? {
+        guard !state.hasPhysicalNotch, !state.isExpanded, state.activeHUD == nil, state.activeCall == nil else { return nil }
+        return compactWidth.width
     }
     
     private var currentWidth: CGFloat {
@@ -41,10 +47,7 @@ public struct NotchRootView: View {
         if state.activeCall != nil {
             return max(state.notchWidth + 40, 240)
         }
-        if state.isHoverPeekMode {
-            return state.isPeeking ? state.notchWidth : 180
-        }
-        return state.notchWidth
+        return compactWidth.visibleWidth
     }
     
     private var currentHeight: CGFloat {
@@ -202,6 +205,7 @@ public struct NotchRootView: View {
                 .animation(.spring(response: 0.35, dampingFraction: 0.78), value: state.isReplyingWhatsApp)
                 .animation(.spring(response: 0.35, dampingFraction: 0.78), value: state.activeCall)
                 .animation(.spring(response: 0.35, dampingFraction: 0.78), value: state.shouldHideForFullScreen)
+                .animation(.spring(response: 0.35, dampingFraction: 0.78), value: compactAnimationWidth)
             }
             
             Spacer(minLength: 0)

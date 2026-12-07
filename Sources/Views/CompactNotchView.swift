@@ -152,9 +152,11 @@ public struct CompactNotchView: View {
     // MARK: - Normal Idle Compact View
     
     private var normalCompactView: some View {
-        let showClaude = state.showAIPetsInCompactNotch && !profile.hidesCompactAI
-            && (ai.claude != nil || agents.claude != .sleeping)
-        let characters = state.characterRoster.compactCharacters(enabled: showClaude && state.useCouplePet)
+        let content = CompactNotchContent()
+        let characters = content.characters
+        let layout = content.layout
+        let balanced = !state.hasPhysicalNotch
+        let gap = balanced ? CompactLayout.minimumGap : 0
         return HStack(spacing: 0) {
             // MARK: - Left: Privacy Spy Guard (Camera/Mic) OR Download Ring OR Battery/Pomodoro Ring
             HStack {
@@ -226,7 +228,7 @@ public struct CompactNotchView: View {
                             .foregroundColor(downloadColor)
                     }
                     .frame(width: 17, height: 17)
-                } else if agents.waitingCount > 0 && (state.showAIPetsInCompactNotch && !profile.hidesCompactAI) {
+                } else if content.showsWaiting {
                     // Priority among the shared slots: waiting for you > timer > pet.
                     // Only this pill reacts to a click (opens Claude); the rest of the notch keeps expanding.
                     Button(action: { agents.openClaude() }) {
@@ -245,7 +247,7 @@ public struct CompactNotchView: View {
                     .buttonStyle(PlainButtonStyle())
                     .help("Buka Claude")
                     .accessibilityLabel("\(agents.waitingCount) sesi Claude butuh kamu. Buka Claude")
-                } else if pomodoro.isRunning && state.showTimerInCompactNotch {
+                } else if content.showsTimer {
                     HStack(spacing: 4) {
                         ZStack {
                             Circle()
@@ -266,7 +268,7 @@ public struct CompactNotchView: View {
                             .monospacedDigit()
                             .fixedSize()
                     }
-                } else if showClaude {
+                } else if content.showsClaude {
                     HStack(spacing: 3) {
                         if !characters.isEmpty {
                             PetView(kind: .couple, mood: PetMoods.claude(), lively: false, profiles: characters)
@@ -296,18 +298,20 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : (characters.count == 2 ? 64 : 48), alignment: .leading)
-            .padding(.leading, 14)
+            .frame(width: layout.left, alignment: .leading)
+            .padding(.leading, CompactLayout.edgePadding)
+            .padding(.trailing, balanced ? max(0, layout.right - layout.left) : 0)
             
-            Spacer(minLength: 0)
+            Spacer(minLength: gap)
             
             // MARK: - Center: Dead-Center Balanced Clock
             Text(currentTime.isEmpty ? Self.timeFormatter.string(from: Date()) : currentTime)
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .monospacedDigit()
+                .fixedSize(horizontal: balanced, vertical: false)
             
-            Spacer(minLength: 0)
+            Spacer(minLength: gap)
             
             // MARK: - Right: Imminent Meeting OR Live Download OR Active Privacy App OR Waveform
             HStack {
@@ -393,8 +397,9 @@ public struct CompactNotchView: View {
                     )
                 }
             }
-            .frame(width: (privacy.isCameraInUse || privacy.isMicInUse || transfer.primaryTransfer != nil || calendar.nextMeeting?.isImminent == true || (!media.isPlaying && (market.showTickerInCompactNotch || network.showInCompactNotch || daily.compactBadgeText != nil))) ? 84 : 48, alignment: .trailing)
-            .padding(.trailing, 14)
+            .frame(width: layout.right, alignment: .trailing)
+            .padding(.trailing, CompactLayout.edgePadding)
+            .padding(.leading, balanced ? max(0, layout.left - layout.right) : 0)
         }
     }
     
