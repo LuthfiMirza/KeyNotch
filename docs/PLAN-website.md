@@ -67,7 +67,7 @@ diduplikasi.
 - [x] W2 Home
 - [x] W3 Download
 - [x] W4 What's New
-- [ ] W5 Help
+- [x] W5 Help
 - [ ] W6 Privacy
 - [ ] W7 Polish & peluncuran
 
