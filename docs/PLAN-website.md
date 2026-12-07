@@ -62,7 +62,7 @@ diduplikasi.
 7. Temuan audit diperbaiki di branch yang sama, satu commit per temuan: `fix(website): <temuan> (audit Wn)`.
 
 ## Progres
-- [ ] W0 Kerangka + deploy
+- [x] W0 Kerangka + deploy
 - [ ] W1 Design system, layout, SEO
 - [ ] W2 Home
 - [ ] W3 Download
