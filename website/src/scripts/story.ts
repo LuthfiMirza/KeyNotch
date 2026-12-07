@@ -13,7 +13,7 @@ const hero = stage?.querySelector<HTMLElement>('.hero-copy');
 if (story && stage && hero) {
   const media = gsap.matchMedia(story.closest('[data-home]') ?? story);
   // The static cards remain usable if motion is disabled or the script is unavailable.
-  media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px)', () => {
+  media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px)', () => {
     story.dataset.motion = '';
     const lenis = new Lenis({ lerp: 0.09 });
     const tick = (seconds: number) => lenis.raf(seconds * 1000);
