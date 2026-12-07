@@ -1,0 +1,36 @@
+---
+import { localizedPath, t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const issues = 'https://github.com/LuthfiMirza/KeyNotch/issues';
+const entries = [
+  ['faqWarningQ', 'faqWarningA', localizedPath(lang, '/download/') + '#install-title', 'installTitle'],
+  ['faqNotchQ', 'faqNotchA'],
+  ['faqDisplayQ', 'faqDisplayA'],
+  ['faqBatteryQ', 'faqBatteryA'],
+  ['faqDataQ', 'faqDataA', localizedPath(lang, '/privacy/'), 'privacy'],
+  ['faqUpdatesQ', 'faqUpdatesA', 'https://github.com/LuthfiMirza/KeyNotch/releases', 'releaseView'],
+  ['faqUninstallQ', 'faqUninstallA', localizedPath(lang, '/download/') + '#uninstall-title', 'uninstallTitle'],
+  ['faqBugQ', 'faqBugA', issues, 'reportIssue'],
+] as const;
+---
+
+<section aria-labelledby="faq-title">
+  <h2 id="faq-title">{t(lang, 'helpFaq')}</h2>
+  {entries.map(([question, answer, href, label]) => (
+    <details>
+      <summary>{t(lang, question)}</summary>
+      <p>{t(lang, answer)} {href && label && <a href={href}>{t(lang, label)}</a>}</p>
+    </details>
+  ))}
+  <p><a href={issues}>{t(lang, 'reportIssue')}</a></p>
+</section>
+
+<style>
+  details { border-bottom: 1px solid var(--line); padding: 0.85rem 0; }
+  summary { cursor: pointer; font-weight: 650; }
+</style>

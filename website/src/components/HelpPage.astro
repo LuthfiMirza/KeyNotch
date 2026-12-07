@@ -1,6 +1,7 @@
 ---
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
+import Faq from './Faq.astro';
 import ShortcutTable from './ShortcutTable.astro';
 import '../styles/content.css';
 
@@ -9,6 +10,12 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const integrations = [
+  ['helpClaude', 'helpClaudeBody'],
+  ['helpCodex', 'helpCodexBody'],
+  ['helpWhatsapp', 'helpWhatsappBody'],
+  ['helpPet', 'helpPetBody'],
+] as const;
 const permissions = [
   ['permCalendar', 'permCalendarBody'],
   ['permCamera', 'permCameraBody'],
@@ -37,6 +44,18 @@ const permissions = [
       </dl>
     </section>
     <ShortcutTable lang={lang} />
+    <section aria-labelledby="integrations-title">
+      <h2 id="integrations-title">{t(lang, 'helpIntegrations')}</h2>
+      <dl>
+        {integrations.map(([title, detail]) => (
+          <div>
+            <dt>{t(lang, title)}</dt>
+            <dd>{t(lang, detail)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <Faq lang={lang} />
   </div>
 </Base>
 
