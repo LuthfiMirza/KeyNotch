@@ -1,0 +1,93 @@
+---
+import { localizedPath, t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const steps = [
+  { action: 'installStepDisk', top: 'KeyNotch.dmg', bottom: t(lang, 'installAppsUi') },
+  { action: 'installStepOpen', top: t(lang, 'installWarningUi'), bottom: t(lang, 'installDoneUi') },
+  { action: 'installStepAllow', top: t(lang, 'installTitle'), bottom: t(lang, 'installAllowUi') },
+] as const;
+const command = 'xattr -dr com.apple.quarantine /Applications/KeyNotch.app';
+---
+
+<section aria-labelledby="install-title">
+  <h2 id="install-title">{t(lang, 'installTitle')}</h2>
+  <p>{t(lang, 'installIntro')}</p>
+  <ol>
+    {steps.map(({ action, top, bottom }) => (
+      <li>
+        <div class="illustration" aria-hidden="true">
+          <span>{top}</span>
+          <strong>{bottom}</strong>
+        </div>
+        <p>{t(lang, action)}</p>
+      </li>
+    ))}
+  </ol>
+  <details class="content-panel">
+    <summary>{t(lang, 'installTerminal')}</summary>
+    <p>{t(lang, 'installTerminalNote')}</p>
+    <code data-install-command>{command}</code>
+    <button type="button" data-install-copy data-success={t(lang, 'installCopied')}
+      data-failure={t(lang, 'installManualCopy')} hidden>{t(lang, 'installCopy')}</button>
+    <p role="status" data-install-status></p>
+  </details>
+</section>
+
+<section aria-labelledby="uninstall-title">
+  <h2 id="uninstall-title">{t(lang, 'uninstallTitle')}</h2>
+  <p>{t(lang, 'uninstallSteps')}</p>
+  <p>{t(lang, 'uninstallData')} <a href={localizedPath(lang, '/privacy/')}>{t(lang, 'privacy')}</a></p>
+</section>
+
+<script>
+  const copy = document.querySelector<HTMLButtonElement>('[data-install-copy]');
+  const status = document.querySelector('[data-install-status]');
+  const command = document.querySelector('[data-install-command]')?.textContent;
+  if (copy && status && command && navigator.clipboard) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        status.textContent = copy.dataset.success ?? '';
+      } catch {
+        status.textContent = copy.dataset.failure ?? '';
+      }
+    });
+  }
+</script>
+
+<style>
+  ol {
+    display: grid;
+    gap: 1.25rem;
+    padding-inline-start: 1.5rem;
+  }
+
+  .illustration {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 35rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #191e35, #10121a);
+  }
+
+  .illustration strong, button {
+    border-radius: var(--radius-pill);
+    background: var(--acc);
+    color: var(--bg);
+    padding: 0.4rem 0.75rem;
+  }
+
+  summary { cursor: pointer; }
+  button { margin: 0.75rem 0.25rem 0; border: 0; font: inherit; cursor: pointer; }
+</style>

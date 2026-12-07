@@ -2,6 +2,7 @@
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
 import DownloadButton from './DownloadButton.astro';
+import Steps from './Steps.astro';
 import '../styles/content.css';
 import '../styles/home.css';
 
@@ -21,5 +22,6 @@ const { lang } = Astro.props;
       <p>{t(lang, 'releaseCompatible')}</p>
       <p><a href="https://github.com/LuthfiMirza/KeyNotch">{t(lang, 'releaseBrowseSource')}</a></p>
     </section>
+    <Steps lang={lang} />
   </div>
 </Base>
