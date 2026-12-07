@@ -41,10 +41,15 @@ const opened = Boolean(tab);
       <NotchTab state={state} tab={tab} lang={lang} />
       <div class="notch-footer">
         <div class="dots" aria-hidden={interactive ? undefined : 'true'}>
-          {tabs.map((name, position) => interactive ? (
-            <button type="button" class:list={{ active: position === index }} data-tab-dot={position}
-              aria-label={name} aria-current={position === index ? 'true' : undefined}><i></i></button>
-          ) : <span class:list={{ active: position === index }}><i></i></span>)}
+          {tabs.map((name, position) => (
+            <>
+              {interactive && (
+                <button type="button" class:list={{ active: position === index }} data-tab-dot={position}
+                  aria-label={name} aria-current={position === index ? 'true' : undefined}><i></i></button>
+              )}
+              <span class:list={{ active: position === index }} aria-hidden="true"><i></i></span>
+            </>
+          ))}
         </div>
         <span class="gear" aria-hidden="true"><NotchIcon name="gear" /></span>
       </div>

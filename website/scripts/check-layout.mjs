@@ -45,6 +45,9 @@ for (const page of ['index.html', 'id/index.html']) {
     assert.deepEqual([...html.matchAll(chapterPattern)].map((match) => match[1]), chapterOrder, page);
   }
 
+  const galleryTabs = [...html.matchAll(/<article [^>]*data-gallery-panel[^>]*><h3[^>]*>([^<]+)<\/h3>/g)];
+  assert.deepEqual(galleryTabs.map((match) => match[1]), ['Controls', 'Music', 'Reminders', 'Devices', 'Shelf', 'AI'], page);
+
   let bytes = assetBytes;
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     const src = attrs.match(/\bsrc="([^"]+)"/)?.[1];
