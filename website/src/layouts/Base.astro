@@ -26,6 +26,8 @@ const ogLocales = { en: 'en_US', id: 'id_ID' };
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- ponytail: suppress the implicit favicon request until W7 ships the branded icon. -->
+    <link rel="icon" href="data:," />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {alternates ? (
