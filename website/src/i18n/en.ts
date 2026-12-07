@@ -102,7 +102,7 @@ export default {
   focusBody: "Run a Pomodoro timer and see its progress ring in the notch.",
   sampleFocus: "24:59",
   marketLabel: "Market quotes",
-  marketBody: "Check supported stocks, exchange rates, and crypto quotes in the Market tab.",
+  marketBody: "Pin a supported stock, exchange rate, or crypto quote to the collapsed notch.",
   sampleStockTicker: "BBCA",
   sampleForexTicker: "USD/IDR",
   sampleCryptoTicker: "BTC",

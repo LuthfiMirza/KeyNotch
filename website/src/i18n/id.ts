@@ -104,7 +104,7 @@ export default {
   focusBody: "Jalankan timer Pomodoro dan lihat cincin progresnya di notch.",
   sampleFocus: "24:59",
   marketLabel: "Kutipan pasar",
-  marketBody: "Cek saham, kurs, dan kripto yang didukung lewat tab Pasar.",
+  marketBody: "Sematkan satu kutipan saham, kurs, atau kripto yang didukung di notch tertutup.",
   sampleStockTicker: "BBCA",
   sampleForexTicker: "USD/IDR",
   sampleCryptoTicker: "BTC",
