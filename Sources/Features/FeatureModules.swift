@@ -32,6 +32,9 @@ public enum FeatureCatalog {
         FeatureInfo(id: "tasbih", title: "Penghitung dzikir",
                     subtitle: "Tekan ⌥ ⇧ T untuk menambah satu hitungan dari aplikasi mana pun, dengan HUD singkat. Target 33, 99, atau kustom. Reset otomatis saat tanggal berganti; tanpa timer.",
                     icon: "circle.grid.3x3.fill", category: "Ibadah", defaultEnabled: false),
+        FeatureInfo(id: "adzanquiet", title: "Mode tenang saat adzan",
+                    subtitle: "Pada waktu sholat: menjeda musik yang sedang diputar dan menahan HUD pesan dan notifikasi beberapa menit. Musik tidak dilanjutkan otomatis. Butuh Jadwal Sholat menyala. Satu timer sekali-bunyi.",
+                    icon: "moon.stars.fill", category: "Ibadah", defaultEnabled: false),
         FeatureInfo(id: "bills", title: "Pengingat tagihan bulanan",
                     subtitle: "Isi manual nama dan tanggal jatuh tempo (nominal opsional). HUD 3 hari sebelumnya dan pada hari H pukul 09.00, hanya nama tagihan. Hanya pengingat: tidak membayar dan tidak menyimpan nomor rekening atau kartu.",
                     icon: "creditcard.fill", category: "Keuangan", defaultEnabled: false)
@@ -50,7 +53,8 @@ public final class ModuleRegistry: ObservableObject {
         "breaks": { BreakReminderModule.shared },
         "worklimit": { WorkLimitModule.shared },
         "tasbih": { TasbihModule.shared },
-        "bills": { BillsModule.shared }
+        "bills": { BillsModule.shared },
+        "adzanquiet": { AdzanQuietModule.shared }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []

@@ -8,6 +8,8 @@ public final class ProfileService: ObservableObject {
     @Published public private(set) var stored: Profile
     @Published public private(set) var expiresAt: Date?
     private var expiryTimer: Timer?
+    /// Short quiet window (adzan mode): holds messages and passive HUDs until this moment. Not persisted.
+    public var quietUntil: Date?
     
     private static let profileKey = "keynotch_profile"
     private static let expiryKey = "keynotch_profile_expires"
@@ -23,7 +25,10 @@ public final class ProfileService: ObservableObject {
     /// The profile that counts right now (expired profiles read as Normal)
     public var active: Profile { ProfileEngine.effective(stored, expiresAt: expiresAt, now: Date()) }
     
-    public func suppresses(_ kind: HUDKind) -> Bool { ProfileEngine.suppresses(kind, in: active) }
+    public func suppresses(_ kind: HUDKind) -> Bool {
+        if kind != .feedback, let until = quietUntil, until > Date() { return true }
+        return ProfileEngine.suppresses(kind, in: active)
+    }
     public var hidesCompactAI: Bool { ProfileEngine.hidesCompactAI(in: active) }
     
     public func activate(_ profile: Profile, hours: Int? = nil) {
