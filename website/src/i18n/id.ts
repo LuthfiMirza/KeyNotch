@@ -12,7 +12,6 @@ export default {
   mainNavigation: 'Navigasi utama',
   skipToContent: 'Lewati ke konten',
   github: 'GitHub',
-  donate: 'Donasi',
   madeIn: 'Dibuat di Indonesia',
   description: 'Kenali KeyNotch untuk macOS, temukan unduhan, dan dapatkan bantuan.',
   downloadDescription: 'Temukan unduhan KeyNotch untuk macOS.',

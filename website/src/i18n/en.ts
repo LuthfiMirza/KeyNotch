@@ -10,7 +10,6 @@ export default {
   mainNavigation: 'Main navigation',
   skipToContent: 'Skip to content',
   github: 'GitHub',
-  donate: 'Donate',
   madeIn: 'Made in Indonesia',
   description: 'Explore KeyNotch for macOS, find downloads, and get help.',
   downloadDescription: 'Find downloads for KeyNotch for macOS.',
