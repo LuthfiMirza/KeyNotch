@@ -1,0 +1,187 @@
+---
+import type { Lang } from '../../i18n';
+import NotchIcon from './NotchIcon.astro';
+import NotchPet from './NotchPet.astro';
+import NotchTab from './NotchTab.astro';
+import { geometry, notchPath, tabs, tabStates, type State } from './notch';
+
+interface Props {
+  lang: Lang;
+  state: State;
+  interactive?: boolean;
+}
+
+const { lang, state, interactive = false } = Astro.props;
+const size = geometry[state];
+const index = state === 'lyrics' ? 1 : tabStates.findIndex((item) => item === state);
+const tab = tabs[index];
+const music = tab === 'Music';
+const opened = Boolean(tab);
+---
+<div class:list={['notch', { opened }]} data-notch={state}
+  style={{ '--w': `${size.width}em`, '--h': `${size.height}em` }}>
+  <svg class="shell" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
+    <path d={notchPath(size)} fill="#000" />
+  </svg>
+  {opened && (
+    <div class:list={['notch-body', { music }]}>
+      {!music && (
+        <div class="notch-header">
+          <span class="tab-title"><NotchIcon name={tab} />{tab}{tab === 'Reminders' && <b class="count">2</b>}</span>
+          <span class:list={['weather', { highlighted: state === 'daily' && !interactive }]}>
+            <i></i> 24° · Subuh 04:52 (18m)
+          </span>
+          <div class="nav-icons">
+            {(['left', 'right', 'close'] as const).map((name) => (
+              <span class="circle"><NotchIcon name={name} /></span>
+            ))}
+          </div>
+        </div>
+      )}
+      <NotchTab state={state} tab={tab} lang={lang} />
+      <div class="notch-footer">
+        <div class="dots" aria-hidden={interactive ? undefined : 'true'}>
+          {tabs.map((name, position) => interactive ? (
+            <button type="button" class:list={{ active: position === index }} data-tab-dot={position}
+              aria-label={name} aria-current={position === index ? 'true' : undefined}><i></i></button>
+          ) : <span class:list={{ active: position === index }}><i></i></span>)}
+        </div>
+        <span class="gear" aria-hidden="true"><NotchIcon name="gear" /></span>
+      </div>
+    </div>
+  )}
+  {state === 'collapsed' && (
+    <div class="compact">
+      <span><NotchPet /></span><b>09:41</b><small><i></i> 6.2 KB/s</small>
+    </div>
+  )}
+  {state === 'vol' && (
+    <div class="hud volume">
+      <span class="hud-icon"><NotchIcon name="volume" /></span>
+      <div class="level"><b>Volume</b><div class="track"><i></i></div></div>
+      <strong>68%</strong>
+    </div>
+  )}
+  {state === 'mag' && (
+    <div class="hud charging">
+      <span class="hud-icon"><NotchIcon name="battery" /></span>
+      <div class="level"><b>Charging</b><small>Charger connected</small></div>
+      <strong>82%</strong>
+    </div>
+  )}
+  <svg class="edge" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
+    <path d={notchPath(size)} fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1" />
+  </svg>
+</div>
+
+<style>
+  .notch {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    margin-inline: auto;
+    font: 500 var(--notch-scale, .8px)/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    color: white;
+    transform-origin: top center;
+  }
+  .shell, .edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .opened .shell { filter: drop-shadow(0 8em 18em rgb(0 0 0 / .5)); }
+  .notch-body { position: relative; padding-top: 9em; }
+  .notch-header {
+    display: flex;
+    align-items: center;
+    gap: 8em;
+    height: 23em;
+    padding-inline: 16em;
+  }
+  .tab-title { display: inline-flex; align-items: center; gap: .5em; font-size: 12em; font-weight: 700; }
+  .count { padding: .1em .55em; border-radius: 1em; color: #ffe15e; background: #413209; font-size: .75em; }
+  .weather {
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    padding: .25em .7em;
+    margin-left: auto;
+    font-size: 9.5em;
+    background: #141414;
+    color: #d4d4d4;
+    border-radius: 2em;
+  }
+  .weather.highlighted { background: #362a13; box-shadow: 0 0 0 .1em #bd8b37; color: #fff1b8; }
+  .weather i, .compact small i { display: inline-block; width: .55em; height: .55em; border-radius: 50%; background: #ffd850; }
+  .nav-icons { display: flex; gap: 5em; }
+  .circle, .gear {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / .08);
+    color: #b6b6b6;
+  }
+  .circle { width: calc(22 * var(--notch-scale)); height: calc(22 * var(--notch-scale)); font-size: 10em; }
+  .notch-footer {
+    height: 24em;
+    margin: 4em 16em 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .music { padding-top: 10em; }
+  .music .notch-footer { margin-top: 7em; }
+  .dots { display: flex; align-items: center; gap: 7em; }
+  .dots span, .dots button {
+    font: inherit;
+    width: 5.5em;
+    height: 24em;
+    display: grid;
+    place-items: center;
+  }
+  .dots i { display: block; width: 5.5em; height: 5.5em; border-radius: 10em; background: rgb(255 255 255 / .28); }
+  .dots .active, .dots .active i { width: 18em; }
+  .dots .active i { background: white; }
+  .dots button {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: none;
+    width: 19em;
+    cursor: pointer;
+  }
+  .dots button.active { width: 19em; }
+  .dots button::after { content: ''; position: absolute; inset: -6em -3em; }
+  .dots button:focus-visible { outline: 2px solid #aebfff; border-radius: 1px; }
+  .gear {
+    position: absolute;
+    right: 0;
+    width: calc(24 * var(--notch-scale));
+    height: calc(24 * var(--notch-scale));
+    font-size: 11em;
+  }
+  .compact, .hud { position: relative; height: var(--h); display: flex; align-items: center; }
+  .compact { justify-content: space-between; padding: 0 18em; }
+  .compact span { font-size: 16em; display: flex; }
+  .compact b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 17em; letter-spacing: .025em; }
+  .compact small { font: 700 10em ui-monospace, monospace; }
+  .hud { gap: 12em; padding-inline: 16em; }
+  .hud-icon {
+    width: calc(26 * var(--notch-scale));
+    height: calc(26 * var(--notch-scale));
+    font-size: 13em;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffffff20;
+  }
+  .level { display: grid; gap: 3em; flex: 1; }
+  .level b { font-size: 12em; }
+  .level small, .hud strong { font-size: 11em; color: #d5d5d5; }
+  .track { height: 5em; border-radius: 5em; background: #fff3; }
+  .track i { display: block; height: 100%; width: 68%; border-radius: inherit; background: #fff; }
+  .charging .hud-icon {
+    color: #67ed88;
+    background: #12341a;
+    width: calc(32 * var(--notch-scale));
+    height: calc(32 * var(--notch-scale));
+  }
+  .charging .level b { font-size: 14.5em; }
+  .charging strong { color: #69f086; font-size: 22em; }
+</style>

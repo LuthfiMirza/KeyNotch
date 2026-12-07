@@ -1,3 +1,8 @@
+[data-home] {
+  /* One CSS unit per Swift point, reduced together with type and spacing. */
+  --notch-scale: min(.8px, calc((100vw - 46px) / 680));
+}
+
 .grad {
   background: linear-gradient(90deg, #fff, #a9bbff 55%, #d3b0ff);
   -webkit-background-clip: text;

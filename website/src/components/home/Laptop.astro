@@ -12,52 +12,24 @@ interface Props {
 const { lang, preview = false, state } = Astro.props;
 ---
 
-<div class:list={["laptop", { preview }]} data-preview-state={state} aria-hidden="true">
+<div class:list={['laptop', { preview }]} data-preview-state={state} aria-hidden="true">
   <div class="lid">
     <div class="screen">
-      <div class="wall"></div>
-      {!preview && (
-        <>
-          <div class="menubar">
-            <div class="l"><b>{t(lang, 'desktop')}</b><span>{t(lang, 'menuFile')}</span><span>{t(lang, 'menuEdit')}</span><span>{t(lang, 'menuView')}</span></div>
-            <div class="r"><span>⌁</span><span>◔ {t(lang, 'sampleCharge')}</span><span>{t(lang, 'sampleClock')}</span></div>
-          </div>
-          <div class="wins">
-            <div class="win" style="left:56px;top:70px;width:430px;height:300px">
-              <div class="tb"><i></i><i></i><i></i></div>
-              <div class="code">
-                <div class="ln a" style="width:40%"></div><div class="ln" style="width:72%"></div><div class="ln c" style="width:55%"></div>
-                <div class="ln" style="width:83%"></div><div class="ln b" style="width:30%"></div><div class="ln" style="width:64%"></div>
-                <div class="ln a" style="width:48%"></div><div class="ln" style="width:77%"></div><div class="ln c" style="width:36%"></div>
-                <div class="ln" style="width:58%"></div><div class="ln" style="width:70%"></div><div class="ln b" style="width:44%"></div>
-              </div>
-            </div>
-            <div class="win" style="right:60px;top:128px;width:350px;height:270px">
-              <div class="tb"><i></i><i></i><i></i></div>
-              <div style="padding:14px;display:grid;gap:10px">
-                <div style="height:90px;border-radius:8px;background:linear-gradient(135deg,#ff7a5966,#4f5bff66)"></div>
-                <div class="ln" style="width:80%"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:70%"></div>
-              </div>
-            </div>
-          </div>
-          <div class="dock">
-            <i style="background:linear-gradient(135deg,#4f5bff,#8aa4ff)"></i><i style="background:linear-gradient(135deg,#ff7a59,#ffcf5a)"></i><i style="background:linear-gradient(135deg,#3ddc84,#1b9e5a)"></i><i style="background:linear-gradient(135deg,#b63cff,#ff6bd5)"></i><i style="background:linear-gradient(135deg,#222,#555)"></i><i style="background:linear-gradient(135deg,#ff5f57,#ff9f43)"></i>
-          </div>
-        </>
-      )}
-
+      <div class="desktop">
+        <div class="menubar">
+          <div><b>{t(lang, 'desktop')}</b><span>{t(lang, 'menuFile')}</span><span>{t(lang, 'menuEdit')}</span><span>{t(lang, 'menuView')}</span></div>
+          <div><span>⌁</span><span>◔ {t(lang, 'sampleCharge')}</span><span>{t(lang, 'sampleClock')}</span></div>
+        </div>
+        <div class="window code"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="window project"><i></i><i></i><i></i></div>
+        <div class="dock"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
       {(!preview || state === 'full') && (
         <div class="video">
-          <div class="film"></div>
-          <div class="vt"><small>{t(lang, 'sampleScreen')}</small>{t(lang, 'sampleFilm')}</div>
-          <div class="bar"><i></i></div>
+          <div><small>{t(lang, 'sampleScreen')}</small><b>{t(lang, 'sampleFilm')}</b></div>
+          <span class="playhead"><i></i></span>
         </div>
       )}
-
-      {!preview && <div class="dropfile"><div class="pic"></div><span>{t(lang, 'sampleImage')}</span></div>}
-
-      {!preview && <svg class="cursor" width="16" height="22" viewBox="0 0 16 22"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-6.8H14z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>}
-
       <NotchStates lang={lang} state={preview && !state ? 'collapsed' : state} />
     </div>
   </div>
@@ -65,301 +37,92 @@ const { lang, preview = false, state } = Astro.props;
 </div>
 
 <style>
-  .fit {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 1100px;
-    height: 660px;
-    z-index: 2;
-  }
-  .laptop {
-    width: 1100px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+  .laptop { width: 100%; margin-inline: auto; }
   .lid {
-    width: 1000px;
-    height: 640px;
-    background: linear-gradient(#2a2b30, #141518);
-    border-radius: 26px 26px 10px 10px;
-    padding: 14px;
-    box-shadow:
-      inset 0 0 0 1.5px #3c3d43,
-      0 50px 140px rgba(0, 0, 0, 0.65);
+    width: 97%;
+    padding: clamp(3px, .9vw, 12px);
+    margin-inline: auto;
+    background: linear-gradient(#363740, #17191e);
+    border-radius: clamp(8px, 1.7vw, 22px) clamp(8px, 1.7vw, 22px) 5px 5px;
+    box-shadow: inset 0 0 0 1px #4b4d55, 0 25px 65px #0009;
   }
   .screen {
     position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 12px;
+    aspect-ratio: 1.95;
+    min-height: calc(304 * var(--notch-scale));
+    border-radius: clamp(5px, .7vw, 10px);
     overflow: hidden;
-    background: #07080c;
+    background: #101325;
   }
+  .desktop, .video { position: absolute; inset: 0; }
+  .desktop {
+    background: radial-gradient(75% 100% at 0% 100%, #a15265, transparent 72%),
+      radial-gradient(72% 91% at 95% 0, #4d56ae, transparent 78%), #21264b;
+  }
+  .menubar {
+    display: flex;
+    justify-content: space-between;
+    padding: .4em 1.3em;
+    font-size: clamp(5px, .85vw, 11px);
+    background: #070c273f;
+    color: #fff;
+  }
+  .menubar div { display: flex; gap: .8em; }
+  .window {
+    position: absolute;
+    width: 40%;
+    padding: 2.5% 2%;
+    display: grid;
+    align-content: start;
+    gap: 7%;
+    border: 1px solid #ffffff20;
+    border-top: 7px solid #383a50;
+    border-radius: 6px;
+    background: #181c36de;
+    box-shadow: 0 10px 25px #0006;
+  }
+  .code { left: 7%; top: 28%; height: 52%; }
+  .project { right: 7%; top: 36%; height: 45%; }
+  .window i { display: block; height: clamp(2px, .38vw, 5px); width: 72%; background: #9dabe870; border-radius: 4px; }
+  .window i:nth-child(even) { width: 54%; background: #db99aa7a; }
+  .project i:first-child { width: 100%; height: clamp(18px, 4vw, 45px); border-radius: 4px; background: linear-gradient(130deg,#994c81,#5252a7); }
+  .dock { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 6px; background: #ffffff25; }
+  .dock i { width: clamp(8px, 1.5vw, 18px); aspect-ratio: 1; border-radius: 28%; background: #8e9ce0; }
+  .dock i:nth-child(2n) { background: #d683af; }
+  .dock i:nth-child(3n) { background: #6da99d; }
   .base {
-    width: 1100px;
-    height: 20px;
-    background: linear-gradient(#55565c, #2a2b30 55%, #131417);
-    border-radius: 2px 2px 22px 22px;
     position: relative;
+    height: clamp(6px, 1.2vw, 16px);
+    border-radius: 2px 2px 45% 45%;
+    background: linear-gradient(#6b6d76,#272930 70%,#1c1d21);
   }
   .base::before {
     content: '';
     position: absolute;
-    left: 50%;
     top: 0;
-    transform: translateX(-50%);
-    width: 150px;
-    height: 7px;
-    background: #1b1c1f;
-    border-radius: 0 0 10px 10px;
+    left: 43%;
+    width: 14%;
+    height: 33%;
+    border-radius: 0 0 8px 8px;
+    background: #23242a;
   }
-
-  .wall {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(55% 65% at 18% 85%, #ff7a59 0%, transparent 62%),
-      radial-gradient(55% 70% at 85% 25%, #4f5bff 0%, transparent 62%),
-      radial-gradient(45% 55% at 58% 95%, #b63cff 0%, transparent 62%), #140f2e;
-  }
-  .wall::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.22);
-  }
-  .menubar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 22px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 14px;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(8px);
-    z-index: 3;
-  }
-  .menubar .l,
-  .menubar .r {
-    display: flex;
-    gap: 13px;
-    align-items: center;
-  }
-  .menubar b {
-    font-weight: 700;
-  }
-  .wins {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-  }
-  .win {
-    position: absolute;
-    background: rgba(18, 20, 28, 0.74);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-  }
-  .tb {
-    height: 22px;
-    display: flex;
-    gap: 5px;
-    align-items: center;
-    padding: 0 9px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .tb i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #ff5f57;
-  }
-  .tb i:nth-child(2) {
-    background: #febc2e;
-  }
-  .tb i:nth-child(3) {
-    background: #28c840;
-  }
-  .code {
-    padding: 14px 16px;
-    display: grid;
-    gap: 8px;
-  }
-  .ln {
-    height: 6px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.14);
-  }
-  .ln.a {
-    background: #8aa4ff88;
-  }
-  .ln.b {
-    background: #ff9f4388;
-  }
-  .ln.c {
-    background: #3ddc8488;
-  }
-  .dock {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 7px;
-    padding: 6px 8px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    z-index: 3;
-  }
-  .dock i {
-    display: block;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .dropfile {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    margin-left: -34px;
-    width: 68px;
-    z-index: 12;
-    opacity: 0;
-    visibility: hidden;
-    text-align: center;
-    font-size: 12px;
-    color: #fff;
-  }
-  .dropfile .pic {
-    width: 68px;
-    height: 82px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #4f5bff, #b63cff);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
-    border: 2px solid #fff;
-  }
-  .dropfile span {
-    display: inline-block;
-    margin-top: 5px;
-    padding: 2px 6px;
-    border-radius: 5px;
-    background: rgba(0, 0, 0, 0.55);
-  }
-
   .video {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
     opacity: 0;
     visibility: hidden;
-    background: #000;
-    overflow: hidden;
-  }
-  .video .film {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(60% 80% at 30% 60%, #1f3b5a, transparent 70%),
-      radial-gradient(50% 60% at 75% 40%, #5a2a1f, transparent 70%), #05070b;
-  }
-  .video .vt {
-    position: absolute;
-    left: 50%;
-    top: 180px;
-    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
     text-align: center;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    background: radial-gradient(55% 82% at 30% 70%, #254e6b, transparent 80%),
+      radial-gradient(62% 90% at 83% 25%, #682d43, transparent 80%), #080c19;
   }
-  .video .vt small {
-    display: block;
-    font-size: 12px;
-    font-weight: 500;
-    color: #aab;
-    margin-bottom: 6px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .video .bar {
-    position: absolute;
-    left: 32%;
-    right: 32%;
-    top: 248px;
-    height: 3px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 2px;
-  }
-  .video .bar i {
-    display: block;
-    height: 100%;
-    width: 100%;
-    transform: scaleX(0.2);
-    transform-origin: left;
-    background: #ff4d4d;
-    border-radius: 2px;
-  }
-  .cursor {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    z-index: 20;
-    opacity: 0;
-    visibility: hidden;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-  }
-  .preview {
-    width: min(100%, 520px);
-    margin: 0 auto;
-  }
-  .preview .lid {
-    width: 94%;
-    height: auto;
-    padding: 7px;
-    border-radius: 12px 12px 5px 5px;
-    box-shadow: inset 0 0 0 1px #3c3d43;
-  }
-  .preview .screen {
-    min-height: 158px;
-    aspect-ratio: 1.75;
-    border-radius: 6px;
-  }
-  .preview .base {
-    width: 100%;
-    height: 8px;
-  }
-  .preview .base::before {
-    width: 15%;
-    height: 3px;
-  }
-  .preview .vt {
-    display: none;
-  }
-  .preview[data-preview-state='full'] .video {
-    opacity: 1;
-    visibility: visible;
-  }
-  .preview .bar {
-    inset: auto 10% 10px;
-  }
-  .preview[data-preview-state='full'] .bar i {
-    transform: scaleX(0.72);
-  }
+  .video small, .video b { display: block; }
+  .video small { color: #cad0de; font-size: 10px; }
+  .video b { color: white; font-size: clamp(17px, 2.5vw, 26px); }
+  .playhead { position: absolute; inset: auto 10% 12%; height: 3px; border-radius: 2px; background: #fff4; }
+  .playhead i { display: block; width: 70%; height: 100%; background: #ed6687; }
+  [data-preview-state='full'] .video { opacity: 1; visibility: visible; }
+  .preview { max-width: 680px; }
   @media (max-width: 699.98px) {
-    .menubar span,
-    .menubar b {
-      visibility: hidden;
-    }
+    .menubar span { display: none; }
   }
 </style>

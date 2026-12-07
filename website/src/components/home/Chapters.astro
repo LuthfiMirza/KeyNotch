@@ -83,6 +83,10 @@ const { lang, animated = false } = Astro.props;
   }
 
   @media (max-width: 699.98px) {
+    .story-cards { padding-inline: 9px; }
+    .story-card { padding-inline: 5px; }
+    .story-card > .chapter-label, .story-card > h2, .story-card > .chapter-text { margin-inline: 11px; }
+
     .chapter-text { font-size: 0.9375rem; }
     .chap h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
   }

@@ -1,0 +1,8 @@
+---
+interface Props { color?: string }
+const { color = '#e2a76e' } = Astro.props;
+---
+<svg viewBox="0 0 20 16" width="1.35em" height="1.08em" aria-hidden="true">
+  <path fill={color} d="M4 1h3v3h6V1h3v4h2v7h-3v3h-3v-2H8v2H5v-3H2V5h2z" />
+  <path fill="#111" d="M5 7h2v2H5zm8 0h2v2h-2zm-4 3h2v1H9z" />
+</svg>
