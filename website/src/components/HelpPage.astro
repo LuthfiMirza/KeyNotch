@@ -1,0 +1,48 @@
+---
+import { t, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import ShortcutTable from './ShortcutTable.astro';
+import '../styles/content.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const permissions = [
+  ['permCalendar', 'permCalendarBody'],
+  ['permCamera', 'permCameraBody'],
+  ['permMic', 'permMicBody'],
+  ['permBluetooth', 'permBluetoothBody'],
+  ['permAccess', 'permAccessBody'],
+  ['permDisk', 'permDiskBody'],
+  ['permScreen', 'permScreenBody'],
+  ['permAutomation', 'permAutomationBody'],
+] as const;
+---
+
+<Base lang={lang} path="/help/" title={t(lang, 'help')} description={t(lang, 'helpDescription')}>
+  <div class="page-shell content-page">
+    <h1>{t(lang, 'help')}</h1>
+    <section class="content-panel" aria-labelledby="permissions-title">
+      <h2 id="permissions-title">{t(lang, 'helpPermissions')}</h2>
+      <p>{t(lang, 'helpPermissionIntro')}</p>
+      <dl>
+        {permissions.map(([title, detail]) => (
+          <div>
+            <dt>{t(lang, title)}</dt>
+            <dd>{t(lang, detail)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <ShortcutTable lang={lang} />
+  </div>
+</Base>
+
+<style>
+  dl { margin: 0; }
+  dl > div { padding-block: 0.85rem; border-top: 1px solid var(--line); }
+  dt { font-weight: 650; }
+  dd { margin: 0.25rem 0 0; }
+</style>

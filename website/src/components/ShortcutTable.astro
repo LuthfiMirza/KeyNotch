@@ -1,0 +1,47 @@
+---
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const shortcuts = [
+  ['Option + Space', 'shortcutToggle'],
+  ['Option + Shift + V', 'shortcutQueue'],
+  ['Option + Shift + O', 'shortcutOcr'],
+  ['Option + Shift + T', 'shortcutTasbih'],
+] as const;
+---
+
+<section aria-labelledby="shortcuts-title">
+  <h2 id="shortcuts-title">{t(lang, 'helpShortcuts')}</h2>
+  <table aria-labelledby="shortcuts-title">
+    <thead><tr><th scope="col">{t(lang, 'shortcutKey')}</th><th scope="col">{t(lang, 'shortcutAction')}</th></tr></thead>
+    <tbody>
+      {shortcuts.map(([key, action]) => (
+        <tr><th scope="row"><kbd>{key}</kbd></th><td>{t(lang, action)}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p>{t(lang, 'shortcutLocal')}</p>
+</section>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block-start: 1rem;
+    table-layout: fixed;
+  }
+
+  th, td {
+    padding: 0.7rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th:first-child { width: 37%; }
+  kbd { font-weight: 500; }
+</style>
