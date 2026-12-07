@@ -1,0 +1,53 @@
+---
+import { localizedPath, t, type Lang, type PagePath } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  path?: PagePath;
+}
+
+const { lang, title, description, path } = Astro.props;
+const brand = t(lang, 'brand');
+const pageTitle = title === brand ? title : `${title} · ${brand}`;
+const alternates = path && {
+  en: new URL(localizedPath('en', path), Astro.site).href,
+  id: new URL(localizedPath('id', path), Astro.site).href,
+};
+const ogLocales = { en: 'en_US', id: 'id_ID' };
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {alternates ? (
+      <>
+        <link rel="canonical" href={alternates[lang]} />
+        <link rel="alternate" hreflang="en" href={alternates.en} />
+        <link rel="alternate" hreflang="id" href={alternates.id} />
+        <link rel="alternate" hreflang="x-default" href={alternates.en} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={brand} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={alternates[lang]} />
+        <meta property="og:locale" content={ogLocales[lang]} />
+        <meta property="og:locale:alternate" content={ogLocales[lang === 'en' ? 'id' : 'en']} />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={description} />
+      </>
+    ) : <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <a class="skip-link" href="#content">{t(lang, 'skipToContent')}</a>
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+  </body>
+</html>
