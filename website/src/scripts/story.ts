@@ -54,7 +54,7 @@ function scrollStory(stage: HTMLElement, hero: HTMLElement) {
   gsap.from('.fit .lid', { y: 65, opacity: 0, duration: 1.1, ease: 'expo.out' });
 
   const timeline = gsap.timeline({
-    defaults: { ease: 'power2.inOut' },
+    defaults: { ease: 'power2.inOut', immediateRender: false },
     scrollTrigger: {
       trigger: stage,
       start: () => `top ${navHeight()}px`,
@@ -67,8 +67,8 @@ function scrollStory(stage: HTMLElement, hero: HTMLElement) {
   });
 
   timeline.addLabel('hero')
-    .fromTo('.fit', { scale: fitScale, y: startY }, { scale: fitScale, y: notchY, duration: 1.4 }, 0)
-    .fromTo('.fit .laptop', { scale: 1 }, { scale: zoom, duration: 1.4 }, 0)
+    .fromTo('.fit', { scale: fitScale, y: startY }, { scale: fitScale, y: notchY, duration: 1.4, immediateRender: true }, 0)
+    .fromTo('.fit .laptop', { scale: 1 }, { scale: zoom, duration: 1.4, immediateRender: true }, 0)
     .to(hero, { y: -80, autoAlpha: 0, duration: 0.7 }, 0)
     .to('.glow', { opacity: 0, duration: 0.8 }, 0)
     .to('.vig', { autoAlpha: 1, duration: 0.6 }, 0.9);
