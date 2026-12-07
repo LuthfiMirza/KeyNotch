@@ -1,31 +1,5 @@
 import Cocoa
 
-/// The activities from the approved mockup, drawn on a 44 x 40 grid for up to two characters
-enum Activity: String, CaseIterable, Identifiable {
-    case walk, coffee, typing, call, celebrate, sleep, dance, eat, highFive, holdHands, umbrella, lowBattery
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .walk: return "Jalan"
-        case .coffee: return "Ngopi"
-        case .typing: return "Ngetik"
-        case .call: return "Manggil kamu"
-        case .celebrate: return "Selebrasi"
-        case .sleep: return "Tidur"
-        case .dance: return "Joget"
-        case .eat: return "Makan bareng"
-        case .highFive: return "Tos"
-        case .holdHands: return "Gandengan"
-        case .umbrella: return "Payungan"
-        case .lowBattery: return "Lemas"
-        }
-    }
-
-    var needsTwo: Bool { self == .highFive || self == .holdHands }
-}
-
 enum ActivityScene {
     static let width = 44
     static let height = 40

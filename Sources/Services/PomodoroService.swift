@@ -7,6 +7,7 @@ public final class PomodoroService: ObservableObject {
     @Published public var totalDuration: Int = 25 * 60
     @Published public var remainingSeconds: Int = 25 * 60
     @Published public var isRunning: Bool = false
+    @Published public private(set) var lastFinishedAt: Date?
     @Published public var currentPresetName: String = "Pomodoro"
     
     @Published public var defaultPomodoroMinutes: Int {
@@ -118,6 +119,7 @@ public final class PomodoroService: ObservableObject {
     private func handleCompleted() {
         pause()
         remainingSeconds = 0
+        lastFinishedAt = Date()
         if playSoundOnFinish {
             NSSound.beep()
         }
