@@ -370,6 +370,15 @@ const style = shape && {
     gap: 6px;
     margin-top: 9px;
   }
+  .acts span {
+    font-size: 9px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(138, 164, 255, 0.16);
+    color: #c3d0ff;
+    opacity: 0;
+    visibility: hidden;
+  }
 
   .daily {
     display: grid;
@@ -436,6 +445,9 @@ const style = shape && {
     color: var(--acc);
   }
   @media (max-width: 699.98px) {
+    .acts span {
+      font-size: 12px;
+    }
     .notch-preview .music > .art {
       width: 36px;
       height: 36px;
