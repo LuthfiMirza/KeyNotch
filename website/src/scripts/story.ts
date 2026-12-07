@@ -45,7 +45,9 @@ if (story && stage && hero) {
 function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement) {
   const navHeight = () => stage.closest('body')?.querySelector('header')?.getBoundingClientRect().height ?? 64;
   const startY = () => hero.offsetTop + hero.offsetHeight + 24;
-  const notchY = () => Math.min(58, stage.clientHeight * 0.085);
+  const notchY = () => stage.clientWidth < 700
+    ? stage.clientHeight * 0.16
+    : Math.max(24, (stage.clientHeight - 480) * 0.23);
 
   const timeline = gsap.timeline({
     paused: true,

@@ -54,6 +54,10 @@ const { lang, preview = false, state } = Astro.props;
     overflow: hidden;
     background: #101325;
   }
+  .laptop:not(.preview) .screen {
+    aspect-ratio: auto;
+    height: clamp(calc(304 * var(--notch-scale)), 46vh, 460px);
+  }
   .desktop, .video { position: absolute; inset: 0; }
   .desktop {
     background: radial-gradient(75% 100% at 0% 100%, #a15265, transparent 72%),
@@ -124,5 +128,8 @@ const { lang, preview = false, state } = Astro.props;
   .preview { max-width: 680px; }
   @media (max-width: 699.98px) {
     .menubar span { display: none; }
+    .laptop:not(.preview) .screen {
+      height: clamp(calc(304 * var(--notch-scale)), 35vh, 300px);
+    }
   }
 </style>
