@@ -66,7 +66,7 @@ export default {
   volLabel: "System HUD",
   volTitle: "HUDs that grow out of the notch.",
   volBody: "See volume changes and Caps Lock status in the notch.",
-  magLabel: "Power",
+  magLabel: "MagSafe & power",
   magTitle: "Plug in. See it at a glance.",
   magBody: "See battery and charging status when you connect or unplug power.",
   shelfLabel: "File Shelf",

@@ -68,7 +68,7 @@ export default {
   volLabel: "HUD sistem",
   volTitle: "Notch menampilkan perubahan sistem.",
   volBody: "Lihat perubahan volume dan status Caps Lock di notch.",
-  magLabel: "Daya",
+  magLabel: "MagSafe & daya",
   magTitle: "Colok pengisi daya. Lihat statusnya.",
   magBody: "Lihat status baterai dan pengisian daya saat kabel disambungkan atau dilepas.",
   shelfLabel: "Rak file",
