@@ -1,6 +1,8 @@
 ---
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
+import Story from './home/Story.astro';
+import '../styles/home.css';
 
 interface Props {
   lang: Lang;
@@ -11,8 +13,8 @@ const title = t(lang, 'brand');
 ---
 
 <Base lang={lang} title={title} description={t(lang, 'description')} path="/">
+  <Story lang={lang} />
   <div class="page-shell">
-    <h1>{title}</h1>
     <section id="features">
       <h2>{t(lang, 'features')}</h2>
     </section>

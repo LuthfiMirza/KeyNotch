@@ -1,0 +1,89 @@
+---
+import { t, type Lang } from '../../i18n';
+import { chapters } from '../../scripts/chapters';
+import Laptop from './Laptop.astro';
+
+interface Props {
+  lang: Lang;
+  animated?: boolean;
+}
+
+const { lang, animated = false } = Astro.props;
+---
+
+<div class:list={[animated ? 'chaps' : 'story-cards']}>
+  {chapters.map(({ id }) => (
+    <article class:list={[animated ? 'chap' : 'story-card']} data-chapter={id}>
+      {!animated && (
+        <>
+          <Laptop lang={lang} state={id} preview />
+          <p class="card-sample">{t(lang, 'sample')}</p>
+        </>
+      )}
+      <p class="chapter-label">{t(lang, `${id}Label`)}</p>
+      <h2>{t(lang, `${id}Title`)}</h2>
+      <p class="chapter-text">{t(lang, `${id}Body`)}</p>
+    </article>
+  ))}
+</div>
+
+<style>
+  .chaps {
+    position: absolute;
+    bottom: clamp(26px, 8%, 72px);
+    left: 50%;
+    width: min(640px, 88%);
+    transform: translateX(-50%);
+    z-index: 7;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .chap {
+    position: absolute;
+    inset: auto 0 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .chapter-label {
+    color: var(--acc);
+    font-size: 0.75rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin: 0 0 10px;
+  }
+
+  .chapter-text {
+    color: #c0c4ce;
+    margin: 12px 0 0;
+  }
+
+  .story-cards {
+    display: grid;
+    gap: var(--space-md);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-md) var(--gutter) var(--space-lg);
+  }
+
+  .story-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: clamp(16px, 4vw, 32px);
+    background: #0f1116;
+  }
+
+  .card-sample {
+    margin: 8px 0 20px;
+    color: var(--mute);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  @media (max-width: 699.98px) {
+    .chapter-text { font-size: 0.9375rem; }
+    .chap h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
+  }
+</style>

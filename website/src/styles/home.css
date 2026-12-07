@@ -1,0 +1,39 @@
+.grad {
+  background: linear-gradient(90deg, #fff, #a9bbff 55%, #d3b0ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.home-button:hover { background: var(--acc); }
+
+.home-button.ghost {
+  background: transparent;
+  border-color: var(--mute);
+  color: var(--fg);
+}
+
+.home-button.ghost:hover { border-color: var(--fg); }
