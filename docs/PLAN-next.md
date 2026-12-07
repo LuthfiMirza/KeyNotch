@@ -280,3 +280,11 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Data tidak masuk ekspor pengaturan. "Hapus data KeyNotch" ikut menghapus daftar tagihan.
 - Teruji: 46 pemeriksaan harness (validasi, tanggal, H-3/H-0, tanpa pengulangan, rapat, bangun siang, stop + callback terlambat, observer 3 → 0).
 - Belum diverifikasi di jendela nyata: tampilan form Tambah tagihan, VoiceOver, HUD di layar sungguhan.
+
+## Hasil modul 6 (D5 mode tenang saat adzan)
+
+- Pada waktu sholat (5 waktu dari jadwal yang sudah ada): jeda musik bila status "playing" diketahui, dan tahan HUD pesan serta pasif 5/10/15/20 menit (default 10). Panggilan, indikator privasi, dan respons aksi sendiri tetap tampil.
+- Musik tidak dilanjutkan otomatis. Saat meeting (kamera aktif atau agenda berlangsung) musik tidak dijeda.
+- Jeda memakai perintah eksplisit baru `com.keynotch.command.pause` di MediaBridge; `pause()` lama juga mengirim toggle sehingga tidak dipakai.
+- Satu timer sekali-bunyi; dihitung ulang saat jadwal berubah, bangun, zona waktu, atau ganti hari. Telat lebih dari 2 menit (Mac tidur): tidak melakukan apa pun.
+- Teruji: 27 pemeriksaan harness. Belum diverifikasi: jeda musik sungguhan (Spotify/YouTube) pada waktu sholat, tampilan opsi di jendela nyata.
