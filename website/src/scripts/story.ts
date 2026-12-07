@@ -9,11 +9,13 @@ gsap.registerPlugin(ScrollTrigger);
 const story = document.querySelector<HTMLElement>('[data-story]');
 const stage = story?.querySelector<HTMLElement>('.stage');
 const hero = stage?.querySelector<HTMLElement>('.hero-copy');
+const home = story?.closest('[data-home]');
+const marquee = home?.querySelector('.marquee');
 
 if (story && stage && hero) {
-  const media = gsap.matchMedia(story.closest('[data-home]') ?? story);
+  const media = gsap.matchMedia(home ?? story);
   // The static cards remain usable if motion is disabled or the script is unavailable.
-  media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px)', () => {
+  media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px)', (context) => {
     story.dataset.motion = '';
     const lenis = new Lenis({ lerp: 0.09 });
     const tick = (seconds: number) => lenis.raf(seconds * 1000);
@@ -21,9 +23,17 @@ if (story && stage && hero) {
     gsap.ticker.add(tick);
 
     scrollStory(story, stage, hero);
-    revealHome();
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        context.add(revealHome);
+      }
+    }, { rootMargin: '0px 0px 750px' });
+    if (marquee) observer.observe(marquee);
 
     return () => {
+      observer.disconnect();
       delete story.dataset.motion;
       gsap.ticker.remove(tick);
       lenis.destroy();
