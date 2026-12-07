@@ -104,8 +104,15 @@ swiftc \
 echo "-> Stripping local symbols for minimal footprint..."
 strip -x "${BINARY_PATH}" 2>/dev/null || true
 
-echo "-> Signing app bundle (ad-hoc)..."
-codesign --force --deep --sign - "${APP_BUNDLE}" 2>/dev/null || true
+# A stable identity keeps Keychain "Always Allow" and privacy permissions across rebuilds.
+# Uses KEYNOTCH_SIGN_ID, else the first Apple Development certificate, else ad-hoc.
+SIGN_ID="${KEYNOTCH_SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development:/ {print $2; exit}')}"
+if [ -n "${SIGN_ID}" ] && codesign --force --deep --sign "${SIGN_ID}" "${APP_BUNDLE}"; then
+    echo "-> Signed with a stable developer identity"
+else
+    echo "-> Signing app bundle (ad-hoc)..."
+    codesign --force --deep --sign - "${APP_BUNDLE}" 2>/dev/null || true
+fi
 
 BINARY_SIZE=$(du -h "${BINARY_PATH}" | cut -f1)
 echo "✅ Build Successful!"
