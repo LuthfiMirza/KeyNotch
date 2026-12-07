@@ -60,10 +60,13 @@ public enum HealthEvaluator {
     }
     
     /// keychainItem: whether the credential item exists (never its content)
-    public static func liveUsage(enabled: Bool, keychainItem: Bool, lastSuccess: Date?, now: Date) -> HealthItem {
+    public static func liveUsage(enabled: Bool, keychainItem: Bool, needsPermission: Bool = false, lastSuccess: Date?, now: Date) -> HealthItem {
         let title = "Limit Claude langsung (Keychain)"
         if !enabled {
             return HealthItem(id: "live", title: title, level: .installed, detail: "Dimatikan di pengaturan. Memakai snapshot statusline.")
+        }
+        if needsPermission {
+            return HealthItem(id: "live", title: title, level: .attention, detail: "Butuh izin Keychain. Tekan muat ulang di tab AI.")
         }
         if isRecent(lastSuccess, now: now, within: 3600), let at = lastSuccess {
             return HealthItem(id: "live", title: title, level: .working, detail: "Berhasil mengambil data \(age(at, now: now)).")
@@ -72,7 +75,7 @@ public enum HealthEvaluator {
             return HealthItem(id: "live", title: title, level: .attention, detail: "Login Claude Code tidak ditemukan di Keychain.")
         }
         // An item in Keychain is no proof that its token is valid
-        return HealthItem(id: "live", title: title, level: .unknown, detail: "Item login ada, tapi belum terbukti valid. Buka tab AI untuk mencoba.")
+        return HealthItem(id: "live", title: title, level: .unknown, detail: "Item login ada, tapi belum terbukti valid. Tekan muat ulang di tab AI untuk mencoba.")
     }
     
     public enum RouterLogin: Equatable { case ready, needsLogin, unknown }
