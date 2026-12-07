@@ -100,9 +100,9 @@ public final class AIUsageService: NSObject, ObservableObject {
         super.init()
     }
     
-    public func refresh(force: Bool = false) {
+    func refresh(force: Bool = false, reason: ClaudeLiveUsage.Reason = .background) {
         loadClaude()
-        loadClaudeLive(force: force)
+        loadClaudeLive(force: force, reason: reason)
         loadQuota(force: force)
     }
     
@@ -190,11 +190,11 @@ public final class AIUsageService: NSObject, ObservableObject {
     private var liveFetching = false
     
     /// Called on launch, when the tab opens, on manual refresh and when a Claude turn finishes
-    public func loadClaudeLive(force: Bool = false) {
+    func loadClaudeLive(force: Bool = false, reason: ClaudeLiveUsage.Reason = .background) {
         guard ClaudeLiveUsage.isEnabled, !liveFetching, force || Date().timeIntervalSince(liveAt) > 60 else { return }
         liveFetching = true
         liveAt = Date()
-        ClaudeLiveUsage.fetch(using: session) { [weak self] usage in
+        ClaudeLiveUsage.fetch(using: session, reason: reason) { [weak self] usage in
             guard let self = self else { return }
             self.liveFetching = false
             guard let usage = usage else { self.liveAt = .distantPast; return }

@@ -26,14 +26,14 @@ public struct AIUsageTabView: View {
                 if agents.waitingCount > 0 { waitingPill }
                 Text(updated).font(.system(size: 10)).foregroundColor(.gray)
                 Spacer()
-                smallButton("arrow.clockwise", help: "Muat ulang") { ai.refresh(force: true) }
+                smallButton("arrow.clockwise", help: "Muat ulang") { ai.refresh(force: true, reason: .manual) }
                 smallButton("safari", help: "Buka dashboard 9router") { ai.openDashboard() }
             }
             .padding(.horizontal, 4)
         }
         .foregroundColor(.white)
         .padding(.horizontal, 16)
-        .onAppear { ai.refresh() }
+        .onAppear { ai.refresh(reason: .tab) }
     }
     
     /// Only opens the app; approving a request is always done by the user inside Claude
