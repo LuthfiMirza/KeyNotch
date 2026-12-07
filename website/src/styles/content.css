@@ -1,0 +1,45 @@
+.content-page {
+  max-width: 960px;
+}
+
+.content-page h1 {
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+}
+
+.content-page h2 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.content-page section + section {
+  margin-block-start: 3rem;
+}
+
+.content-page :is(p, li, dd) {
+  color: #c3c7d1;
+  overflow-wrap: anywhere;
+}
+
+.content-page a:not(.home-button) {
+  color: var(--acc);
+}
+
+.content-page code {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.content-page [hidden] {
+  display: none;
+}
+
+.content-panel {
+  margin-block-start: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: #0f1116;
+}
+
+.content-panel + .content-panel {
+  margin-block-start: 1rem;
+}

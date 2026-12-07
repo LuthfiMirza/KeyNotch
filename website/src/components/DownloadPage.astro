@@ -1,0 +1,25 @@
+---
+import { t, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import DownloadButton from './DownloadButton.astro';
+import '../styles/content.css';
+import '../styles/home.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<Base lang={lang} path="/download/" title={t(lang, 'download')} description={t(lang, 'downloadDescription')}>
+  <div class="page-shell content-page">
+    <section aria-labelledby="download-title">
+      <h1 id="download-title">{t(lang, 'download')}</h1>
+      <DownloadButton lang={lang} />
+      <h2>{t(lang, 'releaseRequirements')}</h2>
+      <p>{t(lang, 'releaseCompatible')}</p>
+      <p><a href="https://github.com/LuthfiMirza/KeyNotch">{t(lang, 'releaseBrowseSource')}</a></p>
+    </section>
+  </div>
+</Base>

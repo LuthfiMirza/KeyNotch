@@ -1,0 +1,68 @@
+---
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="content-panel" data-release lang={lang} aria-live="polite">
+  <p data-release-pending>{t(lang, 'releasePending')}</p>
+  <div data-release-files></div>
+  <a href="https://github.com/LuthfiMirza/KeyNotch/releases">{t(lang, 'releaseView')}</a>
+  <template>
+    <div class="release-file">
+      <a class="home-button" data-release-link></a>
+      <dl>
+        <dt>{t(lang, 'releaseVersion')}</dt><dd data-release-version></dd>
+        <dt>{t(lang, 'releaseSize')}</dt><dd data-release-size></dd>
+        <dt>{t(lang, 'releaseDate')}</dt><dd data-release-date></dd>
+        <dt>{t(lang, 'releaseChecksum')}</dt><dd><code data-release-digest></code><span data-release-no-digest>{t(lang, 'releaseNoChecksum')}</span></dd>
+      </dl>
+    </div>
+  </template>
+</div>
+
+<script>
+  import { loadRelease } from '../scripts/release';
+
+  const release = document.querySelector<HTMLElement>('[data-release]');
+  const template = release?.querySelector('template');
+  const files = release?.querySelector('[data-release-files]');
+  const pending = release?.querySelector<HTMLElement>('[data-release-pending]');
+
+  if (release && template && files && pending) {
+    const locale = release.lang;
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+    const size = new Intl.NumberFormat(locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 2 });
+    loadRelease().then((latest) => {
+      if (!latest) return;
+      for (const asset of latest.assets) {
+        const card = template.content.cloneNode(true) as DocumentFragment;
+        const link = card.querySelector<HTMLAnchorElement>('[data-release-link]')!;
+        link.href = asset.url;
+        link.textContent = asset.name;
+        card.querySelector('[data-release-version]')!.textContent = latest.version;
+        card.querySelector('[data-release-size]')!.textContent = size.format(asset.bytes / 1_000_000);
+        card.querySelector('[data-release-date]')!.textContent = date.format(new Date(latest.date));
+        card.querySelector('[data-release-digest]')!.textContent = asset.digest;
+        card.querySelector<HTMLElement>('[data-release-no-digest]')!.hidden = Boolean(asset.digest);
+        files.append(card);
+      }
+      pending.hidden = true;
+    });
+  }
+</script>
+
+<style>
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+  }
+
+  dd { margin: 0; }
+  .release-file + .release-file { margin-block-start: 1.5rem; }
+</style>
