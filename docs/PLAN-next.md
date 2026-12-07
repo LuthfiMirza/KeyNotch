@@ -296,3 +296,16 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Setelah Deny di dialog Keychain, tidak ditanya lagi sampai tombol muat ulang ditekan.
 - `build.sh` menandatangani dengan sertifikat Apple Development bila ada (bisa diganti `KEYNOTCH_SIGN_ID`), jika tidak ad-hoc.
 - Belum diverifikasi di app nyata: jalur otomatis saat token benar-benar kedaluwarsa, dan "Always Allow" bertahan setelah build ulang.
+
+## Hasil modul 7 (D7 imsak dan buka puasa)
+
+- Modul "Imsak dan buka puasa" (`FastingModule`), kategori Ibadah, default mati, dinyalakan manual. Butuh Jadwal Sholat.
+- Imsak diambil dari `timings.Imsak` Aladhan (tersedia; uji nyata Jakarta/Kemenag 7 Des: Imsak 03:55, Subuh 04:05, Maghrib 17:58). Tidak pernah diturunkan dari Subuh; bila tidak ada, ditulis "tidak tersedia" dan hanya buka yang diingatkan. Buka = Maghrib.
+- Imsak disimpan terpisah (`keynotch_imsak_cache_v1`); `PrayerTimeItem`, cache lama, dan daftar 5 waktu sholat tidak berubah. Cache hari ini dari versi lama memicu satu kali ambil ulang (juga bila modul mati).
+- HUD pasif "Waktu imsak" / "Waktu buka puasa", 7 detik **setelah** waktunya, supaya tidak ditimpa HUD adzan atau pengingat sholat yang muncul pada detik yang sama.
+- HUD menembus mode tenang adzan (`triggerHUD(throughQuiet:)`), tetapi tetap ditahan profil Meeting dan Presentasi.
+- Notch ringkas: jam absolut ("Buka 17:58") di slot info harian, bisa dimatikan sendiri (default nyala), tidak bergantung pada "Tampilkan Ringkas di Compact Notch". `CompactNotchView` tidak diubah. Hitung mundur hanya di halaman Fitur, dihitung saat halaman digambar (tidak berdetak, jadi bisa basi selama halaman dibiarkan terbuka). Island terbuka tidak menampilkan hitung mundur imsak/buka.
+- Satu timer sekali-bunyi; dihitung ulang saat jadwal berubah, bangun, zona waktu, atau ganti hari. Telat lebih dari 2 menit tidak dikejar. Mati: nol timer, observer, dan badge.
+- Teruji: 46 pemeriksaan harness (jam dan penjadwal palsu, observer 3 → 0, kedua urutan start bersama mode tenang adzan pada `IslandState` asli, profil, parsing Imsak, cache lama), plus uji nyata ambil data dan peningkatan cache lama, render offscreen halaman Fitur (terang), dan `./build.sh --no-install`.
+- Keterbatasan: seperti HUD lain, tidak muncul bila island sedang terbuka atau ada panggilan masuk. Jadwal dianggap berzona sama dengan Mac. Setelah ganti hari tanpa jaringan, jadwal kemarin dipakai bila masih ada di memori.
+- Belum diverifikasi: HUD pada waktu imsak/Maghrib sungguhan di app terpasang, badge di notch asli, tidur/bangun Mac nyata, VoiceOver.
