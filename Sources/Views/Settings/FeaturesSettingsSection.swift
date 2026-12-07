@@ -50,6 +50,9 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "bills" {
                 BillsOptions(showDivider: showDivider)
             }
+            if registry.isEnabled(item.id), item.id == "adzanquiet" {
+                AdzanQuietOptions(showDivider: showDivider)
+            }
         }
     }
 }
@@ -207,5 +210,48 @@ private struct BillsOptions: View {
             default: problem = "Tagihan tidak bisa ditambahkan."
             }
         }
+    }
+}
+
+private struct AdzanQuietOptions: View {
+    @ObservedObject var module = AdzanQuietModule.shared
+    @ObservedObject var daily = DailyInfoService.shared
+    let showDivider: Bool
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsRow(title: "Status", subtitle: status, showDivider: true) {
+                if module.quietUntil.map({ $0 > Date() }) ?? false {
+                    SettingsPillButton("Akhiri", icon: "xmark", tint: .gray) { module.endQuiet() }
+                }
+            }
+            SettingsRow(title: "Lama mode tenang", subtitle: "HUD panggilan dan indikator privasi tetap tampil.", showDivider: true) {
+                Picker("", selection: Binding(get: { module.minutes }, set: { module.setMinutes($0) })) {
+                    ForEach(AdzanQuiet.durations, id: \.self) { Text("\($0) menit").tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 110)
+                .accessibilityLabel("Lama mode tenang")
+            }
+            SettingsRow(title: "Jeda musik", subtitle: "Hanya bila sedang diputar dan tidak sedang meeting. Tidak dilanjutkan otomatis.", showDivider: showDivider) {
+                Toggle("", isOn: Binding(get: { module.pausesMusic }, set: { module.setPausesMusic($0) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .accessibilityLabel("Jeda musik saat adzan")
+            }
+        }
+    }
+    
+    private var status: String {
+        if !daily.showPrayerTimes { return "Nyalakan Jadwal Sholat agar fitur ini bekerja." }
+        if let until = module.quietUntil, until > Date() { return "Mode tenang aktif sampai \(clock(until))." }
+        if let at = module.nextFire, let name = module.nextName { return "Berikutnya: \(name) pukul \(clock(at))." }
+        return "Menunggu jadwal sholat dimuat."
+    }
+    
+    private func clock(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "HH.mm"
+        return f.string(from: date)
     }
 }
