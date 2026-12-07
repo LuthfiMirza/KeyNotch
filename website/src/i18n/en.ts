@@ -124,4 +124,11 @@ export default {
   ocrLabel: "OCR",
   prayerLabel: "Prayer",
   weatherLabel: "Weather",
+  nativeStatement: "Built in Swift for macOS. Music, files, and everyday tools are a glance away at the top of your screen.",
+  statSwift: "Swift",
+  statSwiftLabel: "Native macOS app",
+  statMac: "12+",
+  statMacLabel: "macOS Monterey and later",
+  statFormats: "PNG / JPG",
+  statFormatsLabel: "Image export formats in the Shelf",
 } as const;

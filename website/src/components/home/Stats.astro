@@ -1,0 +1,77 @@
+---
+import { t, type Lang } from '../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const stats = [
+  ['statSwift', 'statSwiftLabel'],
+  ['statMac', 'statMacLabel'],
+  ['statFormats', 'statFormatsLabel'],
+] as const;
+---
+
+<div class="stats-section">
+  <p class="statement">
+    {t(lang, 'nativeStatement').split(' ').map((word) => <><span>{word}</span>{' '}</>)}
+  </p>
+  <dl class="stats">
+    {stats.map(([value, label]) => (
+      <div class="stat">
+        <dt>{t(lang, label)}</dt>
+        <dd>{t(lang, value)}</dd>
+      </div>
+    ))}
+  </dl>
+</div>
+
+<style>
+  .stats-section {
+    max-width: var(--content-width);
+    margin: 0 auto;
+    padding: clamp(64px, 9vw, 120px) var(--gutter);
+  }
+
+  .statement {
+    max-width: 1100px;
+    margin: 0;
+    font-size: clamp(28px, 3.6vw, 52px);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-md);
+    margin: clamp(36px, 7vw, 70px) 0 0;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+
+  .stat dd {
+    margin: 0;
+    font-size: clamp(2.75rem, 4.2vw, 5.5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+
+  .stat dt {
+    margin-top: 10px;
+    color: var(--mute);
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 899.98px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>

@@ -126,4 +126,11 @@ export default {
   ocrLabel: "OCR",
   prayerLabel: "Salat",
   weatherLabel: "Cuaca",
+  nativeStatement: "Dibuat dengan Swift untuk macOS. Musik, file, dan alat sehari-hari ada di bagian atas layar, mudah dijangkau.",
+  statSwift: "Swift",
+  statSwiftLabel: "Aplikasi macOS native",
+  statMac: "12+",
+  statMacLabel: "macOS Monterey atau lebih baru",
+  statFormats: "PNG / JPG",
+  statFormatsLabel: "Format ekspor gambar dari Rak file",
 } satisfies Record<keyof typeof en, string>;

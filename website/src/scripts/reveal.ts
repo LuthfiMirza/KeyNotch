@@ -14,4 +14,18 @@ export function revealHome() {
       scrollTrigger: { trigger: card, start: 'top 92%', once: true },
     });
   }
+
+  gsap.from('.statement span', {
+    opacity: 0.62,
+    stagger: 0.08,
+    ease: 'none',
+    scrollTrigger: { trigger: '.statement', start: 'top 82%', end: 'bottom 50%', scrub: true },
+  });
+  gsap.from('.stat', {
+    y: 35,
+    opacity: 0.4,
+    stagger: 0.1,
+    duration: 0.7,
+    scrollTrigger: { trigger: '.stats', start: 'top 88%', once: true },
+  });
 }
