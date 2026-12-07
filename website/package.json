@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "check": "node scripts/check-layout.mjs"
+    "check": "node scripts/check-layout.mjs && node scripts/check-release.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

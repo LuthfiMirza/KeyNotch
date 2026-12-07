@@ -56,3 +56,35 @@ for (const page of ['index.html', 'id/index.html']) {
   assert.ok(bytes <= 80_000, `${page}: ${bytes} gzip bytes exceeds the Home budget`);
   console.log(`${page}: Home chapter order, local scripts, ${bytes} bytes gzip.`);
 }
+
+for (const prefix of ['', 'id/']) {
+  const download = read(`${prefix}download/index.html`);
+  const changelog = read(`${prefix}whats-new/index.html`);
+  const help = read(`${prefix}help/index.html`);
+  const privacy = read(`${prefix}privacy/index.html`);
+  assert.match(download, /data-release-pending/);
+  assert.match(download, /github\.com\/LuthfiMirza\/KeyNotch\/releases/);
+  assert.match(download, /xattr -dr com\.apple\.quarantine \/Applications\/KeyNotch\.app/);
+  assert.match(changelog, /<h2>v1\.0\.0<\/h2>/);
+  assert.equal([...help.matchAll(/<details\b/g)].length, 9, 'Mobile nav and eight FAQ entries');
+  assert.match(help, /Option \+ Shift \+ T/);
+  assert.match(privacy, /<time datetime="2026-12-07"/);
+  assert.match(privacy, /https:\/\/api\.anthropic\.com\/api\/oauth\/usage/);
+  assert.match(privacy, /~\/Library\/Preferences\/com\.keynotch\.app\.plist/);
+  for (const [name, html] of [['download', download], ['whats-new', changelog], ['help', help], ['privacy', privacy]]) {
+    let bytes = 0;
+    const seen = new Set();
+    for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      const src = attrs.match(/\bsrc="([^"]+)"/)?.[1];
+      if (src && !seen.has(src)) {
+        assert.ok(src.startsWith('/') && !src.startsWith('//'), `External script: ${src}`);
+        bytes += gzipSync(read(src.slice(1))).length;
+        seen.add(src);
+      }
+      if (body.trim()) bytes += gzipSync(body).length;
+    }
+    assert.ok(bytes <= 15_000, `${prefix}${name}: ${bytes} gzip bytes exceeds the content budget`);
+    assert.doesNotMatch(html, /open source|>Donasi<|>Donate</i);
+    console.log(`${prefix}${name}: ${bytes} bytes gzip.`);
+  }
+}
