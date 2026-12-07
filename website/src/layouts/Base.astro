@@ -1,4 +1,5 @@
 ---
+import Footer from '../components/Footer.astro';
 import Nav from '../components/Nav.astro';
 import { localizedPath, t, type Lang, type PagePath } from '../i18n';
 import '../styles/global.css';
@@ -52,5 +53,6 @@ const ogLocales = { en: 'en_US', id: 'id_ID' };
     <main id="content" tabindex="-1">
       <slot />
     </main>
+    <Footer lang={lang} />
   </body>
 </html>

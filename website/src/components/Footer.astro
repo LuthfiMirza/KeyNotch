@@ -1,0 +1,57 @@
+---
+import { localizedPath, t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const year = new Date().getUTCFullYear();
+---
+
+<footer>
+  <div class="inner">
+    <small>© {year} {t(lang, 'brand')} · {t(lang, 'madeIn')}</small>
+    <ul>
+      <li><a href="https://github.com/LuthfiMirza/KeyNotch">{t(lang, 'github')}</a></li>
+      <li><a href={localizedPath(lang, '/privacy/')}>{t(lang, 'privacy')}</a></li>
+      <li><a>{t(lang, 'donate')}</a></li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  footer {
+    border-top: 1px solid var(--line);
+    color: var(--mute);
+    font-size: 0.875rem;
+  }
+
+  .inner, ul {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+
+  .inner {
+    width: min(100%, var(--content-width));
+    justify-content: space-between;
+    margin-inline: auto;
+    padding: var(--space-lg) var(--gutter);
+  }
+
+  small {
+    font-size: inherit;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a:any-link:hover {
+    color: var(--fg);
+  }
+</style>
