@@ -24,7 +24,14 @@ public struct AIUsageTabView: View {
             
             HStack(spacing: 10) {
                 if agents.waitingCount > 0 { waitingPill }
-                Text(updated).font(.system(size: 10)).foregroundColor(.gray)
+                if ai.claudeNeedsPermission {
+                    Text("Butuh izin Keychain: tekan ⟳, pilih Always Allow")
+                        .font(.system(size: 10, weight: .semibold)).foregroundColor(.orange)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .help("Tanpa izin, angka Claude diambil dari status line.")
+                } else {
+                    Text(updated).font(.system(size: 10)).foregroundColor(.gray)
+                }
                 Spacer()
                 smallButton("arrow.clockwise", help: "Muat ulang") { ai.refresh(force: true, reason: .manual) }
                 smallButton("safari", help: "Buka dashboard 9router") { ai.openDashboard() }

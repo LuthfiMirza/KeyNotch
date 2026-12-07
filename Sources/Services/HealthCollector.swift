@@ -38,7 +38,7 @@ public final class HealthCollector: ObservableObject {
         items = [
             HealthEvaluator.claudeHook(health: ClaudeHookManager.shared.health, lastEvent: newestModification(in: folder.appendingPathComponent("agents")), now: now),
             HealthEvaluator.statusLine(snapshotAt: snapshotDate(), now: now),
-            HealthEvaluator.liveUsage(enabled: ClaudeLiveUsage.isEnabled, keychainItem: Self.keychainItemExists(), lastSuccess: ai.claudeLiveSuccessAt, now: now),
+            HealthEvaluator.liveUsage(enabled: ClaudeLiveUsage.isEnabled, keychainItem: Self.keychainItemExists(), needsPermission: ai.claudeNeedsPermission, lastSuccess: ai.claudeLiveSuccessAt, now: now),
             HealthEvaluator.nineRouter(listening: listening, login: login),
             HealthEvaluator.zshHook(installed: DevToolsService.shared.isTerminalHookInstalled, lastNotify: modification(of: folder.appendingPathComponent("command-notify.json")), now: now)
         ]

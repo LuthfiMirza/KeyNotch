@@ -182,21 +182,25 @@ public final class AIUsageService: NSObject, ObservableObject {
         }
     }
     
-    // MARK: - Claude live limits (Keychain token, opt-out in Settings)
+    // MARK: - Claude live limits (Keychain token, opt-in in Settings)
     
     /// When a live reading last succeeded (shown in the health check; never the token)
     @Published public private(set) var claudeLiveSuccessAt: Date? = nil
+    /// macOS would have to ask before the token can be read; the AI tab points at the refresh button
+    @Published public private(set) var claudeNeedsPermission = false
     private var liveAt = Date.distantPast
     private var liveFetching = false
     
     /// Called on launch, when the tab opens, on manual refresh and when a Claude turn finishes
     func loadClaudeLive(force: Bool = false, reason: ClaudeLiveUsage.Reason = .background) {
+        if !ClaudeLiveUsage.isEnabled && claudeNeedsPermission { claudeNeedsPermission = false }
         guard ClaudeLiveUsage.isEnabled, !liveFetching, force || Date().timeIntervalSince(liveAt) > 60 else { return }
         liveFetching = true
         liveAt = Date()
-        ClaudeLiveUsage.fetch(using: session, reason: reason) { [weak self] usage in
+        ClaudeLiveUsage.fetch(using: session, reason: reason) { [weak self] usage, needsPermission in
             guard let self = self else { return }
             self.liveFetching = false
+            self.claudeNeedsPermission = needsPermission
             guard let usage = usage else { self.liveAt = .distantPast; return }
             self.claude = usage
             self.claudeLiveSuccessAt = Date()
