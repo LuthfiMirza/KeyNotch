@@ -63,7 +63,7 @@ diduplikasi.
 
 ## Progres
 - [x] W0 Kerangka + deploy
-- [ ] W1 Design system, layout, SEO
+- [x] W1 Design system, layout, SEO
 - [ ] W2 Home
 - [ ] W3 Download
 - [ ] W4 What's New
