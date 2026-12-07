@@ -44,7 +44,7 @@ export default {
   sampleArtist: "Paper Meridian",
   sampleLyricFirst: "Rel tembaga berubah ungu",
   sampleLyricSecond: "Sinyal lirih melintasi salju",
-  sampleLyricThird: "Kami menghitung jendela sepanjang jalan pulang",
+  sampleLyricThird: "Kami hitung jendela saat pulang",
   sampleImage: "desain.png",
   samplePdf: "ringkasan.pdf",
   sampleImageSize: "2,4 MB",
