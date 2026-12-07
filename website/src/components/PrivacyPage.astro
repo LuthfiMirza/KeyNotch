@@ -1,0 +1,94 @@
+---
+import { t, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import '../styles/content.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const updated = '2026-12-07';
+const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' });
+const network = [
+  ['privacyLyrics', ['https://lrclib.net/api/search', 'https://lrclib.net/api/get'], ['privacyLyricsData']],
+  ['privacyDaily', [
+    'https://api.aladhan.com/v1/timingsByCity',
+    'https://geocoding-api.open-meteo.com/v1/search',
+    'https://api.open-meteo.com/v1/forecast',
+  ], ['privacyDailyPrayer', 'privacyDailyWeather']],
+  ['privacyMarket', [
+    'https://open.er-api.com/v6/latest/USD',
+    'https://api.coingecko.com/api/v3/simple/price',
+    'https://query1.finance.yahoo.com/v8/finance/chart/{symbol}',
+  ], ['privacyMarketData']],
+  ['privacyLatency', ['1.1.1.1:53', '8.8.8.8:53'], ['privacyLatencyData']],
+  ['privacyClaude', ['https://api.anthropic.com/api/oauth/usage'], ['privacyClaudeData', 'privacyClaudeRenew']],
+  ['privacyRouter', [
+    'http://127.0.0.1:20128/login',
+    'http://127.0.0.1:20128/api/providers/client',
+    'http://127.0.0.1:20128/api/usage/{id}',
+    'http://localhost:20128/dashboard/quota',
+    'http://localhost:{port}',
+  ], ['privacyRouterData']],
+  ['privacyHandOff', ['meet.google.com', 'zoom.us', 'teams.microsoft.com', 'webex.com', 'whatsapp://send'], ['privacyHandOffData']],
+] as const;
+const local = [
+  ['privacyPrefs', ['~/Library/Preferences/com.keynotch.app.plist'], ['privacyPrefsData']],
+  ['privacyHookFiles', [
+    '~/.keynotch/agents/', '~/.keynotch/claude-usage.json', '~/.keynotch/backups/',
+    '~/.claude/settings.json', '~/.keynotch/command-notify.json', '~/.keynotch/keynotch-zsh-hook.zsh', '~/.zshrc',
+  ], ['privacyHookFilesData', 'privacyCredentialsData']],
+  ['privacyLocalReads', [
+    '~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/',
+    '/tmp/keynotch_media.json', '/tmp/keynotch_artwork.jpg',
+  ], ['privacyLocalReadsData', 'privacyMediaData']],
+] as const;
+const sections = [
+  ['network', 'privacyNetwork', network],
+  ['local', 'privacyLocal', local],
+] as const;
+---
+
+<Base lang={lang} path="/privacy/" title={t(lang, 'privacy')} description={t(lang, 'privacyDescription')}>
+  <div class="page-shell content-page">
+    <h1>{t(lang, 'privacy')}</h1>
+    <p>{t(lang, 'privacyUpdated')} <time datetime={updated}>{date.format(new Date(updated))}</time></p>
+    <p>{t(lang, 'privacyIntro')}</p>
+
+    {sections.map(([id, heading, entries]) => (
+      <section id={id} aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`}>{t(lang, heading)}</h2>
+        {entries.map(([label, identifiers, paragraphs]) => (
+          <div class="content-panel">
+            <h3>{t(lang, label)}</h3>
+            {paragraphs.map((paragraph) => <p>{t(lang, paragraph)}</p>)}
+            <ul>{identifiers.map((identifier) => <li><code>{identifier}</code></li>)}</ul>
+          </div>
+        ))}
+      </section>
+    ))}
+
+    <section aria-labelledby="delete-title">
+      <h2 id="delete-title">{t(lang, 'privacyDelete')}</h2>
+      <p>{t(lang, 'privacyDeleteData')}</p>
+    </section>
+
+    <section aria-labelledby="website-title">
+      <h2 id="website-title">{t(lang, 'privacyWebsite')}</h2>
+      <p>{t(lang, 'privacyWebsiteData')}</p>
+      <p><code>https://api.github.com/repos/LuthfiMirza/KeyNotch/releases/latest</code></p>
+    </section>
+
+    <section aria-labelledby="contact-title">
+      <h2 id="contact-title">{t(lang, 'privacyContact')}</h2>
+      <p>{t(lang, 'privacyContactData')}</p>
+      <a href="https://github.com/LuthfiMirza/KeyNotch/issues">GitHub Issues</a>
+    </section>
+  </div>
+</Base>
+
+<style>
+  h3 { margin: 0; }
+  ul { margin-block-end: 0; }
+</style>
