@@ -7,6 +7,7 @@ struct CharacterSettingsSection: View {
     static let eatTitle = "Makan dengan matcha"
     static let headTitle = "Kepala saat jalan"
     static let activitiesTitle = "Aktivitas"
+    static let autoTitle = "Aktivitas otomatis"
 
     @ObservedObject private var state = IslandState.shared
     @State private var selectedID: UUID?
@@ -54,8 +55,11 @@ struct CharacterSettingsSection: View {
                 }
             }
             SettingsCard {
+                SettingsRow(title: Self.autoTitle, subtitle: "Adegan muncul singkat di bawah notch mengikuti kejadian di Mac.") {
+                    Toggle(Self.autoTitle, isOn: $state.characterAuto).toggleStyle(.switch).labelsHidden()
+                }
                 SettingsRow(title: Self.activitiesTitle,
-                            subtitle: "Klik untuk memunculkan 30 detik di bawah notch. Dimainkan dua karakter yang dipilih untuk notch.",
+                            subtitle: "Klik kartu untuk mencoba selama 30 detik. Centang aktivitas yang boleh muncul otomatis.",
                             showDivider: false, stacked: true) {
                     activityGallery
                 }
@@ -69,32 +73,46 @@ struct CharacterSettingsSection: View {
         }
     }
 
-    private var performers: [CharacterProfile] {
-        let chosen = roster.compactCharacters(enabled: true)
-        return chosen.isEmpty ? Array(roster.characters.prefix(2)) : chosen
-    }
-
     private var activityGallery: some View {
-        let performers = performers
+        let performers = roster.scenePerformers
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
             ForEach(Activity.allCases) { activity in
-                Button {
-                    ScenePanel.shared.show(ActivityScene.view(activity, profiles: performers, scale: 3))
-                } label: {
-                    VStack(spacing: 4) {
-                        ActivityPreview(activity: activity, profiles: performers)
-                            .frame(width: CGFloat(ActivityScene.width * 2), height: CGFloat(ActivityScene.height * 2))
-                            .accessibilityHidden(true)
-                        Text(activity.title).font(.caption).lineLimit(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    Button {
+                        ActivityDirector.shared.preview(activity)
+                    } label: {
+                        VStack(spacing: 4) {
+                            ActivityPreview(activity: activity, profiles: performers)
+                                .frame(width: CGFloat(ActivityScene.width * 2), height: CGFloat(ActivityScene.height * 2))
+                                .accessibilityHidden(true)
+                            Text(activity.title).font(.caption).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    .padding(6)
-                    .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.05)))
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .disabled(activity.needsTwo && performers.count < 2)
+                    .help(activity.needsTwo && performers.count < 2 ? "Butuh dua karakter" : activity.title)
+
+                    if activity == .walk {
+                        Text(activity.triggerText).font(.caption2).foregroundColor(.secondary)
+                    } else {
+                        Toggle(isOn: Binding(
+                            get: { !state.characterDisabledActivities.contains(activity.rawValue) },
+                            set: { enabled in
+                                if enabled { state.characterDisabledActivities.remove(activity.rawValue) }
+                                else { state.characterDisabledActivities.insert(activity.rawValue) }
+                            }
+                        )) {
+                            Text(activity.triggerText).font(.caption2)
+                        }
+                        .toggleStyle(.checkbox)
+                        .accessibilityLabel("Otomatis: \(activity.title), \(activity.triggerText)")
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(activity.needsTwo && performers.count < 2)
-                .help(activity.needsTwo && performers.count < 2 ? "Butuh dua karakter" : activity.title)
+                .padding(6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.05)))
             }
         }
     }
@@ -158,7 +176,7 @@ struct CharacterSettingsSection: View {
                         EatingPreview(profile: profile)
                             .frame(width: CGFloat(EatingScene.width * 2), height: CGFloat(EatingScene.height * 2))
                             .accessibilityHidden(true)
-                        Button("Tampilkan") { ScenePanel.shared.show(profile) }
+                        Button("Tampilkan") { ActivityDirector.shared.previewEating(profile) }
                     }
                 }
             }
@@ -203,6 +221,25 @@ struct CharacterSettingsSection: View {
             get: { (roster.characters.first { $0.id == profile.id } ?? profile)[keyPath: keyPath] },
             set: { value in state.characterRoster.update(profile.id) { $0[keyPath: keyPath] = value } }
         )
+    }
+}
+
+private extension Activity {
+    var triggerText: String {
+        switch self {
+        case .walk: return "Hanya manual"
+        case .coffee: return "Timer selesai"
+        case .typing: return "Claude bekerja"
+        case .call: return "Claude minta izin"
+        case .celebrate: return "Tugas selesai"
+        case .sleep: return "Pukul 22–06"
+        case .dance: return "Musik diputar"
+        case .eat: return "Pukul 12–13"
+        case .highFive: return "Saat selebrasi mati"
+        case .holdHands: return "Pukul 16–18"
+        case .umbrella: return "Hujan"
+        case .lowBattery: return "Baterai di bawah 20%"
+        }
     }
 }
 

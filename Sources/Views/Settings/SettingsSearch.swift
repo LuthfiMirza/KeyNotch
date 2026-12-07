@@ -50,7 +50,7 @@ extension SettingsSection {
             "Kacamata", "Jam tangan", "Tampil di desktop", "Tampil di notch", "Hapus karakter",
             CharacterSettingsSection.notchTitle, CharacterSettingsSection.walkTitle,
             CharacterSettingsSection.eatTitle, CharacterSettingsSection.headTitle,
-            CharacterSettingsSection.activitiesTitle,
+            CharacterSettingsSection.activitiesTitle, CharacterSettingsSection.autoTitle,
         ]
         case .productivity: return [
             "Durasi awal Pomodoro",

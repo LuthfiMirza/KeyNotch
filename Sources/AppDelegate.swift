@@ -33,6 +33,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         _ = AudioDeviceService.shared
         _ = DailyInfoService.shared
         AIUsageService.shared.refresh()
+        ActivityDirector.shared.start()
         
         // Setup Menu Bar Tray Icon
         setupStatusItem()
@@ -44,6 +45,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     }
     
     private func setupIPCNotifications() {
+        for activity in Activity.allCases {
+            DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("com.keynotch.character.\(activity.rawValue)"),
+                object: nil, queue: .main
+            ) { _ in ActivityDirector.shared.preview(activity) }
+        }
+
         DistributedNotificationCenter.default().addObserver(
             forName: NSNotification.Name("com.keynotch.triggerChargingHUD"),
             object: nil,

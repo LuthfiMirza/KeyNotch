@@ -27,6 +27,7 @@ public enum SettingsTransfer {
             Entry(key: "isHoverPeekMode", title: "Hover peek", rule: .bool),
             Entry(key: "keynotch_show_ai_pets_compact", title: "AI dan pet di notch compact", rule: .bool),
             Entry(key: "keynotch_show_timer_compact", title: "Timer di notch compact", rule: .bool),
+            Entry(key: "keynotch_char_walk_mascot", title: "Kepala saat jalan", rule: .bool),
             Entry(key: "keynotch_bt_connect_hud", title: "HUD koneksi Bluetooth", rule: .bool),
             Entry(key: "keynotch_ocr_accurate_mode", title: "OCR mode akurat", rule: .bool),
             Entry(key: "keynotch_weather_fahrenheit", title: "Cuaca dalam Fahrenheit", rule: .bool),

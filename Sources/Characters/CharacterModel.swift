@@ -96,6 +96,11 @@ struct CharacterRoster: Codable, Equatable {
         return notchPair.compactMap { id in characters.first { $0.id == id } }
     }
 
+    var scenePerformers: [CharacterProfile] {
+        let selected = compactCharacters(enabled: true)
+        return selected.isEmpty ? Array(characters.prefix(2)) : selected
+    }
+
     @discardableResult
     mutating func add() -> UUID? {
         guard characters.count < Self.maxCharacters else { return nil }

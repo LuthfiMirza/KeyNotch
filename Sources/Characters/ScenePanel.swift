@@ -6,16 +6,12 @@ final class ScenePanel {
 
     private var panel: NSPanel?
     private var visibility: CharacterVisibility?
-    private var expiration: Timer?
+    private var onObscured: (() -> Void)?
 
-    func show(_ profile: CharacterProfile) {
-        show(EatingScene.view(for: profile))
-    }
-
-    func show(_ content: @autoclosure () -> NSView, seconds: TimeInterval = 30) {
+    func show(_ content: @autoclosure () -> NSView, onObscured: @escaping () -> Void) -> Bool {
         hide()
         let visibility = CharacterVisibility { [weak self] in self?.refresh() }
-        guard !visibility.shouldHide, let screen = NSScreen.main else { return }
+        guard !visibility.shouldHide, let screen = NSScreen.main else { return false }
 
         let content = content()
         let panel = NSPanel(contentRect: frame(on: screen, size: content.frame.size),
@@ -30,8 +26,9 @@ final class ScenePanel {
         panel.contentView = content
         self.panel = panel
         self.visibility = visibility
+        self.onObscured = onObscured
         panel.orderFrontRegardless()
-        expiration = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in self?.hide() }
+        return true
     }
 
     private func frame(on screen: NSScreen, size: NSSize) -> NSRect {
@@ -41,14 +38,18 @@ final class ScenePanel {
 
     private func refresh() {
         guard let panel = panel else { return }
-        guard visibility?.shouldHide == false, let screen = NSScreen.main else { hide(); return }
+        guard visibility?.shouldHide == false, let screen = NSScreen.main else {
+            let notify = onObscured
+            hide()
+            notify?()
+            return
+        }
         let target = frame(on: screen, size: panel.frame.size)
         if panel.frame != target { panel.setFrame(target, display: true) }
     }
 
     func hide() {
-        expiration?.invalidate()
-        expiration = nil
+        onObscured = nil
         visibility = nil
         panel?.orderOut(nil)
         panel = nil

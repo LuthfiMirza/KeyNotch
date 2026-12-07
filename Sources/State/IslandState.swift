@@ -155,6 +155,12 @@ public final class IslandState: ObservableObject {
     @Published public var characterWalkMascot: Bool {
         didSet { UserDefaults.standard.set(characterWalkMascot, forKey: "keynotch_char_walk_mascot") }
     }
+    @Published var characterAuto: Bool {
+        didSet { UserDefaults.standard.set(characterAuto, forKey: "keynotch_char_auto") }
+    }
+    @Published var characterDisabledActivities: Set<String> {
+        didSet { UserDefaults.standard.set(characterDisabledActivities.sorted(), forKey: "keynotch_char_disabled_activities") }
+    }
     @Published public var useCouplePet: Bool {
         didSet {
             UserDefaults.standard.set(useCouplePet, forKey: "keynotch_couple_pet")
@@ -220,6 +226,8 @@ public final class IslandState: ObservableObject {
         self.characterRoster = CharacterRoster.load(from: .standard)
         self.characterWalk = UserDefaults.standard.bool(forKey: "keynotch_char_desktop")
         self.characterWalkMascot = UserDefaults.standard.object(forKey: "keynotch_char_walk_mascot") as? Bool ?? true
+        self.characterAuto = UserDefaults.standard.bool(forKey: "keynotch_char_auto")
+        self.characterDisabledActivities = Set(UserDefaults.standard.stringArray(forKey: "keynotch_char_disabled_activities") ?? [])
         self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")

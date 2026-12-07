@@ -16,6 +16,7 @@ enum SettingsTransferBridge {
             "isHoverPeekMode": acc({ state.isHoverPeekMode }, { state.isHoverPeekMode = ($0 as! NSNumber).boolValue }),
             "keynotch_show_ai_pets_compact": acc({ state.showAIPetsInCompactNotch }, { state.showAIPetsInCompactNotch = ($0 as! NSNumber).boolValue }),
             "keynotch_show_timer_compact": acc({ state.showTimerInCompactNotch }, { state.showTimerInCompactNotch = ($0 as! NSNumber).boolValue }),
+            "keynotch_char_walk_mascot": acc({ state.characterWalkMascot }, { state.characterWalkMascot = ($0 as! NSNumber).boolValue }),
             "keynotch_bt_connect_hud": acc({ BluetoothService.shared.showConnectHUD }, { BluetoothService.shared.showConnectHUD = ($0 as! NSNumber).boolValue }),
             "keynotch_ocr_accurate_mode": acc({ FileConverterService.shared.ocrAccurateMode }, { FileConverterService.shared.ocrAccurateMode = ($0 as! NSNumber).boolValue }),
             "keynotch_weather_fahrenheit": acc({ DailyInfoService.shared.useFahrenheit }, { DailyInfoService.shared.useFahrenheit = ($0 as! NSNumber).boolValue }),
