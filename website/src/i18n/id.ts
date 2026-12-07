@@ -210,7 +210,7 @@ export default {
   faqNotchQ: "Bisa dipakai di Mac tanpa notch fisik?",
   faqNotchA: "Bisa. KeyNotch memakai geometri layar untuk menampilkan notch virtual di layar tanpa notch fisik.",
   faqDisplayQ: "Bagaimana KeyNotch bekerja dengan monitor eksternal?",
-  faqDisplayA: "KeyNotch mengikuti layar utama dan menghitung ulang posisi notch saat pengaturan layar berubah. Ubah layar utama di pengaturan Displays macOS untuk memindahkannya.",
+  faqDisplayA: "KeyNotch menempatkan notch pada layar yang dilaporkan macOS sebagai layar utama. Posisinya dihitung ulang saat konfigurasi layar berubah.",
   faqBatteryQ: "Bagaimana penggunaan CPU dan baterai?",
   faqBatteryA: "Sampel CPU dan RAM diambil saat notch terbuka. Fitur opsional seperti indikator jaringan ringkas masih bisa bekerja saat notch tertutup.",
   faqDataQ: "Data apa yang keluar dari Mac saya?",

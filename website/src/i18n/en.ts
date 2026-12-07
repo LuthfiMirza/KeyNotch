@@ -208,7 +208,7 @@ export default {
   faqNotchQ: "Can I use KeyNotch on a Mac without a physical notch?",
   faqNotchA: "Yes. KeyNotch uses the display geometry to show a virtual notch on screens without a physical notch.",
   faqDisplayQ: "How does KeyNotch behave with an external display?",
-  faqDisplayA: "KeyNotch follows the primary display and recalculates its notch position when display settings change. Change the primary display in macOS Displays settings to move it.",
+  faqDisplayA: "KeyNotch positions the notch on the display macOS reports as the main screen. It recalculates that position when the display configuration changes.",
   faqBatteryQ: "What about CPU and battery usage?",
   faqBatteryA: "CPU and RAM sampling runs while the notch is expanded. Optional features such as the compact network indicator can still do work while it is collapsed.",
   faqDataQ: "What data leaves my Mac?",
