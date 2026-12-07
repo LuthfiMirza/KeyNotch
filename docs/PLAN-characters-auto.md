@@ -148,3 +148,19 @@ Satu tahap = minimal satu commit, build hijau (`./build.sh --no-install`), tanpa
 - Adegan hanya muncul singkat, tidak menetap, supaya tab browser tidak tertutup lama.
 - `call` menetap sampai izin dijawab.
 - Jam makan, sore, dan malam masih tetap (belum bisa diatur).
+
+## 10. Hasil
+
+Pemeriksaan awal cocok dengan bagian 1. Galeri dan pilihan kepala jalan sudah tersimpan di `d8446a8` sebelum Tahap A dimulai. Panel manual masih memakai durasi 30 detik dan belum mengikuti aturan sembunyi.
+
+| Tahap | Commit | Verifikasi |
+|---|---|---|
+| A | `8a3513a` | Build dan delapan tes layout lulus. Tes AppKit dengan status simulasi memastikan panel sembunyi saat fullscreen, Presentasi, atau kamera aktif. Walker memakai layer yang sama dan melanjutkan posisi animasi setelah HUD. Preview galeri dan makan kini memakai enam atribut tampilan untuk memutuskan kapan harus merender ulang. |
+| B | `b78074a` | Build, tes layout, dan `ActivityEngineTests` lulus. Tes mencakup pemicu, prioritas, pengganti selebrasi, aktivitas yang dimatikan, jumlah pemain, batas jam dan tengah malam, cooldown, reset baterai saat terhubung ke listrik, serta `call` yang menyela. Riwayat cooldown disimpan selama proses aplikasi berjalan. |
+| C | `42d28f2` | Build, tes layout, tes engine, dan verifikasi tanda tangan bundle lulus. Tes integrasi memakai director dan panel produksi dengan layanan simulasi. Tes memeriksa mode mati tanpa observer pemicu, panel, atau timer otomatis, transisi typing ke celebrate, prioritas manual dan `call`, dance yang bertahan saat judul lagu berubah, penolakan data cuaca kedaluwarsa, pengaturan aktivitas, dan penghentian adegan saat kondisi sembunyi aktif. |
+
+- Mode otomatis default mati. Pengamat toggle dan IPC manual tetap tersedia. Galeri manual tetap bermain 30 detik. Ketika otomatis aktif, satu timer sekali-bunyi menangani tenggat adegan dan batas kondisi. Cadangan memuat pilihan kepala jalan dan melewatkan pengaturan opt-in otomatis.
+- Uji klik sintetis pada panel adegan berhasil. WindowServer meneruskan klik ke jendela uji AppKit di bawahnya. Tab browser sungguhan belum diuji.
+- Untuk galeri `longHair` dan `cat`, 48 frame per adegan berhasil dirender. Satu frame per aktivitas diperiksa secara visual untuk pasangan dan aktivitas yang mendukung satu pemain. Gerakan tiap frame belum diperiksa secara visual.
+- Belum diuji langsung pada aplikasi penuh dengan data pengguna. Ini mencakup transisi dari Claude Code dan pemutar musik asli, penyelesaian Pomodoro, perubahan daya dan cuaca nyata, waktu lokal saat Mac baru bangun atau zona waktu berubah, lock screen, Reduce Motion, navigasi serta pencarian Settings, dan round-trip cadangan melalui UI. Status fullscreen, kamera, dan Presentasi diuji lewat simulasi pada panel AppKit.
+- CPU idle build baru dan runtime macOS 12 belum diukur. Ketiga build memakai `./build.sh --no-install` pada macOS 26.6.2. Bundle Tahap C mencatat deployment target x86_64 macOS 12.0. Peringatan lama `allowedFileTypes` masih muncul.
