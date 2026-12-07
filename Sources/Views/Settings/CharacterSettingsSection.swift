@@ -1,0 +1,183 @@
+import SwiftUI
+
+struct CharacterSettingsSection: View {
+    static let notchTitle = "Tampilkan karakter di notch ringkas"
+
+    @ObservedObject private var state = IslandState.shared
+    @State private var selectedID: UUID?
+    @State private var confirmDeletion = false
+
+    private var roster: CharacterRoster { state.characterRoster }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            let selected = roster.characters.first { $0.id == selectedID } ?? roster.characters.first
+            SettingsCard {
+                SettingsRow(title: "Karakter saya", showDivider: false, stacked: true) {
+                    HStack(spacing: 8) {
+                        ForEach(roster.characters) { profile in
+                            characterCard(profile, selected: profile.id == selected?.id)
+                        }
+                        Button {
+                            if let id = state.characterRoster.add() { selectedID = id }
+                        } label: {
+                            Label("Tambah", systemImage: "plus")
+                        }
+                        .disabled(roster.characters.count == CharacterRoster.maxCharacters)
+                    }
+                    if roster.characters.count == CharacterRoster.maxCharacters {
+                        Text("Maksimal 4 karakter").font(.caption).foregroundColor(.secondary)
+                    }
+                }
+            }
+            if let selected = selected {
+                editor(selected)
+            }
+            SettingsCard("Notch") {
+                SettingsRow(title: Self.notchTitle, subtitle: "Gantikan pet Claude dengan maksimal dua karakter pilihan",
+                            showDivider: false) {
+                    Toggle(Self.notchTitle, isOn: $state.useCouplePet).toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+    }
+
+    private func characterCard(_ profile: CharacterProfile, selected: Bool) -> some View {
+        Button {
+            selectedID = profile.id
+        } label: {
+            VStack(spacing: 4) {
+                PetView(kind: .couple, mood: .idle, lively: false, profiles: [profile])
+                    .frame(width: 23, height: 32)
+                    .accessibilityHidden(true)
+                Text(displayName(profile)).font(.caption).lineLimit(1)
+            }
+            .frame(width: 66, height: 56)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(
+                selected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selected ? 2 : 1
+            ))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .help(displayName(profile))
+    }
+
+    private func editor(_ profile: CharacterProfile) -> some View {
+        let id = profile.id
+        let onNotch = roster.notchPair.contains(id)
+        let notchFull = roster.notchPair.count == CharacterRoster.maxNotchCharacters
+        let canDelete = roster.characters.count > 1
+
+        return SettingsCard("Edit · \(displayName(profile))") {
+            SettingsRow(title: "Nama") {
+                TextField("Nama", text: field(profile, \.name))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 140)
+            }
+            SettingsRow(title: "Tipe") {
+                Picker("Tipe", selection: field(profile, \.kind)) {
+                    ForEach(CharacterKind.allCases, id: \.self) { kind in
+                        Text(kind.title).tag(kind)
+                    }
+                }
+                .labelsHidden()
+            }
+            SettingsRow(title: "Warna utama", subtitle: profile.kind.primaryTitle) {
+                CharacterSwatchRow(title: profile.kind.primaryTitle, colors: CharacterPalette.primary(for: profile.kind),
+                                   selection: field(profile, \.primary))
+            }
+            SettingsRow(title: "Warna kulit") {
+                CharacterSwatchRow(title: "Warna kulit", colors: CharacterPalette.skins, selection: field(profile, \.skin))
+            }
+            SettingsRow(title: "Warna atasan") {
+                CharacterSwatchRow(title: "Warna atasan", colors: CharacterPalette.tops.map(\.base),
+                                   selection: field(profile, \.top))
+            }
+            SettingsRow(title: "Kacamata") {
+                Toggle("Kacamata", isOn: field(profile, \.glasses)).toggleStyle(.switch).labelsHidden()
+            }
+            SettingsRow(title: "Jam tangan") {
+                Toggle("Jam tangan", isOn: field(profile, \.watch)).toggleStyle(.switch).labelsHidden()
+            }
+            SettingsRow(title: "Tampil di desktop", subtitle: "Berlaku setelah mode desktop tersedia") {
+                Toggle("Tampil di desktop", isOn: field(profile, \.onDesktop)).toggleStyle(.switch).labelsHidden()
+            }
+            SettingsRow(title: "Tampil di notch", subtitle: !onNotch && notchFull ? "Maksimal 2 karakter" : nil) {
+                Toggle("Tampil di notch", isOn: Binding(
+                    get: { state.characterRoster.notchPair.contains(id) },
+                    set: { state.characterRoster.setOnNotch(id, $0) }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .disabled(!onNotch && notchFull)
+            }
+            SettingsRow(title: "Hapus karakter", subtitle: canDelete ? nil : "Simpan minimal 1 karakter", showDivider: false) {
+                Button("Hapus", role: .destructive) { confirmDeletion = true }
+                    .disabled(!canDelete)
+                    .confirmationDialog("Hapus \(displayName(profile))?", isPresented: $confirmDeletion, titleVisibility: .visible) {
+                        Button("Hapus karakter", role: .destructive) {
+                            state.characterRoster.remove(id)
+                            selectedID = state.characterRoster.characters.first?.id
+                        }
+                        Button("Batal", role: .cancel) {}
+                    }
+            }
+        }
+    }
+
+    private func displayName(_ profile: CharacterProfile) -> String {
+        profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Tanpa nama" : profile.name
+    }
+
+    private func field<Value>(_ profile: CharacterProfile, _ keyPath: WritableKeyPath<CharacterProfile, Value>) -> Binding<Value> {
+        Binding(
+            get: { (roster.characters.first { $0.id == profile.id } ?? profile)[keyPath: keyPath] },
+            set: { value in state.characterRoster.update(profile.id) { $0[keyPath: keyPath] = value } }
+        )
+    }
+}
+
+private struct CharacterSwatchRow: View {
+    let title: String
+    let colors: [CharacterColor]
+    @Binding var selection: Int
+
+    var body: some View {
+        let current = CharacterPalette.index(selection, count: colors.count)
+        HStack(spacing: 6) {
+            ForEach(colors.indices, id: \.self) { i in
+                Button { selection = i } label: {
+                    Circle()
+                        .fill(Color(nsColor: colors[i].nsColor))
+                        .frame(width: 18, height: 18)
+                        .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+                        .overlay(Circle().stroke(Color.accentColor, lineWidth: current == i ? 2 : 0).padding(-3))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(title) \(i + 1)")
+                .accessibilityAddTraits(current == i ? .isSelected : [])
+            }
+        }
+    }
+}
+
+private extension CharacterKind {
+    var title: String {
+        switch self {
+        case .hijab: return "Hijab"
+        case .shortHair: return "Rambut pendek"
+        case .longHair: return "Rambut panjang"
+        case .cat: return "Kucing"
+        }
+    }
+
+    var primaryTitle: String {
+        switch self {
+        case .hijab: return "Hijab"
+        case .shortHair, .longHair: return "Rambut"
+        case .cat: return "Bulu"
+        }
+    }
+}

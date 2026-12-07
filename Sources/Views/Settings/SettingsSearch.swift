@@ -37,7 +37,6 @@ extension SettingsSection {
         ]
         case .notchHUD: return [
             "Tampilkan pet AI di notch ringkas",
-            "Gunakan karakter pasangan untuk Claude",
             "Tampilkan hitung mundur timer",
             "Tampilkan kecepatan jaringan",
             "Tampilkan harga pasar",
@@ -45,6 +44,11 @@ extension SettingsSection {
             "Keluaran audio utama",
             "Mikrofon utama",
             "HUD koneksi Bluetooth",
+        ]
+        case .characters: return [
+            "Karakter saya", "Nama", "Tipe", "Warna utama", "Warna kulit", "Warna atasan",
+            "Kacamata", "Jam tangan", "Tampil di desktop", "Tampil di notch", "Hapus karakter",
+            CharacterSettingsSection.notchTitle,
         ]
         case .productivity: return [
             "Durasi awal Pomodoro",

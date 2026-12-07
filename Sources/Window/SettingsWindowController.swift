@@ -5,6 +5,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
     case general = "Umum"
     case dailyInfo = "Info harian"
     case notchHUD = "Notch & HUD"
+    case characters = "Karakter"
     case productivity = "Produktivitas"
     case features = "Fitur"
     case whatsapp = "WhatsApp & Panggilan"
@@ -19,6 +20,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "gearshape.fill"
         case .dailyInfo: return "moon.stars.fill"
         case .notchHUD: return "rectangle.topthird.inset.filled"
+        case .characters: return "person.2.fill"
         case .productivity: return "timer"
         case .features: return "puzzlepiece.extension.fill"
         case .whatsapp: return "message.fill"
@@ -33,6 +35,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return Color(red: 0.48, green: 0.50, blue: 0.54)
         case .dailyInfo: return Color(red: 0.14, green: 0.76, blue: 0.68)
         case .notchHUD: return Color(red: 0.36, green: 0.38, blue: 0.92)
+        case .characters: return .pink
         case .productivity: return Color(red: 0.14, green: 0.58, blue: 0.98)
         case .features: return Color(red: 0.62, green: 0.40, blue: 0.86)
         case .whatsapp: return Color(red: 0.16, green: 0.78, blue: 0.42)
@@ -47,6 +50,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "Login, ukuran notch, tab, dan utilitas sistem"
         case .dailyInfo: return "Jadwal Sholat, pengingat adzan, kota custom, dan mini cuaca"
         case .notchHUD: return "Widget notch, audio, Bluetooth, dan pratinjau HUD"
+        case .characters: return "Edit karakter dan pilih siapa yang tampil di notch"
         case .productivity: return "Timer, OCR layar, papan klip, dan pemilih warna"
         case .features: return "Nyalakan atau matikan fitur tambahan. Yang mati tidak berjalan sama sekali."
         case .whatsapp: return "Notifikasi pesan, panggilan, dan privasi"

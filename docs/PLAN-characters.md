@@ -384,6 +384,15 @@ Backlog (jangan dikerjakan sekarang): import sprite sheet PNG, pixel editor, pem
 - `./build.sh --no-install` lulus pada macOS 26.6.2, target `x86_64-apple-macos12.0`, dengan tanda tangan pengembang. Percobaan di sandbox tertahan izin tulis cache modul Swift. Build di luar sandbox berhasil dengan peringatan lama `allowedFileTypes` di `SettingsBackupCard.swift`.
 - Setelah 60 detik, `ps` menunjukkan KeyNotch terpasang (`/Applications/KeyNotch.app`) 0,0%. `top` melaporkan 0,0% di kelima sampel KeyNotch dan 0,0% / 0,8% / 1,0% / 0,9% / 1,0% untuk WindowServer. Sampel pertama `top` adalah sampel awal. Build baseline masih berjalan saat pengukuran proses aplikasi terpasang.
 
+### Tahap 1 — model, roster, dan Settings
+
+- `./build.sh --no-install` lulus pada macOS 26.6.2 dengan tanda tangan pengembang. `codesign --verify --deep --strict` lulus di luar sandbox. Mach-O mencatat `minos 12.0` untuk x86_64. Peringatan `allowedFileTypes` sama dengan baseline.
+- Halaman Karakter memuat 1–4 profil dan kartu sprite statis 12×20. Notch memakai urutan pilihan pengguna dengan slot 48 pt untuk satu karakter dan 64 pt untuk dua. Mata sprite hijab ditambahkan dan sepatu putih diberi sol gelap. Bila toggle mati atau pilihan kosong, cabang Claude yang memenuhi syarat kembali memakai pet Claude.
+- Harness Swift dengan suite UserDefaults sementara lulus di dua proses. Kasus yang diperiksa meliputi delapan nilai style lama, offset palet polo, key lama tetap tersimpan, migrasi sekali, default tanpa style lama, JSON rusak dan versi asing tetap utuh sampai diedit, field hilang, clamp, batas 1–4 dan 0–2, hapus membersihkan pilihan notch, batas 12 karakter, serta tambah/hapus/pilihan notch tetap tersimpan saat proses berikutnya membaca ulang. Suite dibersihkan setelah tes.
+- Pemeriksaan AppKit tanpa jendela lulus untuk empat tipe sprite 12×20, render satu dan dua profil, batas sprite, mood diam dan kerja, hit-test view, serta render ulang pet Claude. Harness lokal tersedia sementara di `/tmp/kn-char-tests.ZrXAMN/main.swift` dan `/tmp/kn-char-tests.ZrXAMN/render/main.swift`.
+- Preview detail dan animasinya masuk Tahap 2. Opsi per profil “Tampil di desktop” menyimpan preferensi untuk Tahap 3. Tahap 1 memakai ikon kompatibel `person.2.fill`.
+- Belum diuji langsung di aplikasi: navigasi dan lompat dari pencarian Settings, konfirmasi hapus, toggle kembali ke Claude, restart app dengan preferensi yang dipakai pengguna, dan regresi visual Codex. Layout notch fisik, CPU aplikasi hasil Tahap 1, dan runtime macOS 12 juga belum diuji.
+
 ---
 
 ## Lampiran A: spesifikasi gambar dari mockup yang disetujui

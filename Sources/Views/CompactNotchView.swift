@@ -152,7 +152,10 @@ public struct CompactNotchView: View {
     // MARK: - Normal Idle Compact View
     
     private var normalCompactView: some View {
-        HStack(spacing: 0) {
+        let showClaude = state.showAIPetsInCompactNotch && !profile.hidesCompactAI
+            && (ai.claude != nil || agents.claude != .sleeping)
+        let characters = state.characterRoster.compactCharacters(enabled: showClaude && state.useCouplePet)
+        return HStack(spacing: 0) {
             // MARK: - Left: Privacy Spy Guard (Camera/Mic) OR Download Ring OR Battery/Pomodoro Ring
             HStack {
                 if privacy.isCameraInUse && privacy.isMicInUse {
@@ -263,11 +266,11 @@ public struct CompactNotchView: View {
                             .monospacedDigit()
                             .fixedSize()
                     }
-                } else if (state.showAIPetsInCompactNotch && !profile.hidesCompactAI) && (ai.claude != nil || agents.claude != .sleeping) {
+                } else if showClaude {
                     HStack(spacing: 3) {
-                        if state.useCouplePet {
-                            PetView(kind: .couple, mood: PetMoods.claude(), lively: false, style: state.coupleStyle)
-                                .frame(width: 29, height: 22)
+                        if !characters.isEmpty {
+                            PetView(kind: .couple, mood: PetMoods.claude(), lively: false, profiles: characters)
+                                .frame(width: characters.count == 2 ? 29 : 14, height: 22)
                         } else {
                             PetView(kind: .claude, mood: PetMoods.claude(), lively: false)
                                 .frame(width: 20, height: 15)
@@ -293,7 +296,7 @@ public struct CompactNotchView: View {
                     .frame(width: 17, height: 17)
                 }
             }
-            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : ((state.showAIPetsInCompactNotch && !profile.hidesCompactAI) && state.useCouplePet && ai.claudeFiveHour != nil ? 64 : 48), alignment: .leading)
+            .frame(width: (pomodoro.isRunning && state.showTimerInCompactNotch) ? 68 : (characters.count == 2 ? 64 : 48), alignment: .leading)
             .padding(.leading, 14)
             
             Spacer(minLength: 0)

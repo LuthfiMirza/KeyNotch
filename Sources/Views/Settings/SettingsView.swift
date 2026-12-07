@@ -249,6 +249,8 @@ public struct SettingsRootView: View {
             DailyInfoSettingsSection()
         case .notchHUD:
             NotchHUDSettingsSection()
+        case .characters:
+            CharacterSettingsSection()
         case .productivity:
             ProductivitySettingsSection()
         case .features:
@@ -695,16 +697,6 @@ private struct NotchHUDSettingsSection: View {
                     showDivider: true
                 ) {
                     Toggle("Tampilkan pet AI di notch ringkas", isOn: $state.showAIPetsInCompactNotch)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                }
-                
-                SettingsRow(
-                    title: "Gunakan karakter pasangan untuk Claude",
-                    subtitle: "Tampilkan pasangan karakter saat Claude aktif",
-                    showDivider: true
-                ) {
-                    Toggle("Gunakan karakter pasangan untuk Claude", isOn: $state.useCouplePet)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
@@ -1455,26 +1447,5 @@ private struct DefaultsSwitch: View {
         Toggle("", isOn: Binding(get: { isOn }, set: { isOn = $0; UserDefaults.standard.set($0, forKey: key) }))
             .toggleStyle(.switch)
             .labelsHidden()
-    }
-}
-
-
-struct CoupleSwatchRow: View {
-    let colors: [NSColor]
-    @Binding var selection: Int
-    
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(colors.indices, id: \.self) { i in
-                Button { selection = i } label: {
-                    Circle()
-                        .fill(Color(nsColor: colors[i]))
-                        .frame(width: 18, height: 18)
-                        .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
-                        .overlay(Circle().stroke(Color.accentColor, lineWidth: selection == i ? 2 : 0).padding(-3))
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 }

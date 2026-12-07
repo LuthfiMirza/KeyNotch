@@ -142,11 +142,9 @@ public final class IslandState: ObservableObject {
             UserDefaults.standard.set(showAIPetsInCompactNotch, forKey: "keynotch_show_ai_pets_compact")
         }
     }
-    @Published public var coupleStyle: CoupleStyle {
+    @Published var characterRoster: CharacterRoster {
         didSet {
-            if let data = try? JSONEncoder().encode(coupleStyle) {
-                UserDefaults.standard.set(data, forKey: "keynotch_couple_style")
-            }
+            if characterRoster != oldValue { characterRoster.save(to: .standard) }
         }
     }
     @Published public var useCouplePet: Bool {
@@ -211,8 +209,7 @@ public final class IslandState: ObservableObject {
         let savedWidth = UserDefaults.standard.integer(forKey: "keynotch_expanded_width")
         self.expandedWidthPreset = [520, 540, 600].contains(savedWidth) ? savedWidth : 540
         self.showAIPetsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_ai_pets_compact") as? Bool ?? true
-        self.coupleStyle = (UserDefaults.standard.data(forKey: "keynotch_couple_style")
-            .flatMap { try? JSONDecoder().decode(CoupleStyle.self, from: $0) }) ?? CoupleStyle()
+        self.characterRoster = CharacterRoster.load(from: .standard)
         self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
