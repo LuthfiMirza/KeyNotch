@@ -20,7 +20,7 @@ if (story && stage && hero) {
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(tick);
 
-    scrollStory(stage, hero);
+    scrollStory(story, stage, hero);
     revealHome();
 
     return () => {
@@ -31,7 +31,7 @@ if (story && stage && hero) {
   });
 }
 
-function scrollStory(stage: HTMLElement, hero: HTMLElement) {
+function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement) {
   const mobile = () => stage.clientWidth < 700;
   const navHeight = () => stage.closest('body')?.querySelector('header')?.getBoundingClientRect().height ?? 64;
   const fitScale = () => Math.min(
@@ -54,16 +54,8 @@ function scrollStory(stage: HTMLElement, hero: HTMLElement) {
   gsap.from('.fit .lid', { y: 65, opacity: 0, duration: 1.1, ease: 'expo.out' });
 
   const timeline = gsap.timeline({
+    paused: true,
     defaults: { ease: 'power2.inOut', immediateRender: false },
-    scrollTrigger: {
-      trigger: stage,
-      start: () => `top ${navHeight()}px`,
-      end: () => `+=${innerHeight * (mobile() ? 5.5 : 10)}`,
-      pin: true,
-      scrub: 0.65,
-      invalidateOnRefresh: true,
-      anticipatePin: 1,
-    },
   });
 
   timeline.addLabel('hero')
@@ -160,7 +152,16 @@ function scrollStory(stage: HTMLElement, hero: HTMLElement) {
     }
   });
 
-  // HTML fragment navigation can run before the pin spacer is in the document.
+  ScrollTrigger.create({
+    animation: timeline,
+    trigger: story,
+    start: () => `top ${navHeight()}px`,
+    end: () => `+=${story.offsetHeight - stage.offsetHeight}`,
+    scrub: 0.65,
+    invalidateOnRefresh: true,
+  });
+
+  // HTML fragment navigation can run before the sticky story reserves its scroll distance.
   if (location.hash === '#features' && scrollY > 0) {
     document.getElementById('features')?.scrollIntoView();
   }

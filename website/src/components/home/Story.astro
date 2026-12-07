@@ -57,11 +57,19 @@ const { lang } = Astro.props;
 </script>
 
 <style>
+  .home-story {
+    --story-stage-height: calc(100vh - var(--nav-height));
+    --story-distance: 1000vh;
+  }
+
+  @supports (height: 100svh) {
+    .home-story { --story-stage-height: calc(100svh - var(--nav-height)); }
+  }
+
   .stage {
     position: relative;
     overflow: hidden;
-    min-height: calc(100vh - var(--nav-height));
-    min-height: calc(100svh - var(--nav-height));
+    min-height: var(--story-stage-height);
     padding: clamp(32px, 7vh, 68px) 20px 24px;
   }
 
@@ -94,9 +102,12 @@ const { lang } = Astro.props;
   .animated-story { display: none; }
   .static-outro { padding: 60px 20px; }
 
+  .home-story[data-motion] { min-height: calc(var(--story-stage-height) + var(--story-distance)); }
+
   .home-story[data-motion] .stage {
-    height: calc(100vh - var(--nav-height));
-    height: calc(100svh - var(--nav-height));
+    position: sticky;
+    top: var(--nav-height);
+    height: var(--story-stage-height);
   }
 
   .home-story[data-motion] .hero-device,
@@ -162,6 +173,10 @@ const { lang } = Astro.props;
   }
 
   @media (max-width: 699.98px) {
+    .home-story { --story-distance: 550vh; }
+    @supports (height: 100svh) {
+      .home-story { --story-distance: 550svh; }
+    }
     .rail { display: none; }
   }
 </style>
