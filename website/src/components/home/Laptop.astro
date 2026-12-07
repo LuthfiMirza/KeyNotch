@@ -40,7 +40,7 @@ const { lang, preview = false, state } = Astro.props;
   .laptop { width: 100%; margin-inline: auto; }
   .lid {
     width: 97%;
-    padding: clamp(3px, .9vw, 12px);
+    padding: var(--story-bezel);
     margin-inline: auto;
     background: linear-gradient(#363740, #17191e);
     border-radius: clamp(8px, 1.7vw, 22px) clamp(8px, 1.7vw, 22px) 5px 5px;
@@ -56,7 +56,7 @@ const { lang, preview = false, state } = Astro.props;
   }
   .laptop:not(.preview) .screen {
     aspect-ratio: auto;
-    height: clamp(calc(304 * var(--notch-scale)), 46vh, 460px);
+    height: var(--story-screen-height);
   }
   .desktop, .video { position: absolute; inset: 0; }
   .desktop {
@@ -96,7 +96,7 @@ const { lang, preview = false, state } = Astro.props;
   .dock i:nth-child(3n) { background: #6da99d; }
   .base {
     position: relative;
-    height: clamp(6px, 1.2vw, 16px);
+    height: var(--story-base);
     border-radius: 2px 2px 45% 45%;
     background: linear-gradient(#6b6d76,#272930 70%,#1c1d21);
   }
@@ -128,8 +128,5 @@ const { lang, preview = false, state } = Astro.props;
   .preview { max-width: 680px; }
   @media (max-width: 699.98px) {
     .menubar span { display: none; }
-    .laptop:not(.preview) .screen {
-      height: clamp(calc(304 * var(--notch-scale)), 35vh, 300px);
-    }
   }
 </style>

@@ -10,10 +10,11 @@ gsap.registerPlugin(ScrollTrigger);
 const story = document.querySelector<HTMLElement>('[data-story]');
 const stage = story?.querySelector<HTMLElement>('.stage');
 const hero = stage?.querySelector<HTMLElement>('.hero-copy');
+const fit = stage?.querySelector<HTMLElement>('.fit');
 const home = story?.closest('[data-home]');
 const marquee = home?.querySelector('.marquee');
 
-if (story && stage && hero) {
+if (story && stage && hero && fit) {
   const media = gsap.matchMedia(home ?? story);
   // The static cards remain usable if motion is disabled or the script is unavailable.
   media.add('(prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px)', (context) => {
@@ -23,7 +24,7 @@ if (story && stage && hero) {
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(tick);
 
-    scrollStory(story, stage, hero);
+    scrollStory(story, stage, hero, fit);
 
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
@@ -42,12 +43,9 @@ if (story && stage && hero) {
   });
 }
 
-function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement) {
+function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement, fit: HTMLElement) {
   const navHeight = () => stage.closest('body')?.querySelector('header')?.getBoundingClientRect().height ?? 64;
-  const startY = () => hero.offsetTop + hero.offsetHeight + 24;
-  const notchY = () => stage.clientWidth < 700
-    ? stage.clientHeight * 0.16
-    : Math.max(24, (stage.clientHeight - 480) * 0.23);
+  const startY = () => hero.offsetTop + hero.offsetHeight + 24 - fit.offsetTop;
 
   const timeline = gsap.timeline({
     paused: true,
@@ -57,7 +55,7 @@ function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement) 
   const view = (id: string) => `.fit [data-story-view="${id}"]`;
   let previous: keyof typeof geometry = 'collapsed';
   timeline.addLabel('hero')
-    .fromTo('.fit', { y: startY }, { y: notchY, duration: 1.15, immediateRender: true }, 0)
+    .fromTo(fit, { y: startY }, { y: 0, duration: 1.15, immediateRender: true }, 0)
     .to(hero, { y: -80, autoAlpha: 0, duration: 0.7 }, 0)
     .to('.glow', { opacity: 0, duration: 0.8 }, 0);
 
@@ -87,7 +85,7 @@ function scrollStory(story: HTMLElement, stage: HTMLElement, hero: HTMLElement) 
     .to('.fit .video', { autoAlpha: 0, duration: 0.35 })
     .to(view('full'), { autoAlpha: 0, duration: 0.2 }, '<')
     .to(view('collapsed'), { autoAlpha: 1, duration: 0.25 }, '<0.13')
-    .to('.fit', { y: startY, duration: 1 }, '<')
+    .to(fit, { y: startY, duration: 1 }, '<')
     .to('.glow', { opacity: 1, duration: 0.8 }, '<')
     .fromTo('.outro-copy', { y: 32 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '-=0.5')
     .to({}, { duration: 0.4 });

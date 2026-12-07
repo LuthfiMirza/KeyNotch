@@ -60,6 +60,10 @@ const { lang } = Astro.props;
   .home-story {
     --story-stage-height: calc(100vh - var(--nav-height));
     --story-distance: 1000vh;
+    --story-device-top: max(24px, calc((var(--story-stage-height) - 480px) * .23));
+    --story-screen-height: clamp(calc(304 * var(--notch-scale)), 46vh, 460px);
+    --story-bezel: clamp(3px, .9vw, 12px);
+    --story-base: clamp(6px, 1.2vw, 16px);
   }
 
   @supports (height: 100svh) {
@@ -133,7 +137,7 @@ const { lang } = Astro.props;
   .fit {
     position: absolute;
     left: 50%;
-    top: 0;
+    top: var(--story-device-top);
     transform: translateX(-50%);
     width: min(900px, calc(100% - 18px));
     z-index: 2;
@@ -171,7 +175,11 @@ const { lang } = Astro.props;
   }
 
   @media (max-width: 699.98px) {
-    .home-story { --story-distance: 550vh; }
+    .home-story {
+      --story-distance: 550vh;
+      --story-device-top: calc(var(--story-stage-height) * .16);
+      --story-screen-height: clamp(calc(304 * var(--notch-scale)), 35vh, 300px);
+    }
     @supports (height: 100svh) {
       .home-story { --story-distance: 550svh; }
     }
