@@ -70,6 +70,8 @@ Tombol harus bisa dipakai keyboard, tanpa library baru. Tanpa JS, tampilkan semu
 - Anggaran tetap: JS Home ≤ 80 KB gzip, LCP < 2 s, CLS < 0.05. `prefers-reduced-motion` dan tinggi < 540 tetap punya fallback.
 
 ## Selesai bila
-- [ ] `npm run build` dan `npm run check` lulus.
-- [ ] Tiap keadaan dibandingkan berdampingan dengan screenshot acuan (desktop 1440, mobile 390).
-- [ ] Laporan menyebut perbedaan yang sengaja dibiarkan.
+- [x] `npm run build` dan `npm run check` lulus.
+- [x] Semua keadaan dibandingkan berdampingan pada 1440 dan 390 px dalam EN/ID. Tujuh memakai screenshot privat. Music tanpa lirik, HUD volume, HUD baterai, dan micro-lip memakai render SwiftUI dengan data contoh.
+- [x] Laporan menyebut perbedaan yang sengaja dibiarkan.
+
+Mockup memakai artwork, ikon, karakter, dan desktop ilustrasi. Perangkat, tugas, serta angka diganti data contoh. Di galeri, jarak antartitik cukup untuk target sentuh 24 px. Kontrol fitur berupa ilustrasi dan animasi meniru rasa spring SwiftUI dengan easing web.
