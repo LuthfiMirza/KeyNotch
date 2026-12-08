@@ -6,6 +6,7 @@ struct CompactNotchContent {
     let showsTimer: Bool
     let showsClaude: Bool
     let characters: [CharacterProfile]
+    let agendaEvent: AgendaEvent?
     let layout: CompactLayout
 
     init() {
@@ -30,12 +31,19 @@ struct CompactNotchContent {
         characters = state.characterRoster.compactCharacters(enabled: reservesClaudeSlot && state.useCouplePet)
 
         let showsMarket = market.showTickerInCompactNotch && (physical || market.pinnedItem != nil)
-        let hasWideRight = hasPrivacyIndicator || transfer != nil || CalendarMeetingService.shared.nextMeeting?.isImminent == true
-            || (!MediaRemoteService.shared.isPlaying &&
+        let calendar = CalendarMeetingService.shared
+        let meeting = calendar.nextMeeting?.isImminent == true
+        let music = MediaRemoteService.shared.isPlaying
+        let nextEvent = calendar.nextAgendaEvent
+        agendaEvent = CompactLayout.showsAgenda(hasEvent: nextEvent != nil, meeting: meeting, transfer: transfer != nil,
+                                                privacy: hasPrivacyIndicator, music: music) ? nextEvent : nil
+        let hasWideRight = hasPrivacyIndicator || transfer != nil || meeting
+            || (!music &&
                 (showsMarket || NetworkMonitorService.shared.showInCompactNotch || DailyInfoService.shared.compactBadgeText != nil))
         layout = CompactLayout(notchWidth: state.notchWidth, hasPhysicalNotch: physical,
                                showsTimer: physical ? timerEnabled : showsTimer,
-                               characterCount: characters.count, hasWideRight: hasWideRight)
+                               characterCount: characters.count, hasWideRight: hasWideRight,
+                               showsAgenda: agendaEvent != nil)
     }
 }
 
@@ -67,7 +75,7 @@ final class CompactNotchWidth: ObservableObject {
             privacy.$isCameraInUse.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             privacy.$isMicInUse.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             DownloadTransferService.shared.$primaryTransfer.map { $0 != nil }.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
-            CalendarMeetingService.shared.$nextMeeting.map { _ in () }.eraseToAnyPublisher(),
+            CalendarMeetingService.shared.objectWillChange.eraseToAnyPublisher(),
             MediaRemoteService.shared.$isPlaying.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             market.$showTickerInCompactNotch.map { _ in () }.eraseToAnyPublisher(),
             market.$pinnedTickerId.map { _ in () }.eraseToAnyPublisher(),

@@ -3,99 +3,6 @@ import EventKit
 import Combine
 import Cocoa
 
-public enum MeetingPlatform: String, Equatable {
-    case googleMeet = "Google Meet"
-    case zoom = "Zoom"
-    case teams = "Microsoft Teams"
-    case webex = "Webex"
-    case other = "Video Call"
-    
-    public var iconName: String {
-        switch self {
-        case .googleMeet: return "video.fill"
-        case .zoom: return "video.bubble.left.fill"
-        case .teams: return "person.2.fill"
-        case .webex: return "phone.bubble.left.fill"
-        case .other: return "video"
-        }
-    }
-    
-    public var shortName: String {
-        switch self {
-        case .googleMeet: return "Meet"
-        case .zoom: return "Zoom"
-        case .teams: return "Teams"
-        case .webex: return "Webex"
-        case .other: return "Call"
-        }
-    }
-}
-
-public struct MeetingItem: Identifiable, Equatable {
-    public let id: String
-    public let title: String
-    public let startDate: Date
-    public let endDate: Date
-    public let meetingURL: URL?
-    public let platform: MeetingPlatform
-    public let isAllDay: Bool
-    
-    public init(
-        id: String = UUID().uuidString,
-        title: String,
-        startDate: Date,
-        endDate: Date,
-        meetingURL: URL?,
-        platform: MeetingPlatform,
-        isAllDay: Bool = false
-    ) {
-        self.id = id
-        self.title = title
-        self.startDate = startDate
-        self.endDate = endDate
-        self.meetingURL = meetingURL
-        self.platform = platform
-        self.isAllDay = isAllDay
-    }
-    
-    public var isImminent: Bool {
-        let now = Date()
-        let timeUntil = startDate.timeIntervalSince(now)
-        // Imminent: starts in <= 10 minutes (600s) or currently ongoing
-        return (timeUntil <= 600 && timeUntil >= -60) || (now >= startDate && now < endDate)
-    }
-    
-    public var isOngoing: Bool {
-        let now = Date()
-        return now >= startDate && now < endDate
-    }
-    
-    public var timeUntilString: String {
-        let now = Date()
-        if isOngoing {
-            let leftSec = Int(endDate.timeIntervalSince(now))
-            let leftMin = max(1, leftSec / 60)
-            return "\(leftMin)m left"
-        }
-        let diff = Int(startDate.timeIntervalSince(now))
-        if diff <= 60 {
-            return "Starting now"
-        }
-        let mins = diff / 60
-        if mins < 60 {
-            return "in \(mins)m"
-        }
-        let hours = mins / 60
-        return "in \(hours)h"
-    }
-    
-    public var formattedTimeRange: String {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return "\(f.string(from: startDate)) - \(f.string(from: endDate))"
-    }
-}
-
 public final class CalendarMeetingService: ObservableObject {
     public static let shared = CalendarMeetingService()
     
@@ -103,112 +10,168 @@ public final class CalendarMeetingService: ObservableObject {
     @Published public var nextMeeting: MeetingItem? = nil
     @Published public var hasCalendarAccess: Bool = false
     
+    @Published private(set) var agendaEvents: [AgendaEvent] = []
+    @Published private(set) var calendars: [AgendaCalendar] = []
+    @Published private(set) var agendaDate = Date()
+    @Published private(set) var hiddenCalendars = Set(UserDefaults.standard.stringArray(forKey: "keynotch_agenda_hidden_calendars") ?? [])
+    @Published var showsNextEvent = UserDefaults.standard.bool(forKey: "keynotch_agenda_compact") {
+        didSet {
+            UserDefaults.standard.set(showsNextEvent, forKey: "keynotch_agenda_compact")
+            fetchEvents()
+        }
+    }
+
+    var nextAgendaEvent: AgendaEvent? {
+        guard showsNextEvent else { return nil }
+        return AgendaDay.visible(agendaEvents, on: agendaDate, hidden: hiddenCalendars, calendar: .current)
+            .first { !$0.allDay && $0.start > agendaDate }
+    }
+
     private var dismissedMeetingIDs: Set<String> = []
     private let eventStore = EKEventStore()
-    private var refreshTimer: Timer?
-    private var cancellables = Set<AnyCancellable>()
-    
+    private var boundaryTimer: Timer?
+    private var agendaVisible = false
+    private var settingsVisible = false
+    private var storeObservation: AnyCancellable?
+    private var timeObservations = Set<AnyCancellable>()
+
     private init() {
         checkAndRequestAccess()
-        setupTimer()
     }
-    
+
     public func checkAndRequestAccess() {
         let status = EKEventStore.authorizationStatus(for: .event)
-        if status == .authorized {
-            self.hasCalendarAccess = true
-            self.fetchEvents()
-        } else if status == .notDetermined {
+        if status == .notDetermined {
+            let completed: (Bool, Error?) -> Void = { [weak self] granted, _ in
+                DispatchQueue.main.async { self?.updateAccess(granted) }
+            }
             if #available(macOS 14.0, *) {
-                eventStore.requestFullAccessToEvents { [weak self] granted, _ in
-                    DispatchQueue.main.async {
-                        self?.hasCalendarAccess = granted
-                        if granted {
-                            self?.fetchEvents()
-                        } else {
-                            self?.upcomingMeetings = []
-                            self?.nextMeeting = nil
-                        }
-                    }
-                }
+                eventStore.requestFullAccessToEvents(completion: completed)
             } else {
-                eventStore.requestAccess(to: .event) { [weak self] granted, _ in
-                    DispatchQueue.main.async {
-                        self?.hasCalendarAccess = granted
-                        if granted {
-                            self?.fetchEvents()
-                        } else {
-                            self?.upcomingMeetings = []
-                            self?.nextMeeting = nil
-                        }
-                    }
-                }
+                eventStore.requestAccess(to: .event, completion: completed)
             }
+        } else if #available(macOS 14.0, *) {
+            updateAccess(status == .fullAccess || status == .authorized)
         } else {
-            self.hasCalendarAccess = false
-            self.upcomingMeetings = []
-            self.nextMeeting = nil
+            updateAccess(status == .authorized)
         }
     }
-    
-    private func setupTimer() {
-        // Refresh meetings every 60 seconds
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 60.0, repeats: true) { [weak self] _ in
-            self?.fetchEvents()
+
+    private func updateAccess(_ granted: Bool) {
+        hasCalendarAccess = granted
+        if granted && storeObservation == nil {
+            let center = NotificationCenter.default
+            storeObservation = center.publisher(for: .EKEventStoreChanged, object: eventStore)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.fetchEvents() }
+            Publishers.Merge3(
+                center.publisher(for: .NSSystemTimeZoneDidChange),
+                center.publisher(for: .NSSystemClockDidChange),
+                NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            )
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.fetchEvents() }
+            .store(in: &timeObservations)
         }
+        if !granted {
+            storeObservation = nil
+            timeObservations.removeAll()
+        }
+        fetchEvents()
     }
-    
+
+    func setAgendaVisible(_ visible: Bool) {
+        guard agendaVisible != visible else { return }
+        agendaVisible = visible
+        fetchEvents()
+    }
+
+    func setSettingsVisible(_ visible: Bool) {
+        settingsVisible = visible
+        refreshCalendars()
+    }
+
+    func setCalendar(_ id: String, visible: Bool) {
+        if visible { hiddenCalendars.remove(id) } else { hiddenCalendars.insert(id) }
+        UserDefaults.standard.set(hiddenCalendars.sorted(), forKey: "keynotch_agenda_hidden_calendars")
+    }
+
+    private func refreshCalendars() {
+        calendars = hasCalendarAccess && (agendaVisible || settingsVisible)
+            ? eventStore.calendars(for: .event).map(Self.describe).sorted {
+                $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            } : []
+    }
+
+    private static func describe(_ calendar: EKCalendar) -> AgendaCalendar {
+        AgendaCalendar(id: calendar.calendarIdentifier, title: calendar.title,
+                       color: calendar.cgColor ?? NSColor.controlAccentColor.cgColor,
+                       writable: calendar.allowsContentModifications)
+    }
+
     public func fetchEvents() {
-        guard hasCalendarAccess else {
-            DispatchQueue.main.async {
-                self.upcomingMeetings = []
-                self.nextMeeting = nil
-            }
+        boundaryTimer?.invalidate()
+        boundaryTimer = nil
+        let now = Date()
+        let calendar = Calendar.current
+        refreshCalendars()
+        guard hasCalendarAccess, let day = calendar.dateInterval(of: .day, for: now) else {
+            clearMeetings()
+            agendaEvents = []
             return
         }
-        
-        let now = Date()
-        let endOfDay = Calendar.current.date(byAdding: .hour, value: 24, to: now) ?? now.addingTimeInterval(86400)
-        let predicate = eventStore.predicateForEvents(withStart: now.addingTimeInterval(-1800), end: endOfDay, calendars: nil)
-        
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self = self else { return }
-            let ekEvents = self.eventStore.events(matching: predicate)
-            
-            var meetings: [MeetingItem] = []
-            for ev in ekEvents {
-                // Ignore all-day events (e.g. holidays like "Hari Pahlawan", birthdays, leaves)
-                guard !ev.isAllDay else { continue }
-                guard let title = ev.title, !title.isEmpty else { continue }
-                
-                let (url, platform) = self.extractMeetingURL(from: ev)
-                // Only keep events that have an online video meeting link (Google Meet, Zoom, Teams, Webex)
-                guard let meetingURL = url, platform != .other else { continue }
-                
-                let eventId = ev.eventIdentifier ?? UUID().uuidString
-                guard !self.dismissedMeetingIDs.contains(eventId) else { continue }
-                
-                let item = MeetingItem(
-                    id: eventId,
-                    title: title,
-                    startDate: ev.startDate,
-                    endDate: ev.endDate,
-                    meetingURL: meetingURL,
-                    platform: platform,
-                    isAllDay: false
-                )
-                meetings.append(item)
+
+        let needsAgenda = agendaVisible || showsNextEvent
+        let meetingStart = now.addingTimeInterval(-1800)
+        let meetingEnd = calendar.date(byAdding: .hour, value: 24, to: now) ?? now.addingTimeInterval(86400)
+        let predicate = eventStore.predicateForEvents(withStart: needsAgenda ? min(day.start, meetingStart) : meetingStart,
+                                                       end: meetingEnd, calendars: nil)
+        var meetings: [MeetingItem] = []
+        var agenda: [AgendaEvent] = []
+        for event in eventStore.events(matching: predicate) {
+            guard let start = event.startDate, let end = event.endDate else { continue }
+            let inMeetingRange = !event.isAllDay && start < meetingEnd && end > meetingStart
+            let inAgenda = needsAgenda && start < day.end && end > day.start
+            guard inMeetingRange || inAgenda else { continue }
+            let title = event.title ?? ""
+            let id = event.eventIdentifier ?? "\(event.calendarItemIdentifier)-\(start.timeIntervalSinceReferenceDate)"
+            let (url, platform) = extractMeetingURL(from: event)
+            let meeting = url.map {
+                MeetingItem(id: id, title: title.isEmpty ? "Tanpa judul" : title, startDate: start,
+                            endDate: end, meetingURL: $0, platform: platform, isAllDay: event.isAllDay)
             }
-            
-            meetings.sort(by: { $0.startDate < $1.startDate })
-            
-            DispatchQueue.main.async {
-                self.upcomingMeetings = meetings
-                self.nextMeeting = meetings.first(where: { !self.dismissedMeetingIDs.contains($0.id) && $0.endDate > Date() })
+            if inMeetingRange, !title.isEmpty, !dismissedMeetingIDs.contains(id), let meeting = meeting {
+                meetings.append(meeting)
+            }
+            if inAgenda, let source = event.calendar {
+                agenda.append(AgendaEvent(id: "\(id)-\(start.timeIntervalSinceReferenceDate)",
+                                          title: title.isEmpty ? "Tanpa judul" : title, start: start, end: end,
+                                          allDay: event.isAllDay, calendar: Self.describe(source), meeting: meeting))
             }
         }
+        upcomingMeetings = meetings.sorted { $0.startDate < $1.startDate }
+        agendaEvents = agenda
+        updateBoundaries(midnight: day.end)
     }
-    
+
+    private func updateBoundaries(midnight: Date) {
+        let now = Date()
+        agendaDate = now
+        nextMeeting = upcomingMeetings.first { $0.endDate > now }
+        var boundaries = agendaEvents.flatMap { [$0.start, $0.end] }
+        if let meeting = nextMeeting {
+            boundaries += [meeting.startDate.addingTimeInterval(-600), meeting.startDate, meeting.endDate]
+        }
+        let next = boundaries.filter { $0 > now }.min().map { min($0, midnight) } ?? midnight
+        let timer = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+            if Date() >= midnight { self?.fetchEvents() }
+            else { self?.updateBoundaries(midnight: midnight) }
+        }
+        boundaryTimer?.invalidate()
+        boundaryTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
     private func extractMeetingURL(from event: EKEvent) -> (URL?, MeetingPlatform) {
         // 1. Direct URL property
         if let directURL = event.url, let platform = detectPlatform(from: directURL.absoluteString) {
@@ -264,8 +227,8 @@ public final class CalendarMeetingService: ObservableObject {
     public func dismissMeeting(_ meeting: MeetingItem) {
         dismissedMeetingIDs.insert(meeting.id)
         upcomingMeetings.removeAll { $0.id == meeting.id }
-        if nextMeeting?.id == meeting.id {
-            nextMeeting = upcomingMeetings.first(where: { !dismissedMeetingIDs.contains($0.id) && $0.endDate > Date() })
+        if let midnight = Calendar.current.dateInterval(of: .day, for: Date())?.end {
+            updateBoundaries(midnight: midnight)
         }
     }
     
@@ -287,6 +250,6 @@ public final class CalendarMeetingService: ObservableObject {
     }
     
     deinit {
-        refreshTimer?.invalidate()
+        boundaryTimer?.invalidate()
     }
 }

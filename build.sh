@@ -64,7 +64,9 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>KeyNotch monitors Bluetooth peripheral status for the Control Center widget.</string>
     <key>NSCalendarsUsageDescription</key>
-    <string>KeyNotch displays your upcoming meetings and provides 1-click join in the notch.</string>
+    <string>KeyNotch menampilkan agenda dan tombol gabung rapat dari Kalender.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>KeyNotch menampilkan agenda dan tombol gabung rapat dari Kalender.</string>
 </dict>
 </plist>
 EOF

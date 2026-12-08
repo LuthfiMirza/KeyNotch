@@ -53,6 +53,8 @@ extension SettingsSection {
             CharacterSettingsSection.activitiesTitle, CharacterSettingsSection.autoTitle,
         ]
         case .productivity: return [
+            "Agenda",
+            "Acara berikutnya di notch ringkas",
             "Durasi awal Pomodoro",
             "Bunyikan suara saat timer selesai",
             "Mode pengenalan teks",

@@ -4,11 +4,26 @@ public struct NotesTimerTabView: View {
     @ObservedObject var reminders = ReminderService.shared
     @ObservedObject var pomodoro = PomodoroService.shared
     @ObservedObject var calendar = CalendarMeetingService.shared
+    @State private var section = "Catatan"
     @State private var newNoteText: String = ""
     
     public init() {}
     
     public var body: some View {
+        VStack(spacing: 5) {
+            Picker("Bagian Catatan", selection: $section) {
+                Text("Catatan dan timer").tag("Catatan")
+                Text("Agenda hari ini").tag("Agenda")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if section == "Agenda" { AgendaTabView() } else { notesAndTimer }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 2)
+    }
+
+    private var notesAndTimer: some View {
         HStack(alignment: .top, spacing: 14) {
             // MARK: - Left Column: Quick Notes & Reminders
             notesColumn
@@ -21,8 +36,6 @@ public struct NotesTimerTabView: View {
             pomodoroColumn
                 .frame(width: 220)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 2)
     }
     
     // MARK: - Notes Column
@@ -124,7 +137,7 @@ public struct NotesTimerTabView: View {
                     }
                 }
             }
-            .frame(height: calendar.nextMeeting != nil ? 70 : 130)
+            .frame(height: calendar.nextMeeting != nil ? 48 : 108)
         }
     }
     

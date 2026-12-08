@@ -309,7 +309,7 @@ public struct CompactNotchView: View {
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .monospacedDigit()
-                .fixedSize(horizontal: balanced, vertical: false)
+                .fixedSize(horizontal: balanced || content.agendaEvent != nil, vertical: false)
             
             Spacer(minLength: gap)
             
@@ -352,6 +352,13 @@ public struct CompactNotchView: View {
                         barCount: 4,
                         maxHeight: 15
                     )
+                } else if let event = content.agendaEvent {
+                    HStack(spacing: 3) {
+                        Text(event.title).lineLimit(1)
+                        Text(AgendaDay.time(event.start)).monospacedDigit().lineLimit(1).layoutPriority(1)
+                    }
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .accessibilityLabel("\(event.title), pukul \(AgendaDay.time(event.start))")
                 } else if market.showTickerInCompactNotch, let item = market.pinnedItem {
                     HStack(spacing: 3) {
                         Circle()

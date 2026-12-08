@@ -7,13 +7,22 @@ struct CompactLayout {
     // ponytail: Budget for the 15 pt HH:mm clock. Measure intrinsic width if its format becomes configurable.
     static let clockWidth: CGFloat = 52
 
+    static func showsAgenda(hasEvent: Bool, meeting: Bool, transfer: Bool, privacy: Bool, music: Bool) -> Bool {
+        hasEvent && !meeting && !transfer && !privacy && !music
+    }
+
     let left: CGFloat
     let right: CGFloat
     let width: CGFloat
 
-    init(notchWidth: CGFloat, hasPhysicalNotch: Bool, showsTimer: Bool, characterCount: Int, hasWideRight: Bool) {
+    init(notchWidth: CGFloat, hasPhysicalNotch: Bool, showsTimer: Bool, characterCount: Int, hasWideRight: Bool, showsAgenda: Bool = false) {
         left = showsTimer ? 68 : (characterCount == 2 ? 64 : 48)
-        right = hasWideRight ? 84 : 48
+        if showsAgenda {
+            let spaceBesideClock = notchWidth - left - Self.clockWidth - 2 * Self.edgePadding
+            right = hasPhysicalNotch ? min(100, max(0, spaceBesideClock)) : 100
+        } else {
+            right = hasWideRight ? 84 : 48
+        }
         let side = max(left, right) + Self.edgePadding
         width = hasPhysicalNotch ? notchWidth : max(notchWidth, 2 * side + Self.clockWidth + 2 * Self.minimumGap)
     }
