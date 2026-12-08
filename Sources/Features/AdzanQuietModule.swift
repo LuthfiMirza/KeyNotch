@@ -60,6 +60,7 @@ public final class AdzanQuietModule: ObservableObject, FeatureModule {
     
     static let minutesKey = "keynotch_adzan_quiet_mins"
     static let pauseKey = "keynotch_adzan_quiet_pause"
+    static let reportKey = "keynotch_adzan_quiet_last"
     
     @Published public private(set) var isRunning = false
     @Published public private(set) var nextFire: Date? = nil
@@ -67,6 +68,8 @@ public final class AdzanQuietModule: ObservableObject, FeatureModule {
     @Published public private(set) var quietUntil: Date? = nil
     @Published public private(set) var minutes: Int
     @Published public private(set) var pausesMusic: Bool
+    /// What happened last time (real or test), so a silent miss can be explained
+    @Published public private(set) var lastReport: String?
     
     private let schedule: (TimeInterval, @escaping () -> Void) -> () -> Void
     private let prayers: () -> [PrayerTimeItem]
@@ -108,6 +111,7 @@ public final class AdzanQuietModule: ObservableObject, FeatureModule {
         let stored = defaults.integer(forKey: Self.minutesKey)
         minutes = AdzanQuiet.durations.contains(stored) ? stored : 10
         pausesMusic = (defaults.object(forKey: Self.pauseKey) as? Bool) ?? true
+        lastReport = defaults.string(forKey: Self.reportKey)
     }
     
     public func start() {
@@ -165,17 +169,41 @@ public final class AdzanQuietModule: ObservableObject, FeatureModule {
     private func fire(_ name: String, at: Date, generation expected: Int) {
         guard isRunning, expected == generation else { return }
         handled = at
-        if clock().timeIntervalSince(at) <= AdzanQuiet.lateLimit { enter(name) }
+        let late = clock().timeIntervalSince(at)
+        if late <= AdzanQuiet.lateLimit { enter(name) }
+        else { report(name, "dilewati, terlambat \(Int(late / 60)) menit (Mac tidur atau app ditunda macOS)") }
         resync()
+    }
+    
+    /// Same music step and HUD as at prayer time, without holding other HUDs
+    public func testNow() {
+        guard isRunning else { return }
+        let outcome = pauseIfPlaying()
+        report("Uji", outcome)
+        show("Uji mode tenang", outcome)
+    }
+    
+    private func pauseIfPlaying() -> String {
+        // Only pause what is known to be playing, and never during a meeting (it could be the meeting itself)
+        if !pausesMusic { return "jeda musik dimatikan" }
+        if inMeeting() { return "sedang meeting, musik tidak dijeda" }
+        if !isPlaying() { return "tidak ada musik yang terdeteksi diputar" }
+        pause()
+        return "musik dijeda"
+    }
+    
+    private func report(_ name: String, _ outcome: String) {
+        let f = DateFormatter()
+        f.dateFormat = "d MMM HH.mm"
+        lastReport = "\(name), \(f.string(from: clock())): \(outcome)"
+        defaults.set(lastReport, forKey: Self.reportKey)
     }
     
     private func enter(_ name: String) {
         var parts = ["Mode tenang \(minutes) menit"]
-        // Only pause what is known to be playing, and never during a meeting (it could be the meeting itself)
-        if pausesMusic && !inMeeting() && isPlaying() {
-            pause()
-            parts.append("musik dijeda")
-        }
+        let outcome = pauseIfPlaying()
+        if outcome == "musik dijeda" { parts.append(outcome) }
+        report(name, outcome)
         show("Waktu \(name)", parts.joined(separator: " · "))   // before the hold, or it would hold itself
         let until = clock().addingTimeInterval(Double(minutes) * 60)
         quietUntil = until

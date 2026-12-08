@@ -236,11 +236,14 @@ private struct AdzanQuietOptions: View {
                 .frame(width: 110)
                 .accessibilityLabel("Lama mode tenang")
             }
-            SettingsRow(title: "Jeda musik", subtitle: "Hanya bila sedang diputar dan tidak sedang meeting. Tidak dilanjutkan otomatis.", showDivider: showDivider) {
+            SettingsRow(title: "Jeda musik", subtitle: "Hanya bila sedang diputar dan tidak sedang meeting. Tidak dilanjutkan otomatis.", showDivider: true) {
                 Toggle("", isOn: Binding(get: { module.pausesMusic }, set: { module.setPausesMusic($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .accessibilityLabel("Jeda musik saat adzan")
+            }
+            SettingsRow(title: "Uji sekarang", subtitle: module.lastReport.map { "Terakhir: \($0)." } ?? "Putar musik, lalu tekan tombol ini. HUD lain tidak ditahan saat uji.", showDivider: showDivider) {
+                SettingsPillButton("Uji", icon: "play.circle", tint: .purple) { module.testNow() }
             }
         }
     }
