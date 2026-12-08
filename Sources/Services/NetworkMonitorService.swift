@@ -158,20 +158,8 @@ public final class NetworkMonitorService: ObservableObject {
             if let prev = self.prevBytes {
                 let deltaTime = currentTime - prev.time
                 if deltaTime > 0.4 {
-                    // Handle 32-bit counter wrap-around
-                    let deltaIn: UInt64
-                    if currentBytes.inBytes >= prev.inBytes {
-                        deltaIn = currentBytes.inBytes - prev.inBytes
-                    } else {
-                        deltaIn = (UInt64(UInt32.max) - prev.inBytes) + currentBytes.inBytes
-                    }
-                    
-                    let deltaOut: UInt64
-                    if currentBytes.outBytes >= prev.outBytes {
-                        deltaOut = currentBytes.outBytes - prev.outBytes
-                    } else {
-                        deltaOut = (UInt64(UInt32.max) - prev.outBytes) + currentBytes.outBytes
-                    }
+                    let deltaIn = Self.transferred(from: prev.inBytes, to: currentBytes.inBytes)
+                    let deltaOut = Self.transferred(from: prev.outBytes, to: currentBytes.outBytes)
                     
                     downSpeed = Double(deltaIn) / deltaTime
                     upSpeed = Double(deltaOut) / deltaTime
@@ -203,6 +191,12 @@ public final class NetworkMonitorService: ObservableObject {
                 self.pingQuality = quality
             }
         }
+    }
+    
+    /// The totals are sums of per-interface 32-bit counters, so they can go down (an interface
+    /// disappears or one counter wraps). That sample counts as 0; unsigned subtraction would trap.
+    static func transferred(from previous: UInt64, to current: UInt64) -> UInt64 {
+        current >= previous ? current - previous : 0
     }
     
     // MARK: - BSD Socket Network Bytes Fetcher
