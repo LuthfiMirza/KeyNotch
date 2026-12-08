@@ -96,6 +96,15 @@ public final class NotchWindowController: NSObject {
             }
             .store(in: &cancellables)
             
+        state.$isEditingTask
+            .receive(on: RunLoop.main)
+            .sink { [weak self] editing in
+                guard let panel = self?.panel else { return }
+                if editing && state.acceptsTaskInput { panel.makeKey() }
+                else if state.selectedTab != .notes && !state.isReplyingWhatsApp { panel.resignKey() }
+            }
+            .store(in: &cancellables)
+
         // Only make panel key window when user explicitly enters WhatsApp reply mode (clicked to reply)
         state.$isReplyingWhatsApp
             .receive(on: RunLoop.main)
@@ -201,7 +210,7 @@ public final class NotchWindowController: NSObject {
         ) { event in
             guard IslandState.shared.isExpanded else { return event }
             // Let Notes tab handle its own typing / cursor movements
-            if IslandState.shared.selectedTab == .notes {
+            if IslandState.shared.selectedTab == .notes || IslandState.shared.acceptsTaskInput {
                 return event
             }
             if event.keyCode == 123 { // Left Arrow
@@ -319,7 +328,7 @@ public final class NotchWindowController: NSObject {
         guard let panel = panel else { return }
         let state = IslandState.shared
         var inside = rect.contains(location)
-        if inside && state.isExpanded && state.selectedTab == .widgets {
+        if inside && state.isExpanded && state.selectedTab.isOptional {
             let point = CGPoint(x: location.x - rect.minX, y: rect.maxY - location.y)
             inside = NotchShape(cornerRadius: 24, topShoulderRadius: 9)
                 .path(in: CGRect(origin: .zero, size: rect.size)).contains(point)

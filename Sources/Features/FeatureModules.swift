@@ -34,6 +34,9 @@ public enum FeatureCatalog {
         FeatureInfo(id: WidgetsModule.id, title: "Widget",
                     subtitle: "Dua kartu pilihan di island untuk cuaca, agenda, sholat, air minum, jam dunia, atau fase bulan.",
                     icon: "square.grid.2x2", category: "Produktivitas", defaultEnabled: false),
+        FeatureInfo(id: TasksModule.id, title: "Tugas",
+                    subtitle: "Tab untuk melihat dan menyelesaikan tugas hari ini. Nyalakan juga Pengingat Apple.",
+                    icon: "checkmark.circle", category: "Produktivitas", defaultEnabled: false),
         FeatureInfo(id: AppleRemindersModule.id, title: "Pengingat Apple",
                     subtitle: "Lihat pengingat hari ini dan yang terlambat, tandai selesai, atau tambah ke daftar Pengingat macOS.",
                     icon: "checklist", category: "Produktivitas", defaultEnabled: false),
@@ -59,7 +62,8 @@ public final class ModuleRegistry: ObservableObject {
         "adzanquiet": { AdzanQuietModule.shared },
         "fasting": { FastingModule.shared },
         AppleRemindersModule.id: { AppleRemindersModule() },
-        WidgetsModule.id: { WidgetsModule() }
+        WidgetsModule.id: { WidgetsModule() },
+        TasksModule.id: { TasksModule() }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []

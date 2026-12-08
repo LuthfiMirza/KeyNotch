@@ -71,3 +71,27 @@ swiftc Sources/Features/{FeatureModule,WidgetsModule,WidgetValues}.swift \
   Tests/WidgetTests.swift -o build/widget-tests
 ./build/widget-tests
 ```
+
+## Hasil Tahap 2 — halaman Tugas
+
+Tugas default mati dan tampil setelah Tugas serta Pengingat Apple aktif. Halaman memakai penyimpanan EventKit yang sama dengan Pengingat Apple. Ringkasan menghitung tugas yang diselesaikan hari ini dari gabungan tugas terbuka yang jatuh tempo hari ini atau terlambat dan tugas yang sudah selesai hari ini. Bagian selesai menyediakan batal centang. Form menambah tugas ke daftar yang bisa ditulis dan menyunting judul serta tanggal.
+
+Kalender Senin–Minggu memakai filter Agenda dan menyediakan tampilan Minggu/Bulan serta panah antarperiode. Pada preset 520 dan 540 pt, kalender disembunyikan agar ukuran teks tetap. Pada 600 pt, tiga kolom muat. Pembacaan Pengingat dan Kalender saat halaman terkait terlihat memakai notifikasi sistem tanpa polling. Panel mengizinkan input keyboard saat form Tugas terbuka.
+
+### Sudah diuji
+
+- Harness Tugas lulus untuk ringkasan, centang-batal, batas hari, rentang minggu dan bulan, DST, serta lebar. Tes Widget, Agenda, dan CompactLayout juga lulus.
+- `./build.sh run` pada build awal selesai dengan identitas pengembang. Opsi Tugas dan Pengingat Apple terlihat di Pengaturan pada macOS 26.6.2 Intel.
+- Uji AppKit terisolasi memakai data fixture. Ringkasan berubah saat dicentang dan kembali saat batal centang. Tugas baru tersimpan di fixture. Judul bisa disunting dengan input keyboard. Pemilih Minggu/Bulan dan panah periode bekerja.
+- Pada layout final, 520 pt menampilkan daftar tanpa kalender. Pada 600 pt, baris tanggal pertama dan titik acara terlihat. Aplikasi penerima mencatat klik di sudut transparan dan sisi luar. Klik sisi luar juga menutup island.
+
+### Batas verifikasi
+
+- Kode final terkompilasi dengan deployment target macOS 12. Penandatanganan ulang identitas pengembang tertahan di Keychain. `./build.sh run` memakai ad-hoc dan proses berhenti di startup Bluetooth. Aplikasi terpasang dikembalikan ke build awal yang bertanda tangan. Cek layout dan hit-test final memakai proses AppKit terisolasi.
+- Dialog izin Pengingat, baca-tulis EventKit dengan data sungguhan, dan sinkronisasi iPhone belum diuji. Uji interaksi memakai data fixture. Notch fisik, macOS 12, klik langsung ke tab browser, dan CPU idle seluruh aplikasi belum diuji.
+
+```sh
+mkdir -p build
+swiftc Sources/Features/TaskValues.swift Tests/TaskTests.swift -o build/task-tests
+./build/task-tests
+```

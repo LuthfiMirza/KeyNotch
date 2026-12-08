@@ -212,7 +212,7 @@ public struct NotchRootView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onChange(of: modules.isEnabled(WidgetsModule.id)) { _ in
+        .onChange(of: modules.enabledIDs) { _ in
             state.ensureSelectedTabIsVisible()
         }
     }
@@ -281,6 +281,12 @@ public struct NotchRootView: View {
                         WidgetsTabView(module: module)
                             .transition(inNotchTransition)
                             .id(IslandTab.widgets)
+                    }
+                case .tasks:
+                    if let tasks = modules.module(TasksModule.id) as? TasksModule,
+                       let reminders = modules.module(AppleRemindersModule.id) as? AppleRemindersModule {
+                        TasksTabView(tasks: tasks, reminders: reminders)
+                            .id(IslandTab.tasks)
                     }
                 case .ai:
                     AIUsageTabView()

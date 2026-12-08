@@ -73,8 +73,8 @@ struct AppleRemindersTabView: View {
             Text(item.title).fontWeight(.semibold).lineLimit(1)
             Spacer(minLength: 4)
             Text(item.list).foregroundColor(.secondary).lineLimit(1)
-            if item.overdue {
-                Text("Terlambat · \(item.due.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "id_ID"))))")
+            if let due = item.due, due < Calendar.current.startOfDay(for: Date()) {
+                Text("Terlambat · \(due.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "id_ID"))))")
                     .foregroundColor(.orange)
             } else {
                 Text("Hari ini").foregroundColor(.secondary)

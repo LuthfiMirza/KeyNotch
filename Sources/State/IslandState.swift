@@ -9,9 +9,12 @@ public enum IslandTab: String, CaseIterable, Identifiable {
     case shelf = "Shelf"
     case ai = "AI"
     case widgets = "Widget"
+    case tasks = "Tugas"
     
     public var id: String { rawValue }
     
+    var isOptional: Bool { self == .widgets || self == .tasks }
+
     public var iconName: String {
         switch self {
         case .controls: return "slider.horizontal.3"
@@ -21,6 +24,7 @@ public enum IslandTab: String, CaseIterable, Identifiable {
         case .shelf: return "tray.and.arrow.down.fill"
         case .ai: return "gauge"
         case .widgets: return "square.grid.2x2"
+        case .tasks: return "checkmark.circle"
         }
     }
 }
@@ -119,6 +123,9 @@ public final class IslandState: ObservableObject {
     @Published public var activeHUD: HUDPayload? = nil
     @Published public var activeCall: ActiveCallState? = nil
     @Published public var isReplyingWhatsApp: Bool = false
+    @Published var isEditingTask = false
+
+    var acceptsTaskInput: Bool { isExpanded && selectedTab == .tasks && isEditingTask && activeHUD == nil }
     
     // Tab Customization (Show/Hide tabs & Default tab)
     @Published public var hiddenTabRawValues: Set<String> {
@@ -177,6 +184,7 @@ public final class IslandState: ObservableObject {
     public var visibleTabs: [IslandTab] {
         let filtered = IslandTab.allCases.filter { tab in
             if tab == .widgets { return ModuleRegistry.shared.isEnabled(WidgetsModule.id) }
+            if tab == .tasks { return TasksModule.isAvailable(ModuleRegistry.shared) }
             return !hiddenTabRawValues.contains(tab.rawValue)
         }
         return filtered.isEmpty ? [.controls] : filtered
@@ -187,11 +195,12 @@ public final class IslandState: ObservableObject {
     }
     
     public func setTabEnabled(_ tab: IslandTab, enabled: Bool) {
+        guard !tab.isOptional else { return }
         if enabled {
             hiddenTabRawValues.remove(tab.rawValue)
         } else {
             // Always keep at least 1 tab visible
-            guard tab != .widgets, visibleTabs.filter({ $0 != .widgets }).count > 1 else { return }
+            guard visibleTabs.filter({ !$0.isOptional }).count > 1 else { return }
             hiddenTabRawValues.insert(tab.rawValue)
         }
     }

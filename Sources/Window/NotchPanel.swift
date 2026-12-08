@@ -25,7 +25,7 @@ public final class NotchPanel: NSPanel {
         // Allow becoming key so TextField (Notes tab or WhatsApp Quick Reply) can receive text input
         let isNotesActive = IslandState.shared.isExpanded && IslandState.shared.selectedTab == .notes
         let isWhatsAppReplyActive = IslandState.shared.activeHUD?.type == .whatsapp
-        return isNotesActive || isWhatsAppReplyActive
+        return isNotesActive || isWhatsAppReplyActive || IslandState.shared.acceptsTaskInput
     }
     
     public override var canBecomeMain: Bool {

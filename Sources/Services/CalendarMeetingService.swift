@@ -29,7 +29,7 @@ public final class CalendarMeetingService: ObservableObject {
 
     let agendaChanges = PassthroughSubject<Void, Never>()
 
-    func eventsForWidgets(in interval: DateInterval) -> [AgendaEvent] {
+    func agendaEvents(in interval: DateInterval) -> [AgendaEvent] {
         guard hasCalendarAccess else { return [] }
         let sources = eventStore.calendars(for: .event).filter { !hiddenCalendars.contains($0.calendarIdentifier) }
         guard !sources.isEmpty else { return [] }

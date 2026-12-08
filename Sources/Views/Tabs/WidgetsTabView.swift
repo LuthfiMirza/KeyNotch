@@ -185,7 +185,7 @@ private struct WeekWidget: View {
 
     private func refresh() {
         hasAccess = calendarService.hasCalendarAccess
-        events = week.map { calendarService.eventsForWidgets(in: $0) } ?? []
+        events = week.map { calendarService.agendaEvents(in: $0) } ?? []
     }
 
     private func dayCell(_ day: Date) -> some View {

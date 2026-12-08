@@ -2,19 +2,11 @@ import Cocoa
 import Combine
 import EventKit
 
-struct AppleReminderItem: Identifiable {
-    let id: String
-    let title: String
-    let list: String
-    let due: Date
-    let overdue: Bool
-    let writable: Bool
-}
-
 final class AppleRemindersModule: FeatureModule, ObservableObject {
     static let id = "apple-reminders"
 
     @Published private(set) var items: [AppleReminderItem] = []
+    @Published private(set) var taskDay: TaskDay?
     @Published private(set) var lists: [EKCalendar] = []
     @Published private(set) var hasAccess = false
     @Published private(set) var requestingAccess = false
@@ -23,9 +15,10 @@ final class AppleRemindersModule: FeatureModule, ObservableObject {
 
     private var store: EKEventStore?
     private var observation: AnyCancellable?
-    private var fetchRequest: Any?
+    private var fetchRequests: [Any] = []
     private var fetchID: UUID?
-    private var visible = false
+    enum Page: Hashable { case notes, tasks }
+    private var pages: Set<Page> = []
 
     func start() {
         guard store == nil else { return }
@@ -52,15 +45,19 @@ final class AppleRemindersModule: FeatureModule, ObservableObject {
     }
 
     func stop() {
-        setVisible(false)
+        pages.removeAll()
+        updateObservation()
         store = nil
         hasAccess = false
         requestingAccess = false
     }
 
-    func setVisible(_ visible: Bool) {
-        self.visible = visible && store != nil
-        if self.visible && !requestingAccess { hasAccess = Self.hasSystemAccess }
+    func setVisible(_ visible: Bool, page: Page = .notes) {
+        let previous = pages
+        if visible && store != nil { pages.insert(page) } else { pages.remove(page) }
+        guard previous != pages else { return }
+        if !pages.isEmpty && !requestingAccess { hasAccess = Self.hasSystemAccess }
+        if !pages.contains(.tasks) { taskDay = nil }
         updateObservation()
     }
 
@@ -71,16 +68,17 @@ final class AppleRemindersModule: FeatureModule, ObservableObject {
     }
 
     private func updateObservation() {
-        guard visible, let store = store, hasAccess else {
+        guard !pages.isEmpty, let store = store, hasAccess else {
             observation = nil
             cancelFetch()
             items = []
+            taskDay = nil
             lists = []
             loading = false
             readFailed = false
             return
         }
-        guard observation == nil else { return }
+        if observation != nil { refresh(); return }
 
         let center = NotificationCenter.default
         observation = Publishers.Merge4(
@@ -96,12 +94,12 @@ final class AppleRemindersModule: FeatureModule, ObservableObject {
 
     private func cancelFetch() {
         fetchID = nil
-        if let fetchRequest = fetchRequest { store?.cancelFetchRequest(fetchRequest) }
-        fetchRequest = nil
+        fetchRequests.forEach { store?.cancelFetchRequest($0) }
+        fetchRequests.removeAll()
     }
 
     func refresh() {
-        guard visible, let store = store else { return }
+        guard !pages.isEmpty, let store = store else { return }
         guard Self.hasSystemAccess else {
             hasAccess = false
             updateObservation()
@@ -113,55 +111,126 @@ final class AppleRemindersModule: FeatureModule, ObservableObject {
             $0.title.localizedStandardCompare($1.title) == .orderedAscending
         }
         cancelFetch()
-        if items.isEmpty { loading = true }
+        loading = items.isEmpty && taskDay == nil
         readFailed = false
         let id = UUID()
         fetchID = id
-        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: day.end, calendars: nil)
-        fetchRequest = store.fetchReminders(matching: predicate) { [weak self, weak store] reminders in
-            DispatchQueue.main.async {
-                guard let self = self, let store = store, self.store === store, self.fetchID == id else { return }
-                self.fetchRequest = nil
-                self.fetchID = nil
-                self.loading = false
-                self.readFailed = reminders == nil
-                self.items = (reminders ?? []).compactMap { reminder -> AppleReminderItem? in
-                    guard let components = reminder.dueDateComponents,
-                          let due = calendar.date(from: components), due < day.end else { return nil }
-                    return AppleReminderItem(id: reminder.calendarItemIdentifier,
-                                             title: reminder.title ?? "Tanpa judul",
-                                             list: reminder.calendar.title, due: due, overdue: due < day.start,
-                                             writable: reminder.calendar.allowsContentModifications)
-                }.sorted { ($0.due, $0.id) < ($1.due, $1.id) }
+        let includesCompleted = pages.contains(.tasks)
+        var pending: [AppleReminderItem]?
+        var completed: [AppleReminderItem]? = includesCompleted ? nil : []
+        var failed = false
+
+        func fetch(_ predicate: NSPredicate, completion: Bool) {
+            let request = store.fetchReminders(matching: predicate) { [weak self] reminders in
+                DispatchQueue.main.async {
+                    guard let self = self, self.fetchID == id else { return }
+                    failed = failed || reminders == nil
+                    let rows = (reminders ?? []).compactMap { reminder -> AppleReminderItem? in
+                        guard let list = reminder.calendar else { return nil }
+                        let due = reminder.dueDateComponents.flatMap { calendar.date(from: $0) }
+                        guard !completion || reminder.completionDate != nil else { return nil }
+                        return AppleReminderItem(id: reminder.calendarItemIdentifier,
+                                                 title: reminder.title ?? "Tanpa judul",
+                                                 list: list.title, due: due,
+                                                 completedAt: completion ? reminder.completionDate : nil,
+                                                 writable: list.allowsContentModifications)
+                    }
+                    if completion { completed = rows } else { pending = rows }
+
+                    guard let pending = pending, let completed = completed else { return }
+                    self.fetchRequests.removeAll()
+                    self.fetchID = nil
+                    self.loading = false
+                    self.readFailed = failed
+                    let snapshot = TaskDay(pending + completed, day: day)
+                    self.items = snapshot.pending
+                    self.taskDay = includesCompleted && !failed ? snapshot : nil
+                }
             }
+            fetchRequests.append(request)
+        }
+
+        fetch(store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: day.end, calendars: nil),
+              completion: false)
+        if includesCompleted {
+            fetch(store.predicateForCompletedReminders(withCompletionDateStarting: day.start, ending: day.end, calendars: nil),
+                  completion: true)
         }
     }
 
     func complete(_ item: AppleReminderItem) throws {
-        guard visible, Self.hasSystemAccess, let store = store,
-              let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder,
-              reminder.calendar.allowsContentModifications else {
-            throw WriteError.unavailable
+        try setCompleted(true, item: item)
+    }
+
+    func setCompleted(_ completed: Bool, item: AppleReminderItem) throws {
+        let (store, reminder) = try writableReminder(item)
+        guard reminder.isCompleted != completed else { refresh(); return }
+        let previousDate = reminder.completionDate
+        reminder.isCompleted = completed
+        do {
+            try store.save(reminder, commit: true)
+        } catch {
+            reminder.isCompleted = !completed
+            reminder.completionDate = previousDate
+            throw error
         }
-        reminder.isCompleted = true
-        try store.save(reminder, commit: true)
-        items.removeAll { $0.id == item.id }
+        if completed { items.removeAll { $0.id == item.id } }
         refresh()
+    }
+
+    func edit(_ item: AppleReminderItem, title: String, due: Date?) throws {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw WriteError.emptyTitle }
+        let (store, reminder) = try writableReminder(item)
+        let previousTitle = reminder.title
+        let previousDue = reminder.dueDateComponents
+        reminder.title = title
+        if let due = due {
+            if item.due.map({ !Calendar.current.isDate($0, inSameDayAs: due) }) ?? true {
+                var date = Self.dateComponents(for: due)
+                date.hour = reminder.dueDateComponents?.hour
+                date.minute = reminder.dueDateComponents?.minute
+                date.second = reminder.dueDateComponents?.second
+                date.timeZone = reminder.dueDateComponents?.timeZone
+                reminder.dueDateComponents = date
+            }
+        } else if item.due != nil {
+            reminder.dueDateComponents = nil
+        }
+        do {
+            try store.save(reminder, commit: true)
+        } catch {
+            reminder.title = previousTitle
+            reminder.dueDateComponents = previousDue
+            throw error
+        }
+        refresh()
+    }
+
+    private func writableReminder(_ item: AppleReminderItem) throws -> (EKEventStore, EKReminder) {
+        guard !pages.isEmpty, Self.hasSystemAccess, let store = store,
+              let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder,
+              reminder.calendar?.allowsContentModifications == true else { throw WriteError.unavailable }
+        return (store, reminder)
+    }
+
+    private static func dateComponents(for date: Date) -> DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.dateComponents([.year, .month, .day], from: date)
     }
 
     func add(title: String, due: Date, listID: String) throws {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { throw WriteError.emptyTitle }
-        guard visible, Self.hasSystemAccess, let store = store, let list = store.calendar(withIdentifier: listID),
+        guard !pages.isEmpty, Self.hasSystemAccess, let store = store, let list = store.calendar(withIdentifier: listID),
               list.allowsContentModifications, list.allowedEntityTypes.contains(.reminder) else {
             throw WriteError.unavailable
         }
         let reminder = EKReminder(eventStore: store)
         reminder.calendar = list
         reminder.title = title
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        reminder.dueDateComponents = calendar.dateComponents([.year, .month, .day], from: due)
+        reminder.dueDateComponents = Self.dateComponents(for: due)
         try store.save(reminder, commit: true)
         refresh()
     }

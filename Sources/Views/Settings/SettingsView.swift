@@ -373,7 +373,7 @@ private struct GeneralSettingsSection: View {
                     .frame(width: 175)
                 }
                 
-                let standardTabs = IslandTab.allCases.filter { $0 != .widgets }
+                let standardTabs = IslandTab.allCases.filter { !$0.isOptional }
                 ForEach(Array(standardTabs.enumerated()), id: \.element.id) { idx, tab in
                     SettingsRow(
                         title: "Tampilkan tab \(tab.rawValue)",
@@ -386,7 +386,7 @@ private struct GeneralSettingsSection: View {
                         ))
                         .toggleStyle(.switch)
                         .labelsHidden()
-                        .disabled(state.isTabEnabled(tab) && state.visibleTabs.filter { $0 != .widgets }.count <= 1)
+                        .disabled(state.isTabEnabled(tab) && state.visibleTabs.filter { !$0.isOptional }.count <= 1)
                     }
                 }
             }
