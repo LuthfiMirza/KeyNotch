@@ -55,6 +55,13 @@ struct AgendaTests {
         let physical = CompactLayout(notchWidth: 188, hasPhysicalNotch: true, showsTimer: false,
                                      characterCount: 0, hasWideRight: false, showsAgenda: true)
         assert(physical.width == 188 && physical.right == 60)
+        let meeting = MeetingItem(title: "Sync", startDate: date(8, 13), endDate: date(8, 14),
+                                  meetingURL: nil, platform: .googleMeet)
+        assert(meeting.compactLabel(at: date(8, 12, 52)) == AgendaDay.time(meeting.startDate), "sebelum mulai: jam mulai")
+        assert(meeting.compactLabel(at: date(8, 13, 20)) == "s.d. " + AgendaDay.time(meeting.endDate), "berlangsung: jam selesai")
+        assert(meeting.compactLabel(at: date(8, 12, 52)) == meeting.compactLabel(at: date(8, 12, 58)), "tidak berubah per menit")
+        assert(meeting.statusLabel(at: date(8, 13, 20)) == "Berlangsung" && meeting.statusLabel(at: date(8, 12)) == "Berikutnya", "status")
+        assert(meeting.formattedTimeRange == AgendaDay.time(meeting.startDate) + "–" + AgendaDay.time(meeting.endDate), "rentang jam")
         print("Agenda, prioritas slot, dan layout lulus")
     }
 }

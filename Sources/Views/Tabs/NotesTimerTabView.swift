@@ -185,7 +185,7 @@ public struct NotesTimerTabView: View {
                         .font(.system(size: 9.5))
                         .foregroundColor(.white.opacity(0.35))
                     
-                    Text(meeting.timeUntilString)
+                    Text(meeting.statusLabel())
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundColor(meeting.isOngoing ? .orange : .green)
                 }

@@ -67,28 +67,16 @@ public struct MeetingItem: Identifiable, Equatable {
         return now >= startDate && now < endDate
     }
 
-    public var timeUntilString: String {
-        let now = Date()
-        if isOngoing {
-            let leftSec = Int(endDate.timeIntervalSince(now))
-            let leftMin = max(1, leftSec / 60)
-            return "\(leftMin)m left"
-        }
-        let diff = Int(startDate.timeIntervalSince(now))
-        if diff <= 60 {
-            return "Starting now"
-        }
-        let mins = diff / 60
-        if mins < 60 {
-            return "in \(mins)m"
-        }
-        let hours = mins / 60
-        return "in \(hours)h"
+    /// Fixed clock times only: the text changes at the start and the end, never every minute.
+    public func compactLabel(at now: Date = Date()) -> String {
+        now >= startDate && now < endDate ? "s.d. \(AgendaDay.time(endDate))" : AgendaDay.time(startDate)
+    }
+
+    public func statusLabel(at now: Date = Date()) -> String {
+        now >= startDate && now < endDate ? "Berlangsung" : "Berikutnya"
     }
 
     public var formattedTimeRange: String {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return "\(f.string(from: startDate)) - \(f.string(from: endDate))"
+        "\(AgendaDay.time(startDate))–\(AgendaDay.time(endDate))"
     }
 }

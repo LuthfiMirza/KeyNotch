@@ -320,7 +320,7 @@ public struct CompactNotchView: View {
                         Circle()
                             .fill(meeting.isOngoing ? Color.orange : Color.green)
                             .frame(width: 5, height: 5)
-                        Text("\(meeting.platform.shortName) \(meeting.timeUntilString)")
+                        Text("\(meeting.platform.shortName) \(meeting.compactLabel())")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
                             .lineLimit(1)
