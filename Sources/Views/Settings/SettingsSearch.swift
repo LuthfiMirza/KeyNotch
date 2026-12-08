@@ -105,6 +105,7 @@ extension SettingsSection {
             "Keluar dari aplikasi",
             "WhatsApp dan panggilan",
             "Kalender",
+            "Pengingat Apple",
             "Papan klip dan rak berkas",
             "Kamera dan mikrofon",
             "Claude Code",

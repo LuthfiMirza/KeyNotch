@@ -4,6 +4,7 @@ public struct NotesTimerTabView: View {
     @ObservedObject var reminders = ReminderService.shared
     @ObservedObject var pomodoro = PomodoroService.shared
     @ObservedObject var calendar = CalendarMeetingService.shared
+    @ObservedObject private var modules = ModuleRegistry.shared
     @State private var section = "Catatan"
     @State private var newNoteText: String = ""
     
@@ -14,13 +15,25 @@ public struct NotesTimerTabView: View {
             Picker("Bagian Catatan", selection: $section) {
                 Text("Catatan dan timer").tag("Catatan")
                 Text("Agenda hari ini").tag("Agenda")
+                if modules.isEnabled(AppleRemindersModule.id) {
+                    Text("Pengingat Apple").tag("Pengingat")
+                }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            if section == "Agenda" { AgendaTabView() } else { notesAndTimer }
+            if section == "Agenda" {
+                AgendaTabView()
+            } else if section == "Pengingat", let module = modules.module(AppleRemindersModule.id) as? AppleRemindersModule {
+                AppleRemindersTabView(module: module)
+            } else {
+                notesAndTimer
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 2)
+        .onChange(of: modules.isEnabled(AppleRemindersModule.id)) { enabled in
+            if !enabled && section == "Pengingat" { section = "Catatan" }
+        }
     }
 
     private var notesAndTimer: some View {

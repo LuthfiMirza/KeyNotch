@@ -67,6 +67,10 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
     <string>KeyNotch menampilkan agenda dan tombol gabung rapat dari Kalender.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>KeyNotch menampilkan agenda dan tombol gabung rapat dari Kalender.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>KeyNotch menampilkan, menyelesaikan, dan menambahkan pengingat saat fitur Pengingat Apple dinyalakan.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>KeyNotch menampilkan, menyelesaikan, dan menambahkan pengingat saat fitur Pengingat Apple dinyalakan.</string>
 </dict>
 </plist>
 EOF

@@ -1388,6 +1388,7 @@ private struct PermissionsAboutSettingsSection: View {
     private static let dataNotes: [(String, String)] = [
         ("WhatsApp dan panggilan", "Reads WhatsApp Desktop's local message and call databases, read-only, to show alerts. Nothing is sent anywhere. Turn it off in WhatsApp & Calls."),
         ("Kalender", "Judul, jadwal, nama kalender, dan tautan rapat dibaca dari Kalender macOS saat dibutuhkan. KeyNotch tidak menyalin isi acara ke disk atau memasukkannya ke ekspor Pengaturan."),
+        ("Pengingat Apple", "Akses diminta hanya saat fitur dinyalakan. Pengingat dibaca saat bagiannya terbuka. Penyelesaian dan penambahan ditulis ke Pengingat macOS lewat EventKit. KeyNotch tidak menyalin isi pengingat ke disk atau memasukkannya ke ekspor Pengaturan."),
         ("Papan klip dan rak berkas", "Keeps recent copied text and the files you staged, on this Mac only."),
         ("Kamera dan mikrofon", "Only checks whether they are in use. Quick Mirror shows a live preview and never records."),
         ("Pengingat tagihan", "Nama, tanggal, dan jumlah opsional yang kamu ketik disimpan di Mac ini saja. Tidak ada nomor rekening, tidak ada pembayaran. Jumlah tidak pernah ditampilkan di notifikasi."),

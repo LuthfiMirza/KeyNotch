@@ -38,6 +38,9 @@ public enum FeatureCatalog {
         FeatureInfo(id: "fasting", title: "Imsak dan buka puasa",
                     subtitle: "Untuk Ramadan atau puasa sunnah: HUD saat imsak dan saat buka (Maghrib), dan jamnya di notch ringkas. Butuh Jadwal Sholat menyala. Satu timer sekali-bunyi.",
                     icon: "sunset.fill", category: "Ibadah", defaultEnabled: false),
+        FeatureInfo(id: AppleRemindersModule.id, title: "Pengingat Apple",
+                    subtitle: "Lihat pengingat hari ini dan yang terlambat, tandai selesai, atau tambah ke daftar Pengingat macOS.",
+                    icon: "checklist", category: "Produktivitas", defaultEnabled: false),
         FeatureInfo(id: "bills", title: "Pengingat tagihan bulanan",
                     subtitle: "Isi manual nama dan tanggal jatuh tempo (nominal opsional). HUD 3 hari sebelumnya dan pada hari H pukul 09.00, hanya nama tagihan. Hanya pengingat: tidak membayar dan tidak menyimpan nomor rekening atau kartu.",
                     icon: "creditcard.fill", category: "Keuangan", defaultEnabled: false)
@@ -58,7 +61,8 @@ public final class ModuleRegistry: ObservableObject {
         "tasbih": { TasbihModule.shared },
         "bills": { BillsModule.shared },
         "adzanquiet": { AdzanQuietModule.shared },
-        "fasting": { FastingModule.shared }
+        "fasting": { FastingModule.shared },
+        AppleRemindersModule.id: { AppleRemindersModule() }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []
