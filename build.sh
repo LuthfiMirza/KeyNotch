@@ -28,6 +28,31 @@ if [ -f "Resources/keynotch-zsh-hook.zsh" ]; then
     cp -f "Resources/keynotch-zsh-hook.zsh" "${RESOURCES_DIR}/keynotch-zsh-hook.zsh"
 fi
 
+build_app_icon() (
+    icon_work=$(mktemp -d "${BUILD_DIR}/app-icon.XXXXXX")
+    trap 'rm -rf "${icon_work}"' EXIT
+    iconset="${icon_work}/AppIcon.iconset"
+    mkdir "${iconset}"
+    swift Sources/BuildTools/AppIcon/main.swift "${icon_work}"
+    for points in 16 32 128 256 512; do
+        for scale in 1 2; do
+            pixels=$((points * scale))
+            # macOS artwork is 824/1024 of the canvas. Round to even pixels for equal padding.
+            artwork=$(( (pixels * 824 + 1024) / 2048 * 2 ))
+            source="icon"
+            if [ "${pixels}" -le 64 ]; then source="icon-small"; fi
+            suffix=""
+            if [ "${scale}" -eq 2 ]; then suffix="@2x"; fi
+            sips -z "${artwork}" "${artwork}" -p "${pixels}" "${pixels}" \
+                "${icon_work}/${source}.png" --out "${iconset}/icon_${points}x${points}${suffix}.png" >/dev/null
+        done
+    done
+    iconutil -c icns "${iconset}" -o "${RESOURCES_DIR}/AppIcon.icns"
+)
+
+echo "-> Generating AppIcon.icns..."
+build_app_icon
+
 # 2. Generate Info.plist
 cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -40,6 +65,8 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
     <string>com.keynotch.app</string>
     <key>CFBundleName</key>
     <string>KeyNotch</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon.icns</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -76,7 +103,7 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
 EOF
 
 # 3. Collect Swift Source Files
-SWIFT_FILES=$(find Sources -type f -name "*.swift" | sort)
+SWIFT_FILES=$(find Sources -type f -name "*.swift" ! -path "Sources/BuildTools/*" | sort)
 COUNT=$(echo "${SWIFT_FILES}" | wc -l | tr -d ' ')
 echo "-> Found ${COUNT} Swift source files in Sources/"
 
