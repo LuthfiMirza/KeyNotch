@@ -96,6 +96,33 @@ public final class CalendarMeetingService: ObservableObject {
         UserDefaults.standard.set(hiddenCalendars.sorted(), forKey: "keynotch_agenda_hidden_calendars")
     }
 
+    func addEvent(title: String, start: Date, duration: Int, calendarID: String) throws {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, (1...1440).contains(duration) else { throw WriteError.invalid }
+        guard hasCalendarAccess, let target = eventStore.calendar(withIdentifier: calendarID),
+              target.allowsContentModifications, target.allowedEntityTypes.contains(.event) else {
+            throw WriteError.unavailable
+        }
+        let event = EKEvent(eventStore: eventStore)
+        event.title = title
+        event.startDate = Calendar.current.dateInterval(of: .minute, for: start)?.start ?? start
+        event.endDate = event.startDate.addingTimeInterval(Double(duration) * 60)
+        event.calendar = target
+        try eventStore.save(event, span: .thisEvent, commit: true)
+        fetchEvents()
+    }
+
+    private enum WriteError: LocalizedError {
+        case invalid, unavailable
+
+        var errorDescription: String? {
+            switch self {
+            case .invalid: return "Isi judul dan pilih durasi yang valid."
+            case .unavailable: return "Kalender tujuan tidak tersedia atau tidak bisa ditulis."
+            }
+        }
+    }
+
     private func refreshCalendars() {
         calendars = hasCalendarAccess && (agendaVisible || settingsVisible)
             ? eventStore.calendars(for: .event).map(Self.describe).sorted {

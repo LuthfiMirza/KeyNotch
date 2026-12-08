@@ -2,27 +2,21 @@ import SwiftUI
 
 struct AgendaTabView: View {
     @ObservedObject private var calendar = CalendarMeetingService.shared
+    @State private var addingEvent = false
 
     var body: some View {
         Group {
-            if calendar.hasCalendarAccess {
+            if calendar.hasCalendarAccess && addingEvent {
+                QuickEventForm(calendar: calendar) { addingEvent = false }
+            } else if calendar.hasCalendarAccess {
                 let day = AgendaDay.make(from: calendar.agendaEvents, on: calendar.agendaDate,
                                          hidden: calendar.hiddenCalendars)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(day.allDay) { eventRow($0) }
-                        ForEach(day.timeline) { row in
-                            switch row {
-                            case .event(let event):
-                                eventRow(event)
-                            case .free(let gap):
-                                Label("Kosong \(AgendaDay.time(gap.start))–\(AgendaDay.time(gap.end))",
-                                      systemImage: "clock")
-                                    .foregroundColor(.secondary)
-                            }
-                        }
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Spacer()
+                        Button("Tambah acara") { addingEvent = true }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    agendaList(day)
                 }
             } else {
                 Text("Izinkan akses Kalender di Pengaturan Sistem untuk melihat agenda.")
@@ -32,6 +26,24 @@ struct AgendaTabView: View {
         .font(.system(size: 11))
         .onAppear { calendar.setAgendaVisible(true) }
         .onDisappear { calendar.setAgendaVisible(false) }
+    }
+
+    private func agendaList(_ day: AgendaDay) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(day.allDay) { eventRow($0) }
+                ForEach(day.timeline) { row in
+                    switch row {
+                    case .event(let event):
+                        eventRow(event)
+                    case .free(let gap):
+                        Label("Kosong \(AgendaDay.time(gap.start))–\(AgendaDay.time(gap.end))", systemImage: "clock")
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func eventRow(_ event: AgendaEvent) -> some View {
