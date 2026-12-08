@@ -31,6 +31,7 @@ public struct NotesTimerTabView: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 2)
+        .environment(\.colorScheme, .dark)
         .onChange(of: modules.isEnabled(AppleRemindersModule.id)) { enabled in
             if !enabled && section == "Pengingat" { section = "Catatan" }
         }

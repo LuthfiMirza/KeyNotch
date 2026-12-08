@@ -358,6 +358,7 @@ public struct CompactNotchView: View {
                         Text(AgendaDay.time(event.start)).monospacedDigit().lineLimit(1).layoutPriority(1)
                     }
                     .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
                     .accessibilityLabel("\(event.title), pukul \(AgendaDay.time(event.start))")
                 } else if market.showTickerInCompactNotch, let item = market.pinnedItem {
                     HStack(spacing: 3) {

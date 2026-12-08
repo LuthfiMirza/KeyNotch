@@ -309,3 +309,27 @@ Siap dikerjakan Codex: baseline CPU/UI, lalu A1.
 - Teruji: 46 pemeriksaan harness (jam dan penjadwal palsu, observer 3 → 0, kedua urutan start bersama mode tenang adzan pada `IslandState` asli, profil, parsing Imsak, cache lama), plus uji nyata ambil data dan peningkatan cache lama, render offscreen halaman Fitur (terang), dan `./build.sh --no-install`.
 - Keterbatasan: seperti HUD lain, tidak muncul bila island sedang terbuka atau ada panggilan masuk. Jadwal dianggap berzona sama dengan Mac. Setelah ganti hari tanpa jaringan, jadwal kemarin dipakai bila masih ada di memori.
 - Belum diverifikasi: HUD pada waktu imsak/Maghrib sungguhan di app terpasang, badge di notch asli, tidur/bangun Mac nyata, VoiceOver.
+
+## Hasil Agenda dan Pengingat
+
+Dikerjakan di worktree `/Users/mac/KeyNotch-agenda` pada branch `feat/agenda-reminders` dari `origin/main`.
+
+- `fb0ff8c` menambahkan Agenda hari ini di tab Catatan, filter kalender di Pengaturan → Produktivitas, dan slot ringkas opsional. Acara sepanjang hari tampil terpisah. Celah minimal 30 menit dihitung dari acara berjam pada kalender yang dicentang, antara 08.00 dan 22.00. Radar Gabung tetap memakai semua kalender. EventKit memberi notifikasi perubahan dan satu timer sekali-bunyi memperbarui status di batas acara atau tengah malam.
+- `4fb5af3` menambahkan form acara dengan tanggal, jam, durasi, kalender yang bisa ditulis, dan tinjauan sebelum simpan.
+- `74e523f` menambahkan Pengingat Apple di Fitur → Produktivitas, default mati. EventKit meminta izin saat modul dinyalakan. Daftar hari ini dan yang terlambat dimuat saat bagian Pengingat Apple terbuka. Penambahan dan penyelesaian ditulis lewat EventKit. Catatan lokal tetap tersedia.
+- Verifikasi aplikasi memperbaiki kontras label dan kontrol pada island hitam, termasuk teks slot acara ringkas. Pengaturan mencatat penggunaan Kalender dan Pengingat di kartu Privasi dan data. Isi acara dan pengingat berada di memori KeyNotch dan berada di luar ekspor.
+
+### Terverifikasi
+
+- `Tests/AgendaTests.swift` lulus untuk pengelompokan, acara tumpang tindih dan lintas tengah malam, acara sepanjang hari, filter kalender, celah waktu, 32 kombinasi prioritas slot, serta lebar ringkas fisik dan virtual. Delapan tes lama di `Tests/CompactLayoutTests.swift` juga lulus.
+- Tiap tahap lolos build. `./build.sh run` berhasil memasang dan menjalankan aplikasi di macOS 26.6 Intel. Build menargetkan macOS 12.
+- Agenda dan baris kosong tampil di aplikasi. Dua acara uji, termasuk `Kuliah 20.46`, melewati form, tinjauan, dan simpan ke kalender uji. Keduanya tampil di Agenda dan Kalender macOS.
+- Pada notch virtual, saat musik dijeda, jam `14:48` tampil utuh di sebelah `Kuliah 20.46`. Aplikasi AppKit di bawah notch menerima klik di sisi kanan dan sudut transparannya. Musik dilanjutkan, kalender uji beserta kedua acara dihapus, dan pengaturan sementara dikembalikan.
+- Kartu Agenda beserta pilihan kalender dan slot, serta kartu Pengingat Apple, terlihat di Pengaturan.
+
+### Belum terverifikasi
+
+- Runtime macOS 12, notch fisik, dan klik tembus langsung ke tab browser. Uji klik langsung memakai aplikasi AppKit di bawah notch virtual.
+- Membuka rapat sungguhan, perubahan kalender eksternal serta perpindahan hari secara langsung, dan akun Google via Akun Internet.
+- Dialog izin Pengingat, tambah atau centang pengingat di app Pengingat, serta sinkronisasi iCloud antarperangkat. Modul dibiarkan mati saat uji UI.
+- Ukuran CPU idle untuk keseluruhan aplikasi. Kode Agenda dan Pengingat menggunakan notifikasi EventKit tanpa polling atau timer berulang.
