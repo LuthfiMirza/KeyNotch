@@ -27,6 +27,22 @@ public final class CalendarMeetingService: ObservableObject {
             .first { !$0.allDay && $0.start > agendaDate }
     }
 
+    let agendaChanges = PassthroughSubject<Void, Never>()
+
+    func eventsForWidgets(in interval: DateInterval) -> [AgendaEvent] {
+        guard hasCalendarAccess else { return [] }
+        let sources = eventStore.calendars(for: .event).filter { !hiddenCalendars.contains($0.calendarIdentifier) }
+        guard !sources.isEmpty else { return [] }
+        let predicate = eventStore.predicateForEvents(withStart: interval.start, end: interval.end, calendars: sources)
+        return eventStore.events(matching: predicate).compactMap { event in
+            guard let start = event.startDate, let end = event.endDate, let source = event.calendar else { return nil }
+            let id = event.eventIdentifier ?? event.calendarItemIdentifier
+            let title = event.title ?? ""
+            return AgendaEvent(id: "\(id)-\(start.timeIntervalSinceReferenceDate)", title: title.isEmpty ? "Tanpa judul" : title,
+                               start: start, end: end, allDay: event.isAllDay, calendar: Self.describe(source), meeting: nil)
+        }
+    }
+
     private var dismissedMeetingIDs: Set<String> = []
     private let eventStore = EKEventStore()
     private var boundaryTimer: Timer?
@@ -63,7 +79,10 @@ public final class CalendarMeetingService: ObservableObject {
             let center = NotificationCenter.default
             storeObservation = center.publisher(for: .EKEventStoreChanged, object: eventStore)
                 .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in self?.fetchEvents() }
+                .sink { [weak self] _ in
+                    self?.fetchEvents()
+                    self?.agendaChanges.send()
+                }
             Publishers.Merge3(
                 center.publisher(for: .NSSystemTimeZoneDidChange),
                 center.publisher(for: .NSSystemClockDidChange),
@@ -78,6 +97,7 @@ public final class CalendarMeetingService: ObservableObject {
             timeObservations.removeAll()
         }
         fetchEvents()
+        agendaChanges.send()
     }
 
     func setAgendaVisible(_ visible: Bool) {
@@ -94,6 +114,7 @@ public final class CalendarMeetingService: ObservableObject {
     func setCalendar(_ id: String, visible: Bool) {
         if visible { hiddenCalendars.remove(id) } else { hiddenCalendars.insert(id) }
         UserDefaults.standard.set(hiddenCalendars.sorted(), forKey: "keynotch_agenda_hidden_calendars")
+        agendaChanges.send()
     }
 
     func addEvent(title: String, start: Date, duration: Int, calendarID: String) throws {

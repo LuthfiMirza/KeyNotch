@@ -8,6 +8,7 @@ public struct NotchRootView: View {
     @ObservedObject var shelf = FileShelfService.shared
     @ObservedObject var reminders = ReminderService.shared
     @ObservedObject var daily = DailyInfoService.shared
+    @ObservedObject private var modules = ModuleRegistry.shared
     @ObservedObject private var compactWidth = CompactNotchWidth.shared
     @State private var dragOffset: CGFloat = 0
     
@@ -211,6 +212,9 @@ public struct NotchRootView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onChange(of: modules.isEnabled(WidgetsModule.id)) { _ in
+            state.ensureSelectedTabIsVisible()
+        }
     }
     
     // MARK: - Expanded Island View
@@ -272,6 +276,12 @@ public struct NotchRootView: View {
                     ShelfClipboardTabView()
                         .transition(inNotchTransition)
                         .id(IslandTab.shelf)
+                case .widgets:
+                    if let module = modules.module(WidgetsModule.id) as? WidgetsModule {
+                        WidgetsTabView(module: module)
+                            .transition(inNotchTransition)
+                            .id(IslandTab.widgets)
+                    }
                 case .ai:
                     AIUsageTabView()
                         .transition(inNotchTransition)

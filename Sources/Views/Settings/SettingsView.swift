@@ -373,11 +373,12 @@ private struct GeneralSettingsSection: View {
                     .frame(width: 175)
                 }
                 
-                ForEach(Array(IslandTab.allCases.enumerated()), id: \.element.id) { idx, tab in
+                let standardTabs = IslandTab.allCases.filter { $0 != .widgets }
+                ForEach(Array(standardTabs.enumerated()), id: \.element.id) { idx, tab in
                     SettingsRow(
                         title: "Tampilkan tab \(tab.rawValue)",
-                        subtitle: idx == IslandTab.allCases.count - 1 ? "Sedikitnya satu tab harus tetap terlihat" : nil,
-                        showDivider: idx < IslandTab.allCases.count - 1
+                        subtitle: idx == standardTabs.count - 1 ? "Sedikitnya satu tab harus tetap terlihat" : nil,
+                        showDivider: idx < standardTabs.count - 1
                     ) {
                         Toggle("Tampilkan tab \(tab.rawValue)", isOn: Binding(
                             get: { state.isTabEnabled(tab) },
@@ -385,7 +386,7 @@ private struct GeneralSettingsSection: View {
                         ))
                         .toggleStyle(.switch)
                         .labelsHidden()
-                        .disabled(state.isTabEnabled(tab) && state.visibleTabs.count <= 1)
+                        .disabled(state.isTabEnabled(tab) && state.visibleTabs.filter { $0 != .widgets }.count <= 1)
                     }
                 }
             }

@@ -1,13 +1,6 @@
 import Foundation
 import Combine
 
-/// A plug-and-play feature. `start` and `stop` must be idempotent. A stopped module holds no timer,
-/// observer, task, hotkey or UI, and a late result that arrives after `stop` must be ignored.
-public protocol FeatureModule: AnyObject {
-    func start()
-    func stop()
-}
-
 /// Static description used by the Settings page. Reading it never creates a module.
 public struct FeatureInfo: Identifiable {
     public let id: String
@@ -38,6 +31,9 @@ public enum FeatureCatalog {
         FeatureInfo(id: "fasting", title: "Imsak dan buka puasa",
                     subtitle: "Untuk Ramadan atau puasa sunnah: HUD saat imsak dan saat buka (Maghrib), dan jamnya di notch ringkas. Butuh Jadwal Sholat menyala. Satu timer sekali-bunyi.",
                     icon: "sunset.fill", category: "Ibadah", defaultEnabled: false),
+        FeatureInfo(id: WidgetsModule.id, title: "Widget",
+                    subtitle: "Dua kartu pilihan di island untuk cuaca, agenda, sholat, air minum, jam dunia, atau fase bulan.",
+                    icon: "square.grid.2x2", category: "Produktivitas", defaultEnabled: false),
         FeatureInfo(id: AppleRemindersModule.id, title: "Pengingat Apple",
                     subtitle: "Lihat pengingat hari ini dan yang terlambat, tandai selesai, atau tambah ke daftar Pengingat macOS.",
                     icon: "checklist", category: "Produktivitas", defaultEnabled: false),
@@ -62,7 +58,8 @@ public final class ModuleRegistry: ObservableObject {
         "bills": { BillsModule.shared },
         "adzanquiet": { AdzanQuietModule.shared },
         "fasting": { FastingModule.shared },
-        AppleRemindersModule.id: { AppleRemindersModule() }
+        AppleRemindersModule.id: { AppleRemindersModule() },
+        WidgetsModule.id: { WidgetsModule() }
     ])
     
     @Published public private(set) var enabledIDs: Set<String> = []

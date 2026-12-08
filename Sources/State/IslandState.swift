@@ -8,6 +8,7 @@ public enum IslandTab: String, CaseIterable, Identifiable {
     case devices = "Devices"
     case shelf = "Shelf"
     case ai = "AI"
+    case widgets = "Widget"
     
     public var id: String { rawValue }
     
@@ -19,6 +20,7 @@ public enum IslandTab: String, CaseIterable, Identifiable {
         case .devices: return "bolt.horizontal.fill"
         case .shelf: return "tray.and.arrow.down.fill"
         case .ai: return "gauge"
+        case .widgets: return "square.grid.2x2"
         }
     }
 }
@@ -173,7 +175,10 @@ public final class IslandState: ObservableObject {
     }
     
     public var visibleTabs: [IslandTab] {
-        let filtered = IslandTab.allCases.filter { !hiddenTabRawValues.contains($0.rawValue) }
+        let filtered = IslandTab.allCases.filter { tab in
+            if tab == .widgets { return ModuleRegistry.shared.isEnabled(WidgetsModule.id) }
+            return !hiddenTabRawValues.contains(tab.rawValue)
+        }
         return filtered.isEmpty ? [.controls] : filtered
     }
     
@@ -186,12 +191,12 @@ public final class IslandState: ObservableObject {
             hiddenTabRawValues.remove(tab.rawValue)
         } else {
             // Always keep at least 1 tab visible
-            guard visibleTabs.count > 1 else { return }
+            guard tab != .widgets, visibleTabs.filter({ $0 != .widgets }).count > 1 else { return }
             hiddenTabRawValues.insert(tab.rawValue)
         }
     }
     
-    private func ensureSelectedTabIsVisible() {
+    func ensureSelectedTabIsVisible() {
         if !visibleTabs.contains(selectedTab), let first = visibleTabs.first {
             selectedTab = first
         }

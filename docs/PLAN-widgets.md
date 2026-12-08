@@ -43,3 +43,31 @@ gaya KeyNotch; tata letak acuan dari pengguna hanya contoh, jangan menyalin aset
 - Tes murni lulus, `./build.sh run` berhasil, tampilan dicek di app, klik di luar island tetap tembus.
 - Komit kecil di branch sendiri (worktree), bagian "Hasil" ditambahkan di dokumen ini, jujur soal yang belum diuji.
 - Jangan push atau merge tanpa diminta. Kerjakan satu tahap, lalu berhenti dan lapor.
+
+## Hasil Tahap 1 — halaman Widget
+
+Dua kartu tampil setelah Widget dinyalakan di Pengaturan → Fitur → Produktivitas. Kartu awal Tanggal dan cuaca serta Minggu ini. Pilihan klik kanan dan Pengaturan tersimpan lokal. Jika jenis yang dipilih sudah ada di sisi lain, kedua kartu bertukar posisi.
+
+Minggu ini berjalan Senin–Minggu dan mengikuti filter kalender Agenda. Jam dunia memakai London dan Tokyo. Fase bulan memakai pendekatan rata-rata siklus sinodis. Jam sholat ditulis absolut. Jika jadwal esok belum dimuat, jamnya diberi label perkiraan. Kartu menampilkan petunjuk saat sumber data mati atau belum tersedia. Pembacaan mingguan dan pembaruan tampilan kartu berjalan saat kartu terkait terlihat. Jam dunia merender per menit tanpa mengambil data eksternal.
+
+### Sudah diuji
+
+- Harness Widget lulus untuk pilihan kartu dan persistensi, titik lintas hari dan agenda berikutnya, batas sholat, zona waktu termasuk DST, fase bulan, respons cuaca H/L, dan cache lama tanpa H/L. Tes Agenda dan delapan tes CompactLayout juga lulus.
+- Open-Meteo mengembalikan H/L untuk tanggal prakiraan yang cocok. Di aplikasi, cache lama tanpa H/L tetap menampilkan suhu.
+- Build awal `./build.sh run` bertanda tangan pengembang berjalan di macOS 26.6.2 Intel. Keenam kartu tampil, termasuk titik acara Kalender. Pada preset 520 pt, pemilihan klik kanan dan Pengaturan bekerja. Tombol `+1 gelas` menambah satu gelas yang tersimpan. Pengaturan dan hitungan uji dikembalikan.
+- Uji AppKit terisolasi memakai tampilan dan pengendali panel final pada notch virtual 520 pt. Aplikasi penerima mencatat klik di sisi luar dan sudut transparan. Klik di sisi luar juga menutup island.
+
+### Batas verifikasi
+
+- Kode final terkompilasi dengan target macOS 12 dan lulus tes. Penandatanganan ulang dengan identitas pengembang tertahan di Keychain. Salinan ad-hoc tertahan di inisialisasi Bluetooth, sehingga `/Applications/KeyNotch.app` dikembalikan ke build bertanda tangan yang diuji lebih awal. Uji hit-test final memakai proses QA terisolasi tanpa startup perangkat.
+- H/L dari respons baru belum dilihat langsung pada kartu. Notch fisik, runtime macOS 12, perubahan Kalender langsung saat kartu terbuka, indikator izin Kalender yang ditolak, klik langsung ke tab browser, dan pemakaian CPU idle seluruh app belum diuji.
+
+Jalankan ulang harness dari root worktree.
+
+```sh
+mkdir -p build
+swiftc Sources/Features/{FeatureModule,WidgetsModule,WidgetValues}.swift \
+  Sources/Services/{AgendaDay,MeetingItem,DailyInfoModels}.swift \
+  Tests/WidgetTests.swift -o build/widget-tests
+./build/widget-tests
+```

@@ -35,6 +35,9 @@ private struct FeatureRow: View {
                 .labelsHidden()
                 .accessibilityLabel(item.title)
             }
+            if item.id == WidgetsModule.id, let module = registry.module(item.id) as? WidgetsModule {
+                WidgetOptions(module: module, showDivider: showDivider)
+            }
             if registry.isEnabled(item.id), item.id == "hydration" {
                 HydrationOptions(showDivider: showDivider)
             }
@@ -56,6 +59,27 @@ private struct FeatureRow: View {
             if registry.isEnabled(item.id), item.id == "fasting" {
                 FastingOptions(showDivider: showDivider)
             }
+        }
+    }
+}
+
+private struct WidgetOptions: View {
+    @ObservedObject var module: WidgetsModule
+    let showDivider: Bool
+
+    var body: some View {
+        choice("Kartu kiri", at: \.left, showDivider: true)
+        choice("Kartu kanan", at: \.right, showDivider: showDivider)
+    }
+
+    private func choice(_ title: String, at side: KeyPath<WidgetChoices, WidgetKind>, showDivider: Bool) -> some View {
+        SettingsRow(title: title, showDivider: showDivider) {
+            Picker(title, selection: Binding(get: { module.choices[keyPath: side] },
+                                             set: { module.choose($0, at: side) })) {
+                ForEach(WidgetKind.allCases) { kind in Text(kind.title).tag(kind) }
+            }
+            .labelsHidden()
+            .frame(width: 160)
         }
     }
 }

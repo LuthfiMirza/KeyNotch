@@ -267,7 +267,7 @@ public final class NotchWindowController: NSObject {
     }
     
     private func activeNotchScreenRect() -> NSRect {
-        guard let screen = NSScreen.main else { return .zero }
+        guard let screen = panel?.screen ?? NSScreen.main else { return .zero }
         let state = IslandState.shared
         
         if state.isHidden || state.shouldHideForFullScreen {
@@ -278,7 +278,7 @@ public final class NotchWindowController: NSObject {
         let height: CGFloat
         
         if state.isExpanded {
-            width = (state.selectedTab == .music && LyricsService.shared.isLyricsExpanded) ? 680 : 540
+            width = (state.selectedTab == .music && LyricsService.shared.isLyricsExpanded) ? 680 : CGFloat(state.expandedWidthPreset)
             height = (state.selectedTab == .music ? 204 : 282)
         } else if let hud = state.activeHUD {
             if hud.type == .battery {
@@ -319,7 +319,11 @@ public final class NotchWindowController: NSObject {
         guard let panel = panel else { return }
         let state = IslandState.shared
         var inside = rect.contains(location)
-        if inside && !state.hasPhysicalNotch && !state.isExpanded && state.activeHUD == nil && state.activeCall == nil {
+        if inside && state.isExpanded && state.selectedTab == .widgets {
+            let point = CGPoint(x: location.x - rect.minX, y: rect.maxY - location.y)
+            inside = NotchShape(cornerRadius: 24, topShoulderRadius: 9)
+                .path(in: CGRect(origin: .zero, size: rect.size)).contains(point)
+        } else if inside && !state.hasPhysicalNotch && !state.isExpanded && state.activeHUD == nil && state.activeCall == nil {
             let shape = rect.height == 4 ? NotchShape(cornerRadius: 2, topShoulderRadius: 0) : NotchShape()
             let point = CGPoint(x: location.x - rect.minX, y: rect.maxY - location.y)
             inside = shape.path(in: CGRect(origin: .zero, size: rect.size)).contains(point)
@@ -331,7 +335,7 @@ public final class NotchWindowController: NSObject {
 
     private func handleCursorLocation(_ location: NSPoint, isDragging: Bool) {
         autoreleasepool {
-            guard panel != nil, let screen = NSScreen.main else { return }
+            guard panel != nil, let screen = panel?.screen ?? NSScreen.main else { return }
             let state = IslandState.shared
             let activeRect = activeNotchScreenRect()
             

@@ -2,18 +2,6 @@ import Cocoa
 import Foundation
 import Combine
 
-public struct PrayerTimeItem: Identifiable, Codable, Equatable {
-    public let id: String
-    public let name: String
-    public let timeString: String // "HH:mm"
-    
-    public init(id: String, name: String, timeString: String) {
-        self.id = id
-        self.name = name
-        self.timeString = timeString
-    }
-}
-
 public enum PrayerCalculationMethod: Int, CaseIterable, Identifiable {
     case kemenagRI = 20
     case muisSingapore = 11
@@ -32,42 +20,6 @@ public enum PrayerCalculationMethod: Int, CaseIterable, Identifiable {
         case .mwl: return "Muslim World League"
         case .ummAlQura: return "Umm Al-Qura (Makkah)"
         case .isna: return "ISNA (North America)"
-        }
-    }
-}
-
-public struct WeatherSnapshot: Codable, Equatable {
-    public let temperatureC: Double
-    public let weatherCode: Int
-    public let fetchedAt: Date
-    
-    public func tempString(useFahrenheit: Bool) -> String {
-        if useFahrenheit {
-            let f = temperatureC * 9.0 / 5.0 + 32.0
-            return "\(Int(round(f)))°F"
-        }
-        return "\(Int(round(temperatureC)))°C"
-    }
-    
-    public func compactTempString(useFahrenheit: Bool) -> String {
-        if useFahrenheit {
-            let f = temperatureC * 9.0 / 5.0 + 32.0
-            return "\(Int(round(f)))°"
-        }
-        return "\(Int(round(temperatureC)))°"
-    }
-    
-    public var iconName: String {
-        switch weatherCode {
-        case 0: return "sun.max.fill"
-        case 1, 2: return "cloud.sun.fill"
-        case 3: return "cloud.fill"
-        case 45, 48: return "cloud.fog.fill"
-        case 51...57: return "cloud.drizzle.fill"
-        case 61...67, 80...82: return "cloud.rain.fill"
-        case 71...77: return "cloud.snow.fill"
-        case 95...99: return "cloud.bolt.rain.fill"
-        default: return "cloud.sun.fill"
         }
     }
 }
@@ -492,17 +444,13 @@ public final class DailyInfoService: ObservableObject {
     }
     
     private func fetchForecast(lat: Double, lon: Double) {
-        guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,weather_code&timezone=auto") else { return }
+        guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto") else { return }
         
         session.dataTask(with: url) { [weak self] data, _, _ in
             guard let self = self,
                   let data = data,
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let current = json["current"] as? [String: Any],
-                  let temp = current["temperature_2m"] as? Double else { return }
-            let code = current["weather_code"] as? Int ?? 0
-            let snap = WeatherSnapshot(temperatureC: temp, weatherCode: code, fetchedAt: Date())
-            
+                  let snap = WeatherSnapshot.forecast(data, fetchedAt: Date()) else { return }
+
             DispatchQueue.main.async {
                 self.weather = snap
                 if let encoded = try? JSONEncoder().encode(snap) {
