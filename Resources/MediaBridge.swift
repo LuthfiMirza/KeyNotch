@@ -180,6 +180,9 @@ func updateNowPlaying() {
 }
 
 func writePayload(title: String, artist: String, album: String, duration: Double, elapsed: Double, isPlaying: Bool, hasArtwork: Bool, force: Bool = false) {
+    // Live streams report an endless or undefined length: Int() would trap and JSON cannot hold it. 0 = unknown.
+    let duration = duration.isFinite && duration > 0 && duration < 1_000_000_000 ? duration : 0
+    let elapsed = elapsed.isFinite && elapsed > 0 && elapsed < 1_000_000_000 ? elapsed : 0
     let signature = "\(title)|\(artist)|\(album)|\(Int(duration))|\(isPlaying)|\(hasArtwork)"
     let changed = signature != lastReported
     lastReported = signature
