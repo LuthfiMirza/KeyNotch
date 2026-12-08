@@ -1,0 +1,78 @@
+---
+interface Props {
+  chew?: boolean;
+}
+
+const { chew = false } = Astro.props;
+---
+
+<svg class:list={['brand-mark', { chew }]} viewBox="0 2 36 46" width={chew ? 108 : 36} height={chew ? 138 : 46} aria-hidden="true">
+  <path fill="#fff" d="M12 36H84C81 36 80 38 80 41V54Q80 60 74 60H22Q16 60 16 54V41C16 38 15 36 12 36Z" transform="translate(-6 18) scale(.5)" />
+  <g transform="translate(1 0)" shape-rendering="crispEdges">
+    <path fill="#3b3b3d" d="M9 21h16v15H9z"/>
+    <path fill="#e8e4da" d="M15 27h3v1h-3zM15 29h3v1h-3zM15 31h3v1h-3zM15 33h3v1h-3z"/>
+    <path fill="#404042" d="M11 2h12v1H11zM9 3h16v2H9zM8 5h18v1H8zM7 6h20v13H7zM8 19h18v2H8z"/>
+    <path fill="#57575a" d="M9 4h3v1H9zM8 7h1v8H8z"/>
+    <path fill="#d9a27a" d="M12 7h10v1H12zM11 8h12v10H11zM12 18h10v1H12zM14 19h6v1h-6z"/>
+    <path fill="#4a342a" d="M13 10h3v1h-3zM18 10h3v1h-3z"/>
+    <path fill="#bdb4c6" d="M11 12h6v5h-6zM18 12h6v5h-6zM17 13h1v1h-1z"/>
+    <path fill="#f0d3dc" d="M12 13h4v3h-4zM19 13h4v3h-4z"/>
+    <path fill="#222" d="M13 15h2v1h-2zM20 15h2v1h-2z"/>
+    <path class="biting" fill="#b9525a" d="M16 17h2v2h-2z"/>
+    <path class="resting" fill="#c0605a" d="M16 18h2v1h-2z"/>
+    <path fill="#404042" d="M9 20h16v3H9zM11 23h16v2H11zM15 25h11v2H15z"/>
+    <path fill="#57575a" d="M10 22h10v1H10zM14 24h10v1H14z"/>
+    <path fill="#6f9bc9" d="M10 35h14v3H10zM11 38h4v6h-4zM19 38h4v6h-4z"/>
+    <path fill="#555" d="M10 44h5v2h-5zM19 44h5v2h-5z"/>
+    <path fill="#d5d8de" d="M12 31h10v1H12z"/>
+    <path fill="#b98a4e" d="M12 32h10v4H12z"/>
+    <path fill="#8a4f3a" d="M13 33h3v2h-3z"/>
+    <path fill="#f6f0e4" d="M18 33h3v2h-3z"/>
+    <path fill="#3b3b3d" d="M6 23h3v6H6zM8 25h4v3H8zM25 23h3v9h-3zM22 32h5v3h-5z"/>
+    <path fill="#c0c4cc" d="M9 25h1v3H9z"/>
+    <path fill="#d9a27a" d="M20 33h3v3h-3z"/>
+    <g class="biting">
+      <path fill="#d9a27a" d="M11 21h3v3h-3z"/>
+      <path fill="#222" d="M13 20h3v1h-3zM15 19h2v2h-2z"/>
+    </g>
+    <g class="resting">
+      <path fill="#3b3b3d" d="M6 29h3v5H6zM8 32h4v3H8z"/>
+      <path fill="#d9a27a" d="M11 35h3v3h-3z"/>
+      <path fill="#222" d="M13 34h3v1h-3zM15 33h2v2h-2z"/>
+    </g>
+    <path fill="#dcebe8" d="M29 27h5v8h-5z"/>
+    <path fill="#9cbf5a" d="M30 29h3v5h-3z"/>
+    <path fill="#f4f4f4" d="M32 22h1v7h-1z"/>
+  </g>
+</svg>
+
+<style>
+  .brand-mark {
+    display: block;
+    flex: none;
+  }
+
+  .resting,
+  .chew .biting {
+    visibility: hidden;
+  }
+
+  .chew .resting {
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chew .biting {
+      animation: chew 1.4s steps(1, jump-end) infinite;
+    }
+
+    .chew .resting {
+      animation: chew 1.4s steps(1, jump-end) -0.7s infinite;
+    }
+  }
+
+  @keyframes chew {
+    0%, 100% { visibility: hidden; }
+    50% { visibility: visible; }
+  }
+</style>

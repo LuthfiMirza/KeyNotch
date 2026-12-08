@@ -40,6 +40,11 @@ const assetBytes = assets.reduce((sum, file) => sum + gzipSync(read(file)).lengt
 
 for (const page of ['index.html', 'id/index.html']) {
   const html = read(page);
+  assert.deepEqual(
+    [...html.matchAll(/<svg class="brand-mark( chew)?"[^>]*aria-hidden="true"/g)].map((mark) => Boolean(mark[1])),
+    [false, true],
+    `${page}: only the header and download CTA have a decorative brand mark`,
+  );
   for (const cardClass of ['chap', 'story-card']) {
     const chapterPattern = new RegExp(`<article class="${cardClass}" data-chapter="([^"]+)"`, 'g');
     assert.deepEqual([...html.matchAll(chapterPattern)].map((match) => match[1]), chapterOrder, page);

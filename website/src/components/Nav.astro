@@ -1,5 +1,6 @@
 ---
 import { localizedPath, t, type Lang, type PagePath } from '../i18n';
+import BrandMark from './BrandMark.astro';
 import LangSwitch from './LangSwitch.astro';
 
 interface Props {
@@ -22,7 +23,7 @@ const current = localizedPath(lang, path);
 <header>
   <div class="nav-bar">
     <nav aria-label={t(lang, 'mainNavigation')}>
-      <a class="logo" href={home}>{t(lang, 'brand')}</a>
+      <a class="logo" href={home}><BrandMark />{t(lang, 'brand')}</a>
 
       <ul class="desktop">
         {links.map(({ href, label }) => (
@@ -107,14 +108,6 @@ const current = localizedPath(lang, path);
     gap: var(--space-sm);
     min-height: 44px;
     font-weight: 700;
-  }
-
-  .logo::before {
-    content: '';
-    width: 24px;
-    height: 9px;
-    border-radius: 0 0 var(--radius-notch) var(--radius-notch);
-    background: currentColor;
   }
 
   ul {
