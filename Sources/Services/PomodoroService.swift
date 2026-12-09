@@ -37,6 +37,17 @@ public final class PomodoroService: ObservableObject {
         self.remainingSeconds = mins * 60
     }
     
+    /// Stored preset names stay in English (the timer logic compares them); this is what people see
+    static func displayName(_ preset: String) -> String {
+        switch preset {
+        case "Pomodoro": return "Fokus"
+        case "Short Break": return "Istirahat"
+        case "Long Break": return "Istirahat panjang"
+        case "Quick Timer": return "Timer cepat"
+        default: return preset
+        }
+    }
+    
     public var formattedTime: String {
         let minutes = remainingSeconds / 60
         let seconds = remainingSeconds % 60
@@ -126,8 +137,8 @@ public final class PomodoroService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: "\(currentPresetName) Finished!",
-                subtitle: "Time for a well-deserved break",
+                title: "\(Self.displayName(currentPresetName)) selesai",
+                subtitle: "Waktunya istirahat sebentar",
                 iconName: "bell.badge.fill",
                 isSuccess: true
             )
