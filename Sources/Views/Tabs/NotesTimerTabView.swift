@@ -7,20 +7,13 @@ public struct NotesTimerTabView: View {
     @ObservedObject private var modules = ModuleRegistry.shared
     @State private var section = "Catatan"
     @State private var newNoteText: String = ""
+    @State private var hoveredNote: UUID?
     
     public init() {}
     
     public var body: some View {
-        VStack(spacing: 5) {
-            Picker("Bagian Catatan", selection: $section) {
-                Text("Catatan dan timer").tag("Catatan")
-                Text("Agenda hari ini").tag("Agenda")
-                if modules.isEnabled(AppleRemindersModule.id) {
-                    Text("Pengingat Apple").tag("Pengingat")
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+        VStack(spacing: 8) {
+            sectionBar
             if section == "Agenda" {
                 AgendaTabView()
             } else if section == "Pengingat", let module = modules.module(AppleRemindersModule.id) as? AppleRemindersModule {
@@ -37,18 +30,52 @@ public struct NotesTimerTabView: View {
         }
     }
 
+    // MARK: - Section Bar
+
+    private var sectionBar: some View {
+        HStack(spacing: 16) {
+            sectionButton("Daftar", tag: "Catatan")
+            sectionButton("Agenda", tag: "Agenda")
+            if modules.isEnabled(AppleRemindersModule.id) {
+                sectionButton("Pengingat", tag: "Pengingat")
+            }
+            Spacer()
+            if section == "Catatan" && reminders.completedCount > 0 {
+                Button("Hapus yang selesai") {
+                    withAnimation { reminders.clearCompleted() }
+                }
+                .buttonStyle(PlainButtonStyle())
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.45))
+            }
+        }
+        .frame(height: 20)
+    }
+
+    private func sectionButton(_ title: String, tag: String) -> some View {
+        let selected = section == tag
+        return Button(action: { section = tag }) {
+            VStack(spacing: 3) {
+                Text(title)
+                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                    .foregroundColor(selected ? .white : .white.opacity(0.5))
+                Capsule()
+                    .fill(selected ? Color.accentColor : Color.clear)
+                    .frame(height: 2)
+            }
+            .fixedSize()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private var notesAndTimer: some View {
         HStack(alignment: .top, spacing: 14) {
-            // MARK: - Left Column: Quick Notes & Reminders
             notesColumn
                 .frame(maxWidth: .infinity)
-            
-            Divider()
-                .background(Color.white.opacity(0.12))
-            
-            // MARK: - Right Column: Focus / Pomodoro Timer
-            pomodoroColumn
-                .frame(width: 220)
+            timerCard
+                .frame(width: 156)
         }
     }
     
@@ -56,102 +83,38 @@ public struct NotesTimerTabView: View {
     
     private var notesColumn: some View {
         VStack(spacing: 7) {
-            // Header & Count (Non-redundant section title)
-            HStack {
-                HStack(spacing: 5) {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.yellow)
-                    Text("To-Do List")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                }
-                
-                Spacer()
-                
-                let remaining = reminders.pendingCount
-                if remaining > 0 {
-                    Text("\(remaining) pending")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.white.opacity(0.55))
-                } else if !reminders.notes.isEmpty {
-                    Text("All done 🎉")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.green.opacity(0.85))
-                }
-                
-                if reminders.completedCount > 0 {
-                    Button(action: {
-                        withAnimation {
-                            reminders.clearCompleted()
-                        }
-                    }) {
-                        Text("Clear done")
-                            .font(.system(size: 9.5))
-                            .foregroundColor(.white.opacity(0.4))
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .help("Hapus tugas yang sudah selesai")
-                }
-            }
-            
-            // 📅 Real Calendar Meeting Banner (Only shown when actual meeting is scheduled)
+            // Shown only when a meeting is actually scheduled
             if let meeting = calendar.nextMeeting {
                 meetingBanner(meeting)
             }
             
-            // New Task Input
-            HStack(spacing: 6) {
-                TextField("Add task...", text: $newNoteText, onCommit: {
-                    addNote()
-                })
+            TextField("Tambah catatan, tekan Enter", text: $newNoteText, onCommit: addNote)
                 .textFieldStyle(PlainTextFieldStyle())
-                .font(.system(size: 11))
+                .font(.system(size: 11.5))
                 .foregroundColor(.white)
-                
-                Button(action: {
-                    addNote()
-                }) {
-                    Text("Add")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(newNoteText.trimmingCharacters(in: .whitespaces).isEmpty ? Color.gray : Color.yellow)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(newNoteText.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(Color.white.opacity(0.07))
-            .cornerRadius(8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color.white.opacity(0.08))
+                .cornerRadius(8)
             
-            // Scrollable Task List
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 5) {
+                VStack(spacing: 0) {
                     if reminders.notes.isEmpty {
-                        VStack(spacing: 5) {
-                            Image(systemName: "checkmark.circle")
-                                .font(.system(size: 15))
-                                .foregroundColor(.white.opacity(0.2))
-                            Text("No reminders")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(.white.opacity(0.45))
-                            Text("Type a task above and press Return")
-                                .font(.system(size: 9.5))
-                                .foregroundColor(.white.opacity(0.25))
-                        }
-                        .padding(.top, calendar.nextMeeting != nil ? 10 : 22)
+                        Text("Belum ada catatan.")
+                            .font(.system(size: 11))
+                            .foregroundColor(.white.opacity(0.4))
+                            .padding(.top, calendar.nextMeeting != nil ? 14 : 36)
                     } else {
                         ForEach(reminders.notes) { note in
                             noteRow(note)
+                            if note.id != reminders.notes.last?.id {
+                                Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5)
+                            }
                         }
                     }
                 }
             }
-            .frame(height: calendar.nextMeeting != nil ? 48 : 108)
+            .frame(height: calendar.nextMeeting != nil ? 76 : 128)
         }
     }
     
@@ -201,7 +164,7 @@ public struct NotesTimerTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "video.fill")
                             .font(.system(size: 8.5, weight: .bold))
-                        Text("Join")
+                        Text("Gabung")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(.black)
@@ -243,55 +206,48 @@ public struct NotesTimerTabView: View {
     }
     
     private func noteRow(_ note: NoteItem) -> some View {
-        HStack(spacing: 8) {
-            // iOS Style Circular Checkbox
+        HStack(spacing: 9) {
             Button(action: {
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
                     reminders.toggleNote(note)
                 }
             }) {
-                ZStack {
-                    Circle()
-                        .stroke(note.isCompleted ? Color.green : Color.white.opacity(0.4), lineWidth: 1.5)
-                        .frame(width: 14, height: 14)
-                    
-                    if note.isCompleted {
-                        Circle()
-                            .fill(Color.green)
-                            .frame(width: 14, height: 14)
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundColor(.black)
-                    }
-                }
+                Image(systemName: note.isCompleted ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 15))
+                    .foregroundColor(note.isCompleted ? .green : .white.opacity(0.45))
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel(note.isCompleted ? "Batalkan selesai untuk \(note.text)" : "Tandai \(note.text) selesai")
             
-            // Note Text with Strikethrough
             Text(note.text)
-                .font(.system(size: 11))
+                .font(.system(size: 11.5))
                 .foregroundColor(note.isCompleted ? .white.opacity(0.35) : .white)
                 .strikethrough(note.isCompleted, color: .white.opacity(0.4))
                 .lineLimit(1)
+                .help(note.text)
             
-            Spacer()
+            Spacer(minLength: 4)
             
-            // Delete Note Button
+            // Faint until the pointer is on the row, so it stays findable even without hover
             Button(action: {
                 withAnimation {
                     reminders.deleteNote(note)
                 }
             }) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundColor(.white.opacity(0.3))
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.white.opacity(hoveredNote == note.id ? 0.8 : 0.15))
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel("Hapus \(note.text)")
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(Color.white.opacity(note.isCompleted ? 0.02 : 0.05))
-        .cornerRadius(6)
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { hoveredNote = note.id } else if hoveredNote == note.id { hoveredNote = nil }
+        }
     }
     
     private func addNote() {
@@ -303,136 +259,82 @@ public struct NotesTimerTabView: View {
         newNoteText = ""
     }
     
-    // MARK: - Pomodoro Focus Timer Column
+    // MARK: - Focus Timer
     
-    private var pomodoroColumn: some View {
-        VStack(spacing: 8) {
-            // Header
-            HStack {
-                HStack(spacing: 5) {
-                    Image(systemName: "timer")
+    private var timerCard: some View {
+        VStack(spacing: 7) {
+            Text(PomodoroService.displayName(pomodoro.currentPresetName))
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.5))
+            
+            Text(pomodoro.formattedTime)
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .foregroundColor(.white)
+                .monospacedDigit()
+            
+            ProgressView(value: min(max(pomodoro.progress, 0), 1))
+                .progressViewStyle(LinearProgressViewStyle(tint: .green))
+                .accessibilityLabel("Kemajuan timer")
+            
+            HStack(spacing: 6) {
+                Button(action: { pomodoro.toggle() }) {
+                    Text(pomodoro.isRunning ? "Jeda" : "Mulai")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.green)
-                    Text("Focus Timer")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(pomodoro.isRunning ? .white : .black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(pomodoro.isRunning ? Color.white.opacity(0.2) : Color.green)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
-                Spacer()
-                Text(pomodoro.currentPresetName)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.white.opacity(0.55))
-            }
-            
-            // Countdown Display & Progress Ring
-            HStack(spacing: 14) {
-                // Circular Progress
-                ZStack {
-                    Circle()
-                        .stroke(Color.white.opacity(0.12), lineWidth: 4)
-                    
-                    Circle()
-                        .trim(from: 0, to: CGFloat(pomodoro.progress))
-                        .stroke(
-                            Color.green,
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: 1.0), value: pomodoro.progress)
-                    
-                    Image(systemName: pomodoro.isRunning ? "flame.fill" : "hourglass")
-                        .font(.system(size: 12))
-                        .foregroundColor(pomodoro.isRunning ? .orange : .white.opacity(0.4))
-                }
-                .frame(width: 40, height: 40)
+                .buttonStyle(PlainButtonStyle())
                 
-                // Digits
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pomodoro.formattedTime)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .monospacedDigit()
-                    
-                    // Controls
-                    HStack(spacing: 8) {
-                        Button(action: {
-                            pomodoro.toggle()
-                        }) {
-                            HStack(spacing: 3) {
-                                Image(systemName: pomodoro.isRunning ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 9))
-                                Text(pomodoro.isRunning ? "Pause" : "Start")
-                                    .font(.system(size: 10, weight: .semibold))
-                            }
-                            .foregroundColor(pomodoro.isRunning ? .white : .black)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(pomodoro.isRunning ? Color.white.opacity(0.2) : Color.green)
-                            .clipShape(Capsule())
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        
-                        Button(action: {
-                            pomodoro.reset()
-                        }) {
-                            Image(systemName: "arrow.counterclockwise")
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.6))
-                                .frame(width: 20, height: 20)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    }
+                Button(action: { pomodoro.reset() }) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.7))
+                        .frame(width: 26, height: 24)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
-            }
-            .padding(.vertical, 4)
-            
-            // Presets Strip
-            HStack(spacing: 6) {
-                presetButton(name: "\(pomodoro.defaultPomodoroMinutes)m", minutes: pomodoro.defaultPomodoroMinutes, title: "Pomodoro")
-                presetButton(name: "5m", minutes: 5, title: "Short Break")
-                presetButton(name: "15m", minutes: 15, title: "Long Break")
+                .buttonStyle(PlainButtonStyle())
+                .help("Ulangi dari awal")
+                .accessibilityLabel("Ulangi timer")
             }
             
-            // Quick Add Strip (+1m / +5m / +10m)
-            HStack(spacing: 6) {
-                quickAddButton(label: "+1m", minutes: 1)
-                quickAddButton(label: "+5m", minutes: 5)
-                quickAddButton(label: "+10m", minutes: 10)
+            HStack(spacing: 4) {
+                presetButton(minutes: 5, title: "Short Break")
+                presetButton(minutes: 15, title: "Long Break")
+                presetButton(minutes: pomodoro.defaultPomodoroMinutes, title: "Pomodoro")
+                Button(action: { pomodoro.addMinutes(5) }) {
+                    chip("+5", selected: false)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("Tambah 5 menit")
             }
         }
+        .padding(10)
+        .background(Color.white.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
     
-    private func quickAddButton(label: String, minutes: Int) -> some View {
-        Button(action: {
-            pomodoro.addMinutes(minutes)
-        }) {
-            Text(label)
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .foregroundColor(.green.opacity(0.9))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 3.5)
-                .background(Color.green.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        }
-        .buttonStyle(PlainButtonStyle())
-        .help("Tambah \(minutes) menit ke timer")
-    }
-    
-    private func presetButton(name: String, minutes: Int, title: String) -> some View {
+    private func presetButton(minutes: Int, title: String) -> some View {
         Button(action: {
             pomodoro.setPreset(name: title, minutes: minutes)
         }) {
-            Text(name)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(pomodoro.totalDuration == minutes * 60 ? .white : .white.opacity(0.55))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-                .background(
-                    pomodoro.totalDuration == minutes * 60
-                    ? Color.white.opacity(0.18)
-                    : Color.white.opacity(0.06)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            chip("\(minutes)", selected: pomodoro.totalDuration == minutes * 60)
         }
         .buttonStyle(PlainButtonStyle())
+        .help("\(PomodoroService.displayName(title)), \(minutes) menit")
+    }
+    
+    private func chip(_ text: String, selected: Bool) -> some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+            .foregroundColor(selected ? .white : .white.opacity(0.5))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 3)
+            .background(Color.white.opacity(selected ? 0.18 : 0))
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
     }
 }
