@@ -303,6 +303,8 @@ private struct GeneralSettingsSection: View {
             }
             
             SettingsCard("Perilaku dan ukuran notch") {
+                NotchDisplayRow()
+
                 SettingsRow(
                     title: "Lebar notch terbuka",
                     subtitle: "Atur lebar notch saat terbuka",

@@ -10,6 +10,7 @@ extension SettingsSection {
         case .general: return [
             "Buka KeyNotch saat login",
             "Item login macOS",
+            "Tampilkan notch di layar",
             "Lebar notch terbuka",
             "Intip saat kursor mendekat",
             "Sembunyikan saat layar penuh",
