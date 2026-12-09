@@ -135,7 +135,7 @@ public final class BluetoothService: NSObject, ObservableObject {
                     HUDPayload(
                         type: .custom,
                         title: peripheral.name,
-                        subtitle: nowConnected ? "Connected" : (wasConnected ? "Disconnected" : "Could not connect"),
+                        subtitle: nowConnected ? "Terhubung" : (wasConnected ? "Terputus" : "Gagal terhubung"),
                         iconName: peripheral.iconName,
                         isSuccess: nowConnected || wasConnected
                     ),
@@ -163,7 +163,7 @@ public final class BluetoothService: NSObject, ObservableObject {
                 self.refreshPeripherals()
                 guard self.showConnectHUD else { return }
                 
-                let subtitle = realBattery.map { "Connected · \($0)%" } ?? "Connected"
+                let subtitle = realBattery.map { "Terhubung · \($0)%" } ?? "Terhubung"
                 let value = realBattery.map { Float($0) / 100.0 }
                 
                 IslandState.shared.triggerHUD(
@@ -263,7 +263,7 @@ public final class BluetoothService: NSObject, ObservableObject {
             HUDPayload(
                 type: .bluetooth,
                 title: name,
-                subtitle: "Connected · \(battery)%",
+                subtitle: "Terhubung · \(battery)%",
                 iconName: "bluetooth",
                 value: Float(battery) / 100.0,
                 rightDetail: nil,

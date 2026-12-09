@@ -150,7 +150,7 @@ public struct HUDToastView: View {
                     .foregroundColor(.white)
                     .lineLimit(1)
                 
-                Text(payload.subtitle ?? "Connected · 70%")
+                Text(payload.subtitle ?? "Terhubung · 70%")
                     .font(.system(size: 10.5, weight: .regular))
                     .foregroundColor(.white.opacity(0.65))
                     .lineLimit(1)

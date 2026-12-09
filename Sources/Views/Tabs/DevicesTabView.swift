@@ -57,7 +57,7 @@ public struct DevicesTabView: View {
                     .foregroundColor(.white)
                 
                 if battery.isCharging {
-                    Text("CHARGING")
+                    Text("MENGISI")
                         .font(.system(size: 8, weight: .heavy, design: .rounded))
                         .foregroundColor(.black)
                         .padding(.horizontal, 5)
@@ -89,10 +89,10 @@ public struct DevicesTabView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 HStack(spacing: 2) {
-                    modeChip(title: "Output", icon: "speaker.wave.2.fill", selected: audioMode == 0) {
+                    modeChip(title: "Keluaran", icon: "speaker.wave.2.fill", selected: audioMode == 0) {
                         audioMode = 0
                     }
-                    modeChip(title: "Mic", icon: "mic.fill", selected: audioMode == 1) {
+                    modeChip(title: "Mik", icon: "mic.fill", selected: audioMode == 1) {
                         audioMode = 1
                     }
                 }
@@ -117,7 +117,7 @@ public struct DevicesTabView: View {
             let activeID = audioMode == 0 ? audio.defaultOutputID : audio.defaultInputID
             
             if devices.isEmpty {
-                Text("No audio devices detected")
+                Text("Tidak ada perangkat audio")
                     .font(.system(size: 10))
                     .foregroundColor(.white.opacity(0.4))
                     .padding(.vertical, 4)
@@ -178,13 +178,13 @@ public struct DevicesTabView: View {
     private var peripheralsSection: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text("Bluetooth Devices")
+                Text("Perangkat Bluetooth")
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundColor(.white.opacity(0.6))
                 
                 Spacer()
                 
-                Text("\(bluetooth.connectedDevices.count) connected")
+                Text("\(bluetooth.connectedDevices.count) terhubung")
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundColor(bluetooth.connectedDevices.isEmpty ? .white.opacity(0.35) : .green.opacity(0.85))
                 
@@ -196,7 +196,7 @@ public struct DevicesTabView: View {
                         .foregroundColor(.white.opacity(0.5))
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help("Refresh Bluetooth devices")
+                .help("Muat ulang perangkat Bluetooth")
             }
             .padding(.horizontal, 2)
             
@@ -205,7 +205,7 @@ public struct DevicesTabView: View {
                     Image(systemName: "wave.3.forward.circle")
                         .font(.system(size: 13))
                         .foregroundColor(.white.opacity(0.3))
-                    Text("No paired Bluetooth devices found")
+                    Text("Belum ada perangkat Bluetooth terpasang")
                         .font(.system(size: 10.5))
                         .foregroundColor(.white.opacity(0.45))
                     Spacer()
@@ -248,21 +248,21 @@ public struct DevicesTabView: View {
                         .lineLimit(1)
                     
                     if isBusy {
-                        Text(device.isConnected ? "Disconnecting…" : "Connecting…")
+                        Text(device.isConnected ? "Memutuskan…" : "Menghubungkan…")
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundColor(.yellow)
                     } else if device.isConnected {
                         if let pct = device.batteryPercent {
-                            Text("Connected · \(pct)%")
+                            Text("Terhubung · \(pct)%")
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundColor(pct <= 20 ? .orange : .green)
                         } else {
-                            Text("Connected")
+                            Text("Terhubung")
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundColor(.green)
                         }
                     } else {
-                        Text("Tap to Connect")
+                        Text("Hubungkan")
                             .font(.system(size: 9.5))
                             .foregroundColor(.white.opacity(0.42))
                     }
