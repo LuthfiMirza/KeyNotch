@@ -76,16 +76,15 @@ public final class FullScreenMonitorService: NSObject, ObservableObject {
     }
     
     public func evaluateFullScreenState() {
-        guard let screen = NSScreen.main else { return }
+        guard let screen = NotchScreen.shared.current else { return }
         
-        // Signal 1: Native macOS Space Type via SkyLight
-        // In macOS Mission Control / SkyLight, type 4 is ALWAYS a dedicated Full Screen Space
-        if isCurrentSpaceFullScreen() {
+        // Signal 1: the notch display's current Space is a native full-screen Space (SkyLight type 4)
+        if isCurrentSpaceFullScreen(on: screen) {
             setFullScreenState(true)
             return
         }
         
-        // Signal 2: Frontmost application window bounding box union
+        // Signal 2: the frontmost app's windows cover the notch display.
         // Handles multi-subwindow architectures like Google Chrome, which splits full-screen UI
         // into tab strip (top), toolbar, and web content instead of a single tall window.
         if isFrontAppCoveringScreen(screen: screen) {
@@ -96,21 +95,16 @@ public final class FullScreenMonitorService: NSObject, ObservableObject {
         setFullScreenState(false)
     }
     
-    private func isCurrentSpaceFullScreen() -> Bool {
+    private func isCurrentSpaceFullScreen(on screen: NSScreen) -> Bool {
         guard let getConn = getConn, let getSpaces = getSpaces else { return false }
         let cid = getConn()
         guard let displays = getSpaces(cid)?.takeRetainedValue() as? [[String: Any]] else { return false }
-        
-        for display in displays {
-            if let currentSpace = display["Current Space"] as? [String: Any],
-               let spaceType = currentSpace["type"] as? Int {
-                // Type 4 is macOS native FullScreen Space (Type 0 is standard desktop)
-                if spaceType == 4 {
-                    return true
-                }
-            }
-        }
-        return false
+        // With "Displays have separate Spaces" each display is listed by UUID; otherwise one entry, "Main".
+        let id = NotchScreen.id(of: screen)
+        let display = displays.first { ($0["Display Identifier"] as? String)?.caseInsensitiveCompare(id) == .orderedSame }
+            ?? (displays.count == 1 ? displays.first : nil)
+        guard let current = display?["Current Space"] as? [String: Any] else { return false }
+        return current["type"] as? Int == 4
     }
     
     private func isFrontAppCoveringScreen(screen: NSScreen) -> Bool {
@@ -123,47 +117,39 @@ public final class FullScreenMonitorService: NSObject, ObservableObject {
         guard let windowList = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return false
         }
-        
-        var fullWidthRects: [CGRect] = []
-        
-        for win in windowList {
-            guard let winPID = win[kCGWindowOwnerPID as String] as? pid_t, winPID == pid else { continue }
-            guard let boundsDict = win[kCGWindowBounds as String] as? [String: Any],
-                  let x = boundsDict["X"] as? CGFloat,
-                  let y = boundsDict["Y"] as? CGFloat,
-                  let w = boundsDict["Width"] as? CGFloat,
-                  let h = boundsDict["Height"] as? CGFloat else { continue }
-            
-            // Collect all windows of the frontmost app that span the screen width
-            if w >= screen.frame.width - 10 {
-                fullWidthRects.append(CGRect(x: x, y: y, width: w, height: h))
-            }
+        // Window bounds use top-left global coordinates measured from the menu-bar display
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? screen.frame.height
+        let target = CGRect(x: screen.frame.minX, y: primaryHeight - screen.frame.maxY,
+                            width: screen.frame.width, height: screen.frame.height)
+        let rects = windowList.compactMap { win -> CGRect? in
+            guard win[kCGWindowOwnerPID as String] as? pid_t == pid,
+                  let bounds = win[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+            return rect
         }
-        
-        guard !fullWidthRects.isEmpty else { return false }
-        
-        // Calculate the aggregate vertical span from top to bottom
-        let minY = fullWidthRects.map { $0.minY }.min() ?? 9999
-        let maxY = fullWidthRects.map { $0.maxY }.max() ?? -9999
-        let totalSpan = maxY - minY
-        
-        // Full screen check: starts at top edge (minY <= 4) and spans the entire screen height
-        if minY <= 4 && totalSpan >= screen.frame.height - 20 {
-            return true
+        return Self.covers(rects, screen: target)
+    }
+    
+    /// Windows spanning the whole width of `screen` that together reach from its top edge to its bottom.
+    static func covers(_ windows: [CGRect], screen: CGRect) -> Bool {
+        let wide = windows.filter {
+            $0.width >= screen.width - 10 && abs($0.minX - screen.minX) <= 10 && $0.intersects(screen)
         }
-        
-        return false
+        guard let top = wide.map(\.minY).min(), let bottom = wide.map(\.maxY).max() else { return false }
+        return top <= screen.minY + 4 && bottom - top >= screen.height - 20
     }
     
     private func setFullScreenState(_ active: Bool) {
+        // Every caller runs on the main thread. Comparing and setting in the same step means a quick
+        // true-then-false pair can no longer leave the notch stuck hidden.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.setFullScreenState(active) }
+            return
+        }
         guard isFullScreen != active else { return }
-        
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.isFullScreen = active
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-                IslandState.shared.isFullScreenAppActive = active
-            }
+        isFullScreen = active
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+            IslandState.shared.isFullScreenAppActive = active
         }
     }
     
