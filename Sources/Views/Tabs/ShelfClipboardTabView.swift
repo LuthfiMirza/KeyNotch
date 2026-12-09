@@ -20,7 +20,7 @@ public struct ShelfClipboardTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "square.and.arrow.down.on.square")
                             .font(.system(size: 10.5, weight: .semibold))
-                        Text("Files")
+                        Text("File")
                             .font(.system(size: 10.5, weight: .semibold))
                         if !shelf.stagedFiles.isEmpty {
                             Text("\(shelf.stagedFiles.count)")
@@ -44,7 +44,7 @@ public struct ShelfClipboardTabView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "doc.on.clipboard")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Clipboard")
+                        Text("Papan klip")
                             .font(.system(size: 11, weight: .semibold))
                         if !clipboard.history.isEmpty {
                             Text("\(clipboard.history.count)")
@@ -69,7 +69,7 @@ public struct ShelfClipboardTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "square.stack.3d.down.right.fill")
                             .font(.system(size: 10.5, weight: .semibold))
-                        Text("Queue")
+                        Text("Antrean")
                             .font(.system(size: 10.5, weight: .semibold))
                         if !clipboard.pasteQueue.isEmpty {
                             Text("\(clipboard.pasteQueue.count)")
@@ -97,7 +97,7 @@ public struct ShelfClipboardTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "terminal.fill")
                             .font(.system(size: 10, weight: .semibold))
-                        Text("Ports")
+                        Text("Port")
                             .font(.system(size: 10.5, weight: .semibold))
                         if !devTools.activePorts.isEmpty {
                             Text("\(devTools.activePorts.count)")
@@ -128,7 +128,7 @@ public struct ShelfClipboardTabView: View {
                             HStack(spacing: 3) {
                                 Image(systemName: transfer.isSimulatingDemo ? "stop.circle.fill" : "arrow.down.circle")
                                     .font(.system(size: 9, weight: .bold))
-                                Text(transfer.isSimulatingDemo ? "Stop Demo" : "Simulate DL")
+                                Text(transfer.isSimulatingDemo ? "Hentikan demo" : "Simulasi unduhan")
                                     .font(.system(size: 9, weight: .medium))
                             }
                             .foregroundColor(transfer.isSimulatingDemo ? .orange : Color.cyan)
@@ -141,7 +141,7 @@ public struct ShelfClipboardTabView: View {
                         
                         if !shelf.stagedFiles.isEmpty {
                             Button(action: { shelf.clearAll() }) {
-                                Text("Clear All")
+                                Text("Hapus semua")
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(.white.opacity(0.5))
                             }
@@ -158,7 +158,7 @@ public struct ShelfClipboardTabView: View {
                                 Image(systemName: clipboard.autoCleanPlainText ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundColor(clipboard.autoCleanPlainText ? .green : .white.opacity(0.4))
-                                Text("Clean Text")
+                                Text("Teks polos")
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundColor(clipboard.autoCleanPlainText ? .white : .white.opacity(0.5))
                             }
@@ -171,7 +171,7 @@ public struct ShelfClipboardTabView: View {
                         
                         if !clipboard.history.isEmpty {
                             Button(action: { clipboard.clearHistory() }) {
-                                Text("Clear")
+                                Text("Hapus")
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(.white.opacity(0.5))
                             }
@@ -187,7 +187,7 @@ public struct ShelfClipboardTabView: View {
                                 Image(systemName: clipboard.autoQueueMode ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundColor(clipboard.autoQueueMode ? .green : .white.opacity(0.4))
-                                Text("Auto-Queue")
+                                Text("Otomatis")
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundColor(clipboard.autoQueueMode ? .white : .white.opacity(0.5))
                             }
@@ -197,15 +197,16 @@ public struct ShelfClipboardTabView: View {
                             .clipShape(Capsule())
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("When ON, every Cmd+C is automatically added into Sequential Paste Queue")
+                        .help("Saat aktif, setiap Cmd+C otomatis masuk ke antrean tempel berurutan")
                         
                         if !clipboard.pasteQueue.isEmpty {
                             Button(action: { clipboard.clearQueue() }) {
-                                Text("Clear Queue")
+                                Text("Kosongkan")
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(.white.opacity(0.5))
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .help("Kosongkan antrean tempel")
                         }
                     }
                 } else if subTab == 3 {
@@ -213,7 +214,7 @@ public struct ShelfClipboardTabView: View {
                         HStack(spacing: 3) {
                             Image(systemName: "arrow.clockwise")
                                 .font(.system(size: 9, weight: .bold))
-                            Text(devTools.isScanning ? "Scanning…" : "Scan")
+                            Text(devTools.isScanning ? "Memindai…" : "Pindai")
                                 .font(.system(size: 9.5, weight: .semibold))
                         }
                         .foregroundColor(.purple)
@@ -270,11 +271,11 @@ public struct ShelfClipboardTabView: View {
                             .font(.system(size: transfer.primaryTransfer != nil ? 18 : 24))
                             .foregroundColor(isTargeted ? .blue : .white.opacity(0.6))
                         
-                        Text("Drag & drop files from Desktop or Finder")
+                        Text("Seret file dari Desktop atau Finder ke sini")
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundColor(.white)
                         
-                        Text("Instant staging area • Drag out anywhere • Image Convert & OCR")
+                        Text("Tempat singgah file • Seret keluar ke mana saja • Konversi gambar dan OCR")
                             .font(.system(size: 9.5))
                             .foregroundColor(.white.opacity(0.45))
                     }
@@ -389,7 +390,7 @@ public struct ShelfClipboardTabView: View {
                     .clipShape(Circle())
             }
             .buttonStyle(PlainButtonStyle())
-            .help("Show in Finder")
+            .help("Tampilkan di Finder")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -500,10 +501,10 @@ public struct ShelfClipboardTabView: View {
                     Image(systemName: "doc.on.clipboard")
                         .font(.system(size: 24))
                         .foregroundColor(.yellow.opacity(0.6))
-                    Text("No clipboard snippets yet")
+                    Text("Belum ada salinan")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white)
-                    Text("Copy any text in any app (⌘C or right-click).\nKeyNotch automatically records it here!")
+                    Text("Salin teks dari aplikasi apa pun (⌘C atau klik kanan).\nKeyNotch mencatatnya di sini.")
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.45))
                         .multilineTextAlignment(.center)
@@ -551,7 +552,7 @@ public struct ShelfClipboardTabView: View {
                 HStack(spacing: 3) {
                     Image(systemName: "plus")
                         .font(.system(size: 9, weight: .bold))
-                    Text("Queue")
+                    Text("Antre")
                         .font(.system(size: 9, weight: .semibold))
                 }
                 .foregroundColor(.white.opacity(0.8))
@@ -571,7 +572,7 @@ public struct ShelfClipboardTabView: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundColor(.green)
-                        Text("Copied")
+                        Text("Tersalin")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.green)
                     } else {
@@ -602,10 +603,10 @@ public struct ShelfClipboardTabView: View {
                     Image(systemName: "square.stack.3d.down.right")
                         .font(.system(size: 24))
                         .foregroundColor(.green.opacity(0.6))
-                    Text("Sequential Paste Queue is empty")
+                    Text("Antrean tempel masih kosong")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white)
-                    Text("Click '+ Queue' on any snippet or turn on 'Auto-Queue'.\nThen press ⌥⇧V anywhere to paste each item in order.")
+                    Text("Klik '+ Antre' pada salinan, atau nyalakan 'Antrean otomatis'.\nLalu tekan ⌥⇧V di mana saja untuk menempel satu per satu.")
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.45))
                         .multilineTextAlignment(.center)
@@ -622,7 +623,7 @@ public struct ShelfClipboardTabView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 10, weight: .bold))
-                                Text("Paste Next Snippet")
+                                Text("Tempel berikutnya")
                                     .font(.system(size: 11, weight: .bold))
                                 Text("(⌥⇧V)")
                                     .font(.system(size: 9, weight: .medium))
@@ -638,7 +639,7 @@ public struct ShelfClipboardTabView: View {
                         
                         Spacer()
                         
-                        Text("\(clipboard.pasteQueue.count) items ready")
+                        Text("\(clipboard.pasteQueue.count) item siap")
                             .font(.system(size: 10))
                             .foregroundColor(.white.opacity(0.5))
                     }
@@ -700,7 +701,7 @@ public struct ShelfClipboardTabView: View {
                         Image(systemName: "text.viewfinder")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(.cyan)
-                        Text("Screen OCR (⌥⇧O)")
+                        Text("OCR layar (⌥⇧O)")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(.white)
                     }
@@ -718,7 +719,7 @@ public struct ShelfClipboardTabView: View {
                         Image(systemName: "eyedropper.halffull")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(.orange)
-                        Text(devTools.lastPickedHex ?? "Color Picker")
+                        Text(devTools.lastPickedHex ?? "Pipet warna")
                             .font(.system(size: 10, weight: .semibold, design: .monospaced))
                             .foregroundColor(.white)
                     }
@@ -739,10 +740,10 @@ public struct ShelfClipboardTabView: View {
                     Image(systemName: "network.slash")
                         .font(.system(size: 16))
                         .foregroundColor(.white.opacity(0.25))
-                    Text(devTools.isScanning ? "Scanning localhost ports…" : "No active dev servers detected")
+                    Text(devTools.isScanning ? "Memindai port localhost…" : "Tidak ada server dev yang aktif")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.5))
-                    Text("Listening ports (:3000, :5173, :8000, :8080, …) appear here")
+                    Text("Port yang mendengarkan (:3000, :5173, :8000, :8080, …) tampil di sini")
                         .font(.system(size: 9.5))
                         .foregroundColor(.white.opacity(0.3))
                 }
@@ -782,7 +783,7 @@ public struct ShelfClipboardTabView: View {
                                     HStack(spacing: 3) {
                                         Image(systemName: "safari")
                                             .font(.system(size: 9, weight: .bold))
-                                        Text("Open")
+                                        Text("Buka")
                                             .font(.system(size: 9.5, weight: .bold))
                                     }
                                     .foregroundColor(.black)
@@ -804,7 +805,7 @@ public struct ShelfClipboardTabView: View {
                                         .clipShape(Circle())
                                 }
                                 .buttonStyle(PlainButtonStyle())
-                                .help("Kill PID \(item.pid)")
+                                .help("Hentikan PID \(item.pid)")
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
