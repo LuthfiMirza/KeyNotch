@@ -368,7 +368,7 @@ private struct GeneralSettingsSection: View {
                     Picker("", selection: $state.defaultTabRawValue) {
                         Text("Ingat tab terakhir").tag("last")
                         ForEach(state.visibleTabs) { tab in
-                            Text(tab.rawValue).tag(tab.rawValue)
+                            Text(tab.title).tag(tab.rawValue)
                         }
                     }
                     .labelsHidden()
@@ -378,11 +378,11 @@ private struct GeneralSettingsSection: View {
                 let standardTabs = IslandTab.allCases.filter { !$0.isOptional }
                 ForEach(Array(standardTabs.enumerated()), id: \.element.id) { idx, tab in
                     SettingsRow(
-                        title: "Tampilkan tab \(tab.rawValue)",
+                        title: "Tampilkan tab \(tab.title)",
                         subtitle: idx == standardTabs.count - 1 ? "Sedikitnya satu tab harus tetap terlihat" : nil,
                         showDivider: idx < standardTabs.count - 1
                     ) {
-                        Toggle("Tampilkan tab \(tab.rawValue)", isOn: Binding(
+                        Toggle("Tampilkan tab \(tab.title)", isOn: Binding(
                             get: { state.isTabEnabled(tab) },
                             set: { state.setTabEnabled(tab, enabled: $0) }
                         ))

@@ -12,6 +12,20 @@ public enum IslandTab: String, CaseIterable, Identifiable {
     case tasks = "Tugas"
     
     public var id: String { rawValue }
+
+    /// What people read. The raw value stays as it is because it is stored in preferences.
+    var title: String {
+        switch self {
+        case .controls: return "Kontrol"
+        case .music: return "Musik"
+        case .notes: return "Catatan"
+        case .devices: return "Perangkat"
+        case .shelf: return "Shelf"
+        case .ai: return "AI"
+        case .widgets: return "Widget"
+        case .tasks: return "Tugas"
+        }
+    }
     
     var isOptional: Bool { self == .widgets || self == .tasks }
 

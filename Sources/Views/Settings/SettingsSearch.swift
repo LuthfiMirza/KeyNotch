@@ -23,7 +23,7 @@ extension SettingsSection {
             "Cadangan pengaturan",
             "Ekspor pengaturan",
             "Impor pengaturan",
-        ] + IslandTab.allCases.filter { !$0.isOptional }.map { "Tampilkan tab \($0.rawValue)" }
+        ] + IslandTab.allCases.filter { !$0.isOptional }.map { "Tampilkan tab \($0.title)" }
         case .dailyInfo: return [
             "Kota (Custom / Bebas)",
             "Negara",

@@ -346,7 +346,7 @@ public struct NotchRootView: View {
                             .contentShape(Rectangle().size(width: 20, height: 16))
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help(tab == .notes ? "Catatan" : tab.rawValue)
+                        .help(tab.title)
                     }
                 }
                 
@@ -381,7 +381,7 @@ public struct NotchRootView: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.white.opacity(0.85))
                 
-                Text(state.selectedTab == .notes ? "Catatan" : state.selectedTab.rawValue)
+                Text(state.selectedTab.title)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
                 
