@@ -101,10 +101,10 @@ public struct ControlsMediaTabView: View {
                         Image(systemName: "video.slash.fill")
                             .font(.system(size: 20))
                             .foregroundColor(.white.opacity(0.45))
-                        Text("Camera permission required")
+                        Text("Izin kamera diperlukan")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(.white.opacity(0.65))
-                        Button("Open Camera Settings") {
+                        Button("Buka Pengaturan Kamera") {
                             LaunchAtLoginService.shared.openSystemSettings(.camera)
                         }
                         .font(.system(size: 10.5, weight: .semibold))
@@ -128,7 +128,7 @@ public struct ControlsMediaTabView: View {
                     Circle()
                         .fill(Color.green)
                         .frame(width: 6, height: 6)
-                    Text("Mirror Check")
+                    Text("Cek cermin")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(.white)
                 }
@@ -145,7 +145,7 @@ public struct ControlsMediaTabView: View {
                     HStack(spacing: 3) {
                         Image(systemName: "xmark")
                             .font(.system(size: 9, weight: .bold))
-                        Text("Done")
+                        Text("Selesai")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(.black)
@@ -255,11 +255,11 @@ public struct ControlsMediaTabView: View {
     }
     
     private var bluetoothSubtitle: String {
-        if !isBluetoothOn { return "Off" }
+        if !isBluetoothOn { return "Mati" }
         if let first = bluetooth.connectedDevices.first {
             return first
         }
-        return "On"
+        return "Aktif"
     }
     
     // MARK: - Row 2: Focus, Awake, Timer (3 Medium Squircle Cards)
@@ -284,10 +284,10 @@ public struct ControlsMediaTabView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Mirror")
+                        Text("Cermin")
                             .font(.system(size: 11.5, weight: .bold))
                             .foregroundColor(.white)
-                        Text("Check")
+                        Text("Cek")
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundColor(.white.opacity(0.55))
                     }
@@ -300,7 +300,7 @@ public struct ControlsMediaTabView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
             .buttonStyle(PlainButtonStyle())
-            .help("Quick camera mirror check before meetings")
+            .help("Cek tampilan kamera sebelum meeting")
             
             // 1-Click Screen OCR Card
             Button(action: {
@@ -333,7 +333,7 @@ public struct ControlsMediaTabView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
             .buttonStyle(PlainButtonStyle())
-            .help("Snip screen region & copy text (Option+Shift+O)")
+            .help("Pilih area layar lalu salin teksnya (Option+Shift+O)")
             
             // Awake Card (Caffeinate)
             Button(action: {
@@ -350,10 +350,10 @@ public struct ControlsMediaTabView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Awake")
+                        Text("Siaga")
                             .font(.system(size: 11.5, weight: .bold))
                             .foregroundColor(.white)
-                        Text(caffeinate.isCaffeinated ? "On" : "Off")
+                        Text(caffeinate.isCaffeinated ? "Aktif" : "Mati")
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundColor(.white.opacity(0.55))
                     }
@@ -385,7 +385,7 @@ public struct ControlsMediaTabView: View {
                         Text("Timer")
                             .font(.system(size: 11.5, weight: .bold))
                             .foregroundColor(.white)
-                        Text(pomodoro.isRunning ? pomodoro.formattedTime : "Start")
+                        Text(pomodoro.isRunning ? pomodoro.formattedTime : "Mulai")
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundColor(.white.opacity(0.55))
                     }
@@ -455,7 +455,7 @@ public struct ControlsMediaTabView: View {
                     .clipShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help(network.showInCompactNotch ? "Pin in compact notch is ON (click to disable)" : "Click to pin live network speed inside compact notch")
+                .help(network.showInCompactNotch ? "Disematkan di notch ringkas (klik untuk melepas)" : "Klik untuk menyematkan kecepatan jaringan di notch ringkas")
                 
                 // Ping Radar Pill - Click to ping immediate refresh
                 Button(action: {
@@ -475,7 +475,7 @@ public struct ControlsMediaTabView: View {
                     .clipShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help("Click to refresh Ping Latency Radar (TCP 1.1.1.1 / 8.8.8.8)")
+                .help("Klik untuk mengukur ulang latensi (TCP 1.1.1.1 / 8.8.8.8)")
                 
                 // Center Spy Guard Status / Test Pill
                 Button(action: {
@@ -484,7 +484,7 @@ public struct ControlsMediaTabView: View {
                     HStack(spacing: 3) {
                         Image(systemName: (privacy.isCameraInUse || privacy.isMicInUse) ? "shield.fill" : "shield")
                             .font(.system(size: 8.5, weight: .bold))
-                        Text((privacy.isCameraInUse || privacy.isMicInUse) ? "Guarding" : "Spy Guard")
+                        Text((privacy.isCameraInUse || privacy.isMicInUse) ? "Menjaga" : "Privasi")
                             .font(.system(size: 9.5, weight: .semibold))
                     }
                     .foregroundColor((privacy.isCameraInUse || privacy.isMicInUse) ? Color.green : Color.white.opacity(0.45))
@@ -494,7 +494,7 @@ public struct ControlsMediaTabView: View {
                     .clipShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle())
-                .help("Click to test Privacy Spy Guard")
+                .help("Klik untuk menguji penjaga privasi")
             }
             
             Spacer(minLength: 4)
@@ -556,7 +556,7 @@ public struct ControlsMediaTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: privacy.isMicMuted ? "mic.slash.fill" : "mic.fill")
                             .font(.system(size: 9, weight: .bold))
-                        Text(privacy.isMicMuted ? "Unmute" : "Mute Mic")
+                        Text(privacy.isMicMuted ? "Aktifkan mik" : "Bisukan mik")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(.white)
@@ -583,11 +583,11 @@ public struct ControlsMediaTabView: View {
     
     private var privacyStatusText: String {
         if privacy.isCameraInUse && privacy.isMicInUse {
-            return privacy.isMicMuted ? "Camera active • Mic muted" : "Camera & Microphone active"
+            return privacy.isMicMuted ? "Kamera aktif • Mik dibisukan" : "Kamera dan mikrofon aktif"
         } else if privacy.isCameraInUse {
-            return "Camera is currently recording"
+            return "Kamera sedang merekam"
         } else {
-            return privacy.isMicMuted ? "Microphone input is muted" : "Microphone is capturing audio"
+            return privacy.isMicMuted ? "Masukan mikrofon dibisukan" : "Mikrofon sedang merekam suara"
         }
     }
     
@@ -628,7 +628,7 @@ public struct ControlsMediaTabView: View {
             } else {
                 let p = interface.powerOn()
                 self.isWifiOn = p
-                self.wifiName = p ? "Wi-Fi On" : "Wi-Fi Off"
+                self.wifiName = p ? "Wi-Fi aktif" : "Wi-Fi mati"
             }
         } else {
             self.wifiName = "Wi-Fi"
