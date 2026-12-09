@@ -66,13 +66,26 @@ struct AgendaDay {
         return AgendaDay(allDay: selected.filter(\.allDay), timeline: rows.sorted { $0.start < $1.start })
     }
 
+    /// Where the "now" line goes: before the first row that starts after `now`, or after the last row.
+    func nowIndex(at now: Date) -> Int {
+        timeline.firstIndex { $0.start > now } ?? timeline.count
+    }
+
+    /// "2 jam 30 menit", "45 menit", "3 jam"
+    static func duration(_ seconds: TimeInterval) -> String {
+        let minutes = Int((seconds / 60).rounded())
+        let hours = minutes / 60, rest = minutes % 60
+        if hours == 0 { return "\(rest) menit" }
+        return rest == 0 ? "\(hours) jam" : "\(hours) jam \(rest) menit"
+    }
+
     static func time(_ date: Date) -> String {
         let components = Calendar.current.dateComponents([.hour, .minute], from: date)
         return String(format: "%02d.%02d", components.hour ?? 0, components.minute ?? 0)
     }
 }
 
-private extension AgendaDay.Row {
+extension AgendaDay.Row {
     var start: Date {
         switch self {
         case .event(let event): return event.start

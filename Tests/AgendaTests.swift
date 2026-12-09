@@ -40,6 +40,11 @@ struct AgendaTests {
         guard case .free(let fullDay) = empty.timeline[0] else { fatalError("Celah sepanjang jam agenda hilang") }
         assert(fullDay.start == date(8, 8) && fullDay.end == date(8, 22))
 
+        assert(day.nowIndex(at: date(8, 8, 30)) == 2, "garis sekarang sesudah celah pagi")
+        assert(day.nowIndex(at: date(7, 22)) == 0 && day.nowIndex(at: date(8, 23)) == day.timeline.count, "ujung")
+        assert(AgendaDay.duration(9000) == "2 jam 30 menit" && AgendaDay.duration(2700) == "45 menit"
+               && AgendaDay.duration(10800) == "3 jam", "durasi kosong")
+
         for flags in 0..<32 {
             let hasEvent = flags & 16 != 0
             let showsAgenda = CompactLayout.showsAgenda(hasEvent: hasEvent, meeting: flags & 8 != 0,
