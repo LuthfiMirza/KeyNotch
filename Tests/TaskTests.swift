@@ -38,6 +38,19 @@ struct TaskTests {
         assert(TaskCalendarPeriod.week.shift(date(8), by: 1, calendar: calendar) == date(15))
         let january = TaskCalendarPeriod.month.shift(date(31), by: 1, calendar: calendar)
         assert(calendar.component(.month, from: january) == 1 && calendar.component(.year, from: january) == 2027)
+        let sections = ReminderSections([today, yesterday, item("tanpa tanggal")], dayStart: date(8))
+        assert(sections.overdue.map(\.id) == ["terlambat"], "terlambat dipisah")
+        assert(sections.today.map(\.id) == ["hari ini", "tanpa tanggal"], "sisanya hari ini, urutan tetap")
+        let local = Calendar.current
+        let midnight = local.startOfDay(for: Date())
+        let timed = AppleReminderItem(id: "a", title: "a", list: "Kerja", due: local.date(byAdding: .hour, value: 15, to: midnight),
+                                      completedAt: nil, writable: true)
+        let dateOnly = AppleReminderItem(id: "b", title: "b", list: "Kerja", due: midnight, completedAt: nil, writable: true)
+        assert(ReminderSections.detail(timed, overdue: false) == "15.00", "jam bila ada")
+        assert(ReminderSections.detail(dateOnly, overdue: false) == "Kerja", "tanpa jam: nama daftar")
+        assert(ReminderSections.detail(AppleReminderItem(id: "c", title: "c", list: "Pribadi", due: nil, completedAt: nil, writable: true),
+                                       overdue: false) == "Pribadi", "tanpa tanggal: nama daftar")
+        assert(ReminderSections.detail(dateOnly, overdue: true) != "Kerja", "terlambat: tanggal")
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
         let daylight = calendar.date(from: DateComponents(year: 2026, month: 3, day: 8))!
         let dstWeek = TaskCalendarPeriod.week.days(around: daylight, calendar: calendar)!

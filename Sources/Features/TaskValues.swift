@@ -9,6 +9,27 @@ struct AppleReminderItem: Identifiable, Equatable {
     let writable: Bool
 }
 
+/// The Pengingat tab: overdue first, then today, each keeping the fetch order.
+struct ReminderSections {
+    let overdue: [AppleReminderItem]
+    let today: [AppleReminderItem]
+
+    init(_ items: [AppleReminderItem], dayStart: Date) {
+        overdue = items.filter { $0.due.map { $0 < dayStart } == true }
+        today = items.filter { !($0.due.map { $0 < dayStart } == true) }
+    }
+
+    /// Right-hand detail: the due time when the reminder has one, otherwise its list.
+    static func detail(_ item: AppleReminderItem, overdue: Bool, calendar: Calendar = .current) -> String {
+        guard let due = item.due else { return item.list }
+        if overdue {
+            return due.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "id_ID")))
+        }
+        let parts = calendar.dateComponents([.hour, .minute], from: due)
+        return parts.hour == 0 && parts.minute == 0 ? item.list : AgendaDay.time(due)
+    }
+}
+
 struct TaskDay {
     let pending: [AppleReminderItem]
     let completed: [AppleReminderItem]
