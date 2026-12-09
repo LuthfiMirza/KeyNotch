@@ -85,12 +85,12 @@ public struct MusicTabView: View {
                 artworkView(size: 48, cornerRadius: 10)
                 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(media.title.isEmpty ? "No Media Playing" : media.title)
+                    Text(media.title.isEmpty ? "Tidak ada yang diputar" : media.title)
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(1)
                     
-                    Text(media.artist.isEmpty ? "Audio playback will appear here" : media.artist)
+                    Text(media.artist.isEmpty ? "Musik yang diputar tampil di sini" : media.artist)
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundColor(.white.opacity(0.65))
                         .lineLimit(1)
@@ -138,7 +138,7 @@ public struct MusicTabView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "quote.bubble.fill")
                             .font(.system(size: 10.5, weight: .bold))
-                        Text("Lyrics")
+                        Text("Lirik")
                             .font(.system(size: 11.5, weight: .bold))
                     }
                     .foregroundColor(.white)
@@ -278,12 +278,12 @@ public struct MusicTabView: View {
                 artworkView(size: 52, cornerRadius: 11)
                 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(media.title.isEmpty ? "No Media Playing" : media.title)
+                    Text(media.title.isEmpty ? "Tidak ada yang diputar" : media.title)
                         .font(.system(size: 15.5, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(1)
                     
-                    Text(media.artist.isEmpty ? "Audio playback will appear here" : media.artist)
+                    Text(media.artist.isEmpty ? "Musik yang diputar tampil di sini" : media.artist)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(.white.opacity(0.65))
                         .lineLimit(1)
@@ -301,7 +301,7 @@ public struct MusicTabView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "quote.bubble.fill")
                             .font(.system(size: 11, weight: .bold))
-                        Text("Lyrics")
+                        Text("Lirik")
                             .font(.system(size: 11.5, weight: .bold))
                     }
                     .foregroundColor(.white)
