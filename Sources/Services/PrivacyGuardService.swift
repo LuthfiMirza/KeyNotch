@@ -155,8 +155,8 @@ public final class PrivacyGuardService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: isMicMuted ? "Microphone Muted" : "Microphone Active",
-                subtitle: isMicMuted ? "Audio input cut" : "Transmitting audio",
+                title: isMicMuted ? "Mikrofon dibisukan" : "Mikrofon aktif",
+                subtitle: isMicMuted ? "Masukan suara diputus" : "Suara sedang terekam",
                 iconName: isMicMuted ? "mic.slash.fill" : "mic.fill",
                 isSuccess: !isMicMuted
             ),
@@ -176,8 +176,8 @@ public final class PrivacyGuardService: ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(
                     type: .custom,
-                    title: "Privacy Spy Guard Active",
-                    subtitle: "Zoom is accessing Camera & Mic",
+                    title: "Penjaga privasi aktif",
+                    subtitle: "Zoom memakai kamera dan mikrofon",
                     iconName: "video.fill",
                     isSuccess: true
                 ),

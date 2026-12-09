@@ -142,8 +142,8 @@ public final class ClipboardService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: autoCleanPlainText ? "Plain-Text Cleaner ON" : "Plain-Text Cleaner OFF",
-                subtitle: autoCleanPlainText ? "Formatting automatically stripped" : "Preserving rich text & styling",
+                title: autoCleanPlainText ? "Teks polos: aktif" : "Teks polos: mati",
+                subtitle: autoCleanPlainText ? "Format dibuang otomatis" : "Format dan gaya teks dipertahankan",
                 iconName: autoCleanPlainText ? "text.badge.checkmark" : "text.alignleft",
                 isSuccess: autoCleanPlainText
             ),
@@ -159,8 +159,8 @@ public final class ClipboardService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: autoQueueMode ? "Auto-Queue ON" : "Auto-Queue OFF",
-                subtitle: autoQueueMode ? "Next copied items auto-queue" : "Manual queue mode",
+                title: autoQueueMode ? "Antrean otomatis: aktif" : "Antrean otomatis: mati",
+                subtitle: autoQueueMode ? "Salinan berikutnya masuk antrean" : "Antrean manual",
                 iconName: "square.stack.3d.down.right.fill",
                 isSuccess: autoQueueMode
             ),
@@ -209,11 +209,11 @@ public final class ClipboardService: ObservableObject {
                 IslandState.shared.triggerHUD(
                     HUDPayload(
                         type: .custom,
-                        title: "Queued for Sequential Paste",
+                        title: "Masuk antrean tempel",
                         subtitle: trimmed,
                         iconName: "square.stack.3d.down.right.fill",
                         value: Float(self.pasteQueue.count),
-                        rightDetail: "#\(self.pasteQueue.count) in Queue"
+                        rightDetail: "#\(self.pasteQueue.count) di antrean"
                     ),
                     duration: 1.2
                 )
@@ -265,11 +265,11 @@ public final class ClipboardService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: "Added to Paste Queue",
+                title: "Ditambahkan ke antrean tempel",
                 subtitle: item.content,
                 iconName: "square.stack.3d.down.right.fill",
                 value: Float(pasteQueue.count),
-                rightDetail: "#\(pasteQueue.count) in Queue"
+                rightDetail: "#\(pasteQueue.count) di antrean"
             ),
             duration: 1.0
         )
@@ -296,8 +296,8 @@ public final class ClipboardService: ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(
                     type: .custom,
-                    title: "Paste Queue Empty",
-                    subtitle: "Add items in Shelf > Clipboard",
+                    title: "Antrean tempel kosong",
+                    subtitle: "Tambahkan dari Shelf > Papan klip",
                     iconName: "tray",
                     isSuccess: false
                 ),
@@ -322,7 +322,7 @@ public final class ClipboardService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: "Primed for Paste (Cmd+V)",
+                title: "Siap ditempel (Cmd+V)",
                 subtitle: nextItem.content,
                 iconName: "doc.on.clipboard.fill",
                 value: remaining > 0 ? Float(remaining) : 1.0,

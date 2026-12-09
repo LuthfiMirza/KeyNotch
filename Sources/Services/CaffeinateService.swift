@@ -32,8 +32,8 @@ public final class CaffeinateService: ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(
                     type: .custom,
-                    title: "Caffeinate Active",
-                    subtitle: "Sleep prevented",
+                    title: "Mac tetap menyala",
+                    subtitle: "Mac tidak akan tidur",
                     iconName: "cup.and.saucer.fill",
                     isSuccess: true
                 )
@@ -52,8 +52,8 @@ public final class CaffeinateService: ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(
                     type: .custom,
-                    title: "Caffeinate Disabled",
-                    subtitle: "Normal sleep restored",
+                    title: "Mac boleh tidur lagi",
+                    subtitle: "Pengaturan tidur kembali normal",
                     iconName: "cup.and.saucer",
                     isSuccess: false
                 )

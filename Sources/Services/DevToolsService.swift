@@ -117,7 +117,7 @@ public final class DevToolsService: ObservableObject {
                 IslandState.shared.triggerHUD(
                     HUDPayload(
                         type: .custom,
-                        title: "Color Copied",
+                        title: "Warna disalin",
                         subtitle: hex,
                         iconName: "eyedropper.halffull",
                         isSuccess: true
@@ -205,8 +205,8 @@ public final class DevToolsService: ObservableObject {
                 IslandState.shared.triggerHUD(
                     HUDPayload(
                         type: .custom,
-                        title: "Killed Process :\(port)",
-                        subtitle: "PID \(pid) terminated",
+                        title: "Proses :\(port) dihentikan",
+                        subtitle: "PID \(pid) berhenti",
                         iconName: "xmark.circle.fill",
                         isSuccess: true
                     )
@@ -264,7 +264,7 @@ public final class DevToolsService: ObservableObject {
             IslandState.shared.triggerHUD(
                 HUDPayload(
                     type: .custom,
-                    title: succeeded ? "Command Finished" : "Command Failed (exit \(exitCode))",
+                    title: succeeded ? "Perintah selesai" : "Perintah gagal (kode \(exitCode))",
                     subtitle: durText.isEmpty ? shortCmd : "\(shortCmd) · \(durText)",
                     iconName: succeeded ? "terminal.fill" : "exclamationmark.triangle.fill",
                     isSuccess: succeeded
@@ -343,8 +343,8 @@ public final class DevToolsService: ObservableObject {
         IslandState.shared.triggerHUD(
             HUDPayload(
                 type: .custom,
-                title: "Terminal Hook Installed",
-                subtitle: "Notifies on commands ≥ \(terminalMinDuration)s (open new tab)",
+                title: "Pemantau terminal terpasang",
+                subtitle: "Memberi tahu untuk perintah ≥ \(terminalMinDuration) dtk (buka tab baru)",
                 iconName: "terminal.fill",
                 isSuccess: true
             ),
