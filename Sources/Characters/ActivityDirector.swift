@@ -137,7 +137,7 @@ final class ActivityDirector {
         )
         let calendar = Calendar.autoupdatingCurrent
         let performers = state.characterRoster.scenePerformers
-        let visible = !visibility.shouldHide && NSScreen.main != nil
+        let visible = !visibility.shouldHide && NotchScreen.shared.current != nil
         if !visible, manualUntil != nil {
             manualUntil = nil
             panel.hide()

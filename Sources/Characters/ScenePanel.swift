@@ -17,7 +17,7 @@ final class ScenePanel {
         hide()
         let visibility = CharacterVisibility { [weak self] in self?.refresh() }
         if let reason = visibility.hideReason { return reason }
-        guard let screen = NSScreen.main else { return "Layar tidak tersedia." }
+        guard let screen = NotchScreen.shared.current else { return "Layar tidak tersedia." }
 
         let content = content()
         let panel = NSPanel(contentRect: frame(on: screen, size: content.frame.size),
@@ -45,7 +45,7 @@ final class ScenePanel {
 
     private func refresh() {
         guard let panel = panel else { return }
-        guard visibility?.shouldHide == false, let screen = NSScreen.main else {
+        guard visibility?.shouldHide == false, let screen = NotchScreen.shared.current else {
             let notify = onObscured
             hide()
             notify?()

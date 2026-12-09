@@ -50,7 +50,7 @@ public final class NotchWindowController: NSObject {
     // MARK: - Frame & Position
     
     private func calculateWindowFrame() -> NSRect {
-        guard let screen = NSScreen.main else {
+        guard let screen = NotchScreen.shared.current else {
             return NSRect(x: 100, y: 500, width: maxPanelWidth, height: maxPanelHeight)
         }
         
@@ -75,6 +75,27 @@ public final class NotchWindowController: NSObject {
                     IslandState.shared.updateScreenMetrics()
                     self?.recenter()
                 }
+            }
+            .store(in: &cancellables)
+
+        // The chosen display changed (setting, plug/unplug, or the pointer moved to another display)
+        NotchScreen.shared.moved
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in
+                IslandState.shared.updateScreenMetrics()
+                self?.recenter()
+                FullScreenMonitorService.shared.evaluateFullScreenState()
+            }
+            .store(in: &cancellables)
+
+        // A swipe to another Space can leave the panel behind even though it joins all Spaces;
+        // put it back in front whenever it should be showing.
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                let state = IslandState.shared
+                guard let panel = self?.panel, !state.isHidden, !state.shouldHideForFullScreen else { return }
+                panel.orderFrontRegardless()
             }
             .store(in: &cancellables)
     }
@@ -276,7 +297,7 @@ public final class NotchWindowController: NSObject {
     }
     
     private func activeNotchScreenRect() -> NSRect {
-        guard let screen = panel?.screen ?? NSScreen.main else { return .zero }
+        guard let screen = NotchScreen.shared.current ?? panel?.screen else { return .zero }
         let state = IslandState.shared
         
         if state.isHidden || state.shouldHideForFullScreen {
@@ -344,7 +365,8 @@ public final class NotchWindowController: NSObject {
 
     private func handleCursorLocation(_ location: NSPoint, isDragging: Bool) {
         autoreleasepool {
-            guard panel != nil, let screen = panel?.screen ?? NSScreen.main else { return }
+            NotchScreen.shared.cursorMoved(to: location)
+            guard panel != nil, let screen = NotchScreen.shared.current ?? panel?.screen else { return }
             let state = IslandState.shared
             let activeRect = activeNotchScreenRect()
             

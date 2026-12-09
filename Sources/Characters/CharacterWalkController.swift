@@ -72,7 +72,7 @@ final class CharacterWalkController {
 
         let state = IslandState.shared
         let walkers = state.characterRoster.characters.filter(\.onDesktop)
-        guard !walkers.isEmpty, let screen = NSScreen.main else { remove(); return }
+        guard !walkers.isEmpty, let screen = NotchScreen.shared.current else { remove(); return }
         let size = NSSize(width: CGFloat(SpriteArt.smallWidth) / 2, height: CGFloat(SpriteArt.smallHeight) / 2)
         let height = max(screen.frame.maxY - screen.visibleFrame.maxY, size.height + 2)
         let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - height, width: screen.frame.width, height: height)

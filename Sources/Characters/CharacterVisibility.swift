@@ -54,6 +54,9 @@ final class CharacterVisibility {
         changes(ProfileService.shared.$stored.removeDuplicates())
         changes(PrivacyGuardService.shared.$isCameraInUse.removeDuplicates())
         notice(.default, NSApplication.didChangeScreenParametersNotification)
+        NotchScreen.shared.moved.receive(on: DispatchQueue.main)
+            .sink { onChange() }
+            .store(in: &observations)
         notice(.default, Notification.Name.NSProcessInfoPowerStateDidChange)
         notice(workspace, NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
         notice(workspace, NSWorkspace.screensDidSleepNotification) { [weak self] in self?.screenAsleep = true }

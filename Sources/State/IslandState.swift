@@ -261,7 +261,7 @@ public final class IslandState: ObservableObject {
     }
     
     public func updateScreenMetrics() {
-        guard let screen = NSScreen.main else { return }
+        guard let screen = NotchScreen.shared.current else { return }
         
         var hasNotch = false
         var height: CGFloat = 36
