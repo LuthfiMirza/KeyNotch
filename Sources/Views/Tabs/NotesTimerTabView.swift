@@ -8,6 +8,7 @@ public struct NotesTimerTabView: View {
     @State private var section = "Catatan"
     @State private var newNoteText: String = ""
     @State private var hoveredNote: UUID?
+    @State private var addingEvent = false
     
     public init() {}
     
@@ -15,7 +16,7 @@ public struct NotesTimerTabView: View {
         VStack(spacing: 8) {
             sectionBar
             if section == "Agenda" {
-                AgendaTabView()
+                AgendaTabView(addingEvent: $addingEvent)
             } else if section == "Pengingat", let module = modules.module(AppleRemindersModule.id) as? AppleRemindersModule {
                 AppleRemindersTabView(module: module)
             } else {
@@ -40,6 +41,23 @@ public struct NotesTimerTabView: View {
                 sectionButton("Pengingat", tag: "Pengingat")
             }
             Spacer()
+            if section == "Agenda" {
+                Text(calendar.agendaDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "id_ID"))))
+                    .font(.system(size: 10.5))
+                    .foregroundColor(.white.opacity(0.45))
+                if calendar.hasCalendarAccess {
+                    Button(action: { addingEvent.toggle() }) {
+                        Image(systemName: addingEvent ? "xmark" : "plus")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.7))
+                            .frame(width: 20, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .help(addingEvent ? "Batal" : "Tambah acara")
+                    .accessibilityLabel(addingEvent ? "Batal tambah acara" : "Tambah acara")
+                }
+            }
             if section == "Catatan" && reminders.completedCount > 0 {
                 Button("Hapus yang selesai") {
                     withAnimation { reminders.clearCompleted() }

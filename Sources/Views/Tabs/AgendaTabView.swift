@@ -2,68 +2,129 @@ import SwiftUI
 
 struct AgendaTabView: View {
     @ObservedObject private var calendar = CalendarMeetingService.shared
-    @State private var addingEvent = false
+    @Binding var addingEvent: Bool
 
     var body: some View {
         Group {
             if calendar.hasCalendarAccess && addingEvent {
                 QuickEventForm(calendar: calendar) { addingEvent = false }
             } else if calendar.hasCalendarAccess {
-                let day = AgendaDay.make(from: calendar.agendaEvents, on: calendar.agendaDate,
-                                         hidden: calendar.hiddenCalendars)
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        Spacer()
-                        Button("Tambah acara") { addingEvent = true }
-                    }
-                    agendaList(day)
-                }
+                agendaList(AgendaDay.make(from: calendar.agendaEvents, on: calendar.agendaDate,
+                                          hidden: calendar.hiddenCalendars))
             } else {
                 Text("Izinkan akses Kalender di Pengaturan Sistem untuk melihat agenda.")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.5))
+                    .padding(.top, 30)
+                    .frame(maxWidth: .infinity)
             }
         }
-        .font(.system(size: 11))
+        .font(.system(size: 11.5))
         .onAppear { calendar.setAgendaVisible(true) }
         .onDisappear { calendar.setAgendaVisible(false) }
     }
 
     private func agendaList(_ day: AgendaDay) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(day.allDay) { eventRow($0) }
-                ForEach(day.timeline) { row in
-                    switch row {
-                    case .event(let event):
-                        eventRow(event)
-                    case .free(let gap):
-                        Label("Kosong \(AgendaDay.time(gap.start))–\(AgendaDay.time(gap.end))", systemImage: "clock")
-                            .foregroundColor(.secondary)
+        let now = calendar.agendaDate
+        let nowIndex = day.nowIndex(at: now)
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(day.allDay) { event in
+                        HStack(spacing: 6) {
+                            Circle().fill(Color(cgColor: event.calendar.color)).frame(width: 6, height: 6)
+                            Text("Sepanjang hari · \(event.title)").lineLimit(1)
+                        }
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.55))
+                        .padding(.bottom, 4)
                     }
+                    ForEach(Array(day.timeline.enumerated()), id: \.element.id) { index, row in
+                        if index == nowIndex { nowLine(now).id("now") }
+                        switch row {
+                        case .event(let event): eventRow(event, now: now)
+                        case .free(let gap): freeRow(gap)
+                        }
+                    }
+                    if nowIndex == day.timeline.count { nowLine(now).id("now") }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .onAppear { proxy.scrollTo("now", anchor: .top) }
         }
     }
 
-    private func eventRow(_ event: AgendaEvent) -> some View {
-        HStack(spacing: 7) {
-            Circle().fill(Color(cgColor: event.calendar.color)).frame(width: 7, height: 7)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.title).fontWeight(.semibold).lineLimit(1)
-                let time = event.allDay ? "Sepanjang hari" : "\(AgendaDay.time(event.start))–\(AgendaDay.time(event.end))"
-                Text("\(time) · \(event.calendar.title)").foregroundColor(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if event.isOngoing(at: calendar.agendaDate) {
-                Text("Berlangsung").foregroundColor(.green)
-            }
-            if let meeting = event.meeting {
-                Button("Gabung") { calendar.joinMeeting(meeting) }
-            }
+    private func timeColumn(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+            .foregroundColor(color)
+            .frame(width: 40, alignment: .leading)
+    }
+
+    private func nowLine(_ now: Date) -> some View {
+        HStack(spacing: 0) {
+            timeColumn(AgendaDay.time(now), color: .accentColor)
+            Circle().fill(Color.accentColor).frame(width: 5, height: 5)
+            Rectangle().fill(Color.accentColor).frame(height: 1)
+        }
+        .frame(height: 16)
+        .accessibilityLabel("Sekarang \(AgendaDay.time(now))")
+    }
+
+    private func freeRow(_ gap: DateInterval) -> some View {
+        HStack(spacing: 0) {
+            timeColumn("", color: .clear)
+            Text("Kosong \(AgendaDay.duration(gap.duration))")
+                .font(.system(size: 10.5))
+                .foregroundColor(.white.opacity(0.35))
+                .padding(.leading, 12)
         }
         .padding(.vertical, 3)
+        .help("\(AgendaDay.time(gap.start))–\(AgendaDay.time(gap.end))")
+    }
+
+    private func eventRow(_ event: AgendaEvent, now: Date) -> some View {
+        let past = event.end <= now
+        let ongoing = event.isOngoing(at: now)
+        let tint = Color(cgColor: event.calendar.color)
+        let detail = event.meeting.map { "s.d. \(AgendaDay.time(event.end)) · \($0.platform == .other ? "Panggilan video" : $0.platform.rawValue)" }
+            ?? "s.d. \(AgendaDay.time(event.end)) · \(event.calendar.title)"
+        return HStack(alignment: .top, spacing: 0) {
+            timeColumn(AgendaDay.time(event.start), color: .white.opacity(past ? 0.3 : 0.9))
+                .padding(.top, 5)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(event.title)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .lineLimit(1)
+                    Text(detail)
+                        .font(.system(size: 10.5))
+                        .foregroundColor(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if let meeting = event.meeting, !past {
+                    Button(action: { calendar.joinMeeting(meeting) }) {
+                        Text("Gabung")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.green)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+            .padding(.leading, 9)
+            .padding(.trailing, 6)
+            .padding(.vertical, 4)
+            .background(ongoing ? tint.opacity(0.16) : Color.clear)
+            .overlay(Rectangle().fill(tint).frame(width: 3), alignment: .leading)
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        }
+        .opacity(past ? 0.45 : 1)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(ongoing ? "Berlangsung" : past ? "Sudah lewat" : "")
     }
 }
 
