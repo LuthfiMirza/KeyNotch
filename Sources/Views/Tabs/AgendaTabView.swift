@@ -26,30 +26,33 @@ struct AgendaTabView: View {
     private func agendaList(_ day: AgendaDay) -> some View {
         let now = calendar.agendaDate
         let nowIndex = day.nowIndex(at: now)
-        return ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(day.allDay) { event in
-                        HStack(spacing: 6) {
-                            Circle().fill(Color(cgColor: event.calendar.color)).frame(width: 6, height: 6)
-                            Text("Sepanjang hari · \(event.title)").lineLimit(1)
-                        }
-                        .font(.system(size: 11))
-                        .foregroundColor(.white.opacity(0.55))
-                        .padding(.bottom, 4)
-                    }
-                    ForEach(Array(day.timeline.enumerated()), id: \.element.id) { index, row in
-                        if index == nowIndex { nowLine(now).id("now") }
-                        switch row {
-                        case .event(let event): eventRow(event, now: now)
-                        case .free(let gap): freeRow(gap)
-                        }
-                    }
-                    if nowIndex == day.timeline.count { nowLine(now).id("now") }
+        return VStack(alignment: .leading, spacing: 4) {
+            // All-day items stay pinned above the schedule so scrolling to "now" never hides them
+            ForEach(day.allDay) { event in
+                HStack(spacing: 6) {
+                    Circle().fill(Color(cgColor: event.calendar.color)).frame(width: 6, height: 6)
+                    Text("Sepanjang hari · \(event.title)").lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.55))
             }
-            .onAppear { proxy.scrollTo("now", anchor: .top) }
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(day.timeline.enumerated()), id: \.element.id) { index, row in
+                            if index == nowIndex { nowLine(now).id("now") }
+                            switch row {
+                            case .event(let event): eventRow(event, now: now)
+                            case .free(let gap): freeRow(gap)
+                            }
+                        }
+                        if nowIndex == day.timeline.count { nowLine(now).id("now") }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // Keep the row just before "now" in view as well
+                .onAppear { proxy.scrollTo("now", anchor: UnitPoint(x: 0.5, y: 0.4)) }
+            }
         }
     }
 
