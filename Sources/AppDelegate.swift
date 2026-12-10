@@ -143,7 +143,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         
         guard let button = statusItem.button else { return }
-        button.title = "🏝️"
+        button.image = MenuBarIcon.image
+        button.toolTip = "KeyNotch"
         button.target = self
         button.action = #selector(statusItemAction(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
