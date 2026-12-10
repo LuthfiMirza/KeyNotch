@@ -79,24 +79,11 @@ public struct SettingsRootView: View {
     private var sidebarView: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.15, green: 0.16, blue: 0.20), Color.black],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .stroke(Color.primary.opacity(0.14), lineWidth: 1)
-                        )
-                        .frame(width: 34, height: 34)
-                    
-                    Text("🏝️")
-                        .font(.system(size: 18))
-                }
+                // The artwork already carries the macOS icon margin, so no extra background
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
                 
                 VStack(alignment: .leading, spacing: 1) {
                     Text("KeyNotch")
