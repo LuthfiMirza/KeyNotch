@@ -1,6 +1,7 @@
 ---
 import { t, type Lang } from '../i18n';
 import Base from '../layouts/Base.astro';
+import { releaseEndpoint } from '../scripts/release';
 import '../styles/content.css';
 
 interface Props {
@@ -77,7 +78,7 @@ const sections = [
     <section aria-labelledby="website-title">
       <h2 id="website-title">{t(lang, 'privacyWebsite')}</h2>
       <p>{t(lang, 'privacyWebsiteData')}</p>
-      <p><code>https://api.github.com/repos/LuthfiMirza/KeyNotch/releases/latest</code></p>
+      <p><code>{releaseEndpoint}</code></p>
     </section>
 
     <section aria-labelledby="contact-title">

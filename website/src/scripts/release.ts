@@ -1,4 +1,4 @@
-const endpoint = 'https://api.github.com/repos/LuthfiMirza/KeyNotch/releases/latest';
+export const releaseEndpoint = 'https://api.github.com/repos/LuthfiMirza/KeyNotch/releases?per_page=100';
 const releasePath = '/luthfimirza/keynotch/releases/download/';
 const cacheKey = 'keynotch:latest-release';
 
@@ -44,21 +44,31 @@ export async function loadRelease() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(releaseEndpoint, {
       credentials: 'omit',
       signal: controller.signal,
     });
     if (!response.ok) return;
     const data: unknown = await response.json();
-    const release = parseRelease(data);
-    if (release) {
+    if (!Array.isArray(data)) return;
+
+    let newest: ReturnType<typeof parseRelease>;
+    let snapshot: unknown;
+    for (const entry of data) {
+      const candidate = parseRelease(entry);
+      if (candidate && (!newest || Date.parse(candidate.date) > Date.parse(newest.date))) {
+        newest = candidate;
+        snapshot = entry;
+      }
+    }
+    if (newest) {
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify({ data, expires: Date.now() + 300_000 }));
+        sessionStorage.setItem(cacheKey, JSON.stringify({ data: snapshot, expires: Date.now() + 300_000 }));
       } catch {
         // Caching is optional.
       }
     }
-    return release;
+    return newest;
   } catch {
     // The pre-rendered Releases link remains available.
   } finally {

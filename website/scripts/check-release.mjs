@@ -18,9 +18,14 @@ const release = {
 let hits = 0;
 globalThis.fetch = async (target, options) => {
   hits++;
-  assert.equal(target, 'https://api.github.com/repos/LuthfiMirza/KeyNotch/releases/latest');
+  assert.equal(target, 'https://api.github.com/repos/LuthfiMirza/KeyNotch/releases?per_page=100');
   assert.equal(options.credentials, 'omit');
-  return Response.json(release);
+  return Response.json([
+    { ...release, tag_name: 'v0.9.0', published_at: '2026-10-01T00:00:00Z' },
+    { ...release, tag_name: 'v2.0.0', published_at: '2026-12-08T00:00:00Z', prerelease: true },
+    release,
+    { ...release, tag_name: 'v1.1.0', published_at: '2026-12-08T00:00:00Z', assets: [] },
+  ]);
 };
 assert.deepEqual(await loadRelease(), {
   version: release.tag_name,
@@ -31,6 +36,8 @@ assert.ok(await loadRelease());
 assert.equal(hits, 1);
 
 storage.clear();
+globalThis.fetch = async () => Response.json([]);
+assert.equal(await loadRelease(), undefined);
 for (const status of [404, 403]) {
   globalThis.fetch = async () => new Response(null, { status });
   assert.equal(await loadRelease(), undefined);

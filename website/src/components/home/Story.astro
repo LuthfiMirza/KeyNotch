@@ -25,11 +25,11 @@ const { lang } = Astro.props;
 
     <div class="hero-device">
       <Laptop lang={lang} preview />
+      <p class="hero-sample">{t(lang, 'sample')}</p>
     </div>
 
     <div class="animated-story">
       <div class="fit"><Laptop lang={lang} /></div>
-      <div class="vig" aria-hidden="true"></div>
       <Chapters lang={lang} animated />
       <div class="rail" aria-hidden="true">
         <i data-rail="hero" class="on"></i>
@@ -57,11 +57,23 @@ const { lang } = Astro.props;
 </script>
 
 <style>
+  .home-story {
+    --story-stage-height: calc(100vh - var(--nav-height));
+    --story-distance: 1000vh;
+    --story-device-top: max(24px, calc((var(--story-stage-height) - 480px) * .23));
+    --story-screen-height: clamp(calc(304 * var(--notch-scale)), 46vh, 460px);
+    --story-bezel: clamp(3px, .9vw, 12px);
+    --story-base: clamp(6px, 1.2vw, 16px);
+  }
+
+  @supports (height: 100svh) {
+    .home-story { --story-stage-height: calc(100svh - var(--nav-height)); }
+  }
+
   .stage {
     position: relative;
     overflow: hidden;
-    min-height: calc(100vh - var(--nav-height));
-    min-height: calc(100svh - var(--nav-height));
+    min-height: var(--story-stage-height);
     padding: clamp(32px, 7vh, 68px) 20px 24px;
   }
 
@@ -91,18 +103,29 @@ const { lang } = Astro.props;
   }
 
   .hero-device { position: relative; margin: 30px auto 0; }
+  .hero-sample { text-align: center; color: var(--mute); font-size: 12px; }
   .animated-story { display: none; }
   .static-outro { padding: 60px 20px; }
 
+  .home-story[data-motion] { min-height: calc(var(--story-stage-height) + var(--story-distance)); }
+
   .home-story[data-motion] .stage {
-    height: calc(100vh - var(--nav-height));
-    height: calc(100svh - var(--nav-height));
+    position: sticky;
+    top: var(--nav-height);
+    height: var(--story-stage-height);
   }
 
   .home-story[data-motion] .hero-device,
   .home-story[data-motion] .static-story { display: none; }
 
   .home-story[data-motion] .animated-story { display: block; }
+
+  @media (prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width: 320px) {
+    .static-story {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 3600px;
+    }
+  }
 
   .outro-copy {
     position: absolute;
@@ -114,20 +137,10 @@ const { lang } = Astro.props;
   .fit {
     position: absolute;
     left: 50%;
-    top: 50%;
-    width: 1100px;
-    height: 660px;
+    top: var(--story-device-top);
+    transform: translateX(-50%);
+    width: min(900px, calc(100% - 18px));
     z-index: 2;
-  }
-
-  .vig {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    background: linear-gradient(to top, #050608 0%, rgba(5, 6, 8, 0.82) 20%, transparent 50%);
   }
 
   .rail {
@@ -162,6 +175,14 @@ const { lang } = Astro.props;
   }
 
   @media (max-width: 699.98px) {
+    .home-story {
+      --story-distance: 550vh;
+      --story-device-top: calc(var(--story-stage-height) * .16);
+      --story-screen-height: clamp(calc(304 * var(--notch-scale)), 35vh, 300px);
+    }
+    @supports (height: 100svh) {
+      .home-story { --story-distance: 550svh; }
+    }
     .rail { display: none; }
   }
 </style>

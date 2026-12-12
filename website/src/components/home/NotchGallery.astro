@@ -1,0 +1,117 @@
+---
+import { t, type Lang } from '../../i18n';
+import NotchIcon from './NotchIcon.astro';
+import NotchMockup from './NotchMockup.astro';
+import { tabs, tabStates } from './notch';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<section class="gallery" data-notch-gallery aria-labelledby="notch-gallery-title">
+  <h2 id="notch-gallery-title">{t(lang, 'notchGalleryTitle')}</h2>
+  <p>{t(lang, 'sample')}</p>
+  <div class="gallery-nav" role="group" aria-label={t(lang, 'notchGalleryTitle')} hidden>
+    <button type="button" data-tab-step="-1" aria-label={t(lang, 'notchPrevious')}><NotchIcon name="left" /></button>
+    {tabs.map((tab, index) => (
+      <button type="button" data-tab-name={index} aria-controls={`notch-tab-${index}`} aria-pressed="false">{tab}</button>
+    ))}
+    <button type="button" data-tab-step="1" aria-label={t(lang, 'notchNext')}><NotchIcon name="right" /></button>
+  </div>
+  <div class="gallery-screen">
+    {tabStates.map((state, index) => (
+      <article id={`notch-tab-${index}`} class="gallery-panel" data-gallery-panel aria-labelledby={`notch-label-${index}`}>
+        <h3 id={`notch-label-${index}`}>{tabs[index]}</h3>
+        <NotchMockup lang={lang} state={state} interactive />
+      </article>
+    ))}
+  </div>
+</section>
+
+<script>
+  const gallery = document.querySelector<HTMLElement>('[data-notch-gallery]');
+  const nav = gallery?.querySelector<HTMLElement>('.gallery-nav');
+
+  if (gallery && nav) {
+    const panels = Array.from(gallery.querySelectorAll<HTMLElement>('[data-gallery-panel]'));
+    const names = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-tab-name]'));
+    let current = 0;
+
+    const select = (index: number) => {
+      current = (index + panels.length) % panels.length;
+      panels.forEach((panel, position) => { panel.hidden = position !== current; });
+      names.forEach((button, position) => { button.setAttribute('aria-pressed', String(position === current)); });
+    };
+
+    select(0);
+    nav.hidden = false;
+    gallery.dataset.interactive = '';
+
+    gallery.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('button');
+      if (!button) return;
+      const { tabName, tabDot, tabStep } = button.dataset;
+
+      if (tabStep !== undefined) select(current + Number(tabStep));
+      if (tabName !== undefined) select(Number(tabName));
+      if (tabDot !== undefined) {
+        select(Number(tabDot));
+        panels[current]?.querySelector<HTMLButtonElement>(`[data-tab-dot="${current}"]`)?.focus({ preventScroll: true });
+      }
+    });
+
+    nav.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      select(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      names[current]?.focus();
+    });
+  }
+</script>
+
+<style>
+  .gallery {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-lg) 9px;
+    text-align: center;
+  }
+  .gallery p { color: var(--mute); margin: 8px 0 16px; font-size: .875rem; }
+  .gallery-nav:not([hidden]) { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .gallery-nav button {
+    min-height: 36px;
+    min-width: 36px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    padding: 0 9px;
+    background: #13141a;
+    color: var(--fg);
+    cursor: pointer;
+    font: inherit;
+    font-size: .8125rem;
+  }
+  .gallery-nav :global(svg) { vertical-align: middle; }
+  .gallery-nav [aria-pressed='true'] { background: var(--fg); color: var(--bg); }
+  .gallery-panel {
+    background: radial-gradient(ellipse at 26% 85%, #605275, transparent 80%), #2c3857;
+    border-radius: 14px;
+    border: 1px solid #aebfff40;
+    padding-bottom: 18px;
+    margin: 0 auto 14px;
+    width: min(100%, 620px);
+  }
+  .gallery-panel h3 { margin: 12px 0; font-size: .875rem; }
+  .gallery:not([data-interactive]) :global([data-tab-dot]) { display: none; }
+  .gallery[data-interactive] :global(.dots > span) { display: none; }
+  .gallery[data-interactive] .gallery-panel {
+    min-height: calc(302 * var(--notch-scale));
+  }
+  .gallery[data-interactive] .gallery-panel h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
+  }
+</style>

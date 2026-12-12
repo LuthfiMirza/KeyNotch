@@ -8,7 +8,7 @@ export function revealHome() {
   for (const card of gsap.utils.toArray<HTMLElement>('.bento .card')) {
     gsap.from(card, {
       y: 48,
-      opacity: 0.35,
+      immediateRender: false,
       duration: 0.65,
       ease: 'power3.out',
       scrollTrigger: { trigger: card, start: 'top 92%', once: true },
@@ -23,14 +23,14 @@ export function revealHome() {
   });
   gsap.from('.stat', {
     y: 35,
-    opacity: 0.4,
+    immediateRender: false,
     stagger: 0.1,
     duration: 0.7,
     scrollTrigger: { trigger: '.stats', start: 'top 88%', once: true },
   });
   gsap.from('.home-cta h2, .home-cta p, .home-cta .hero-cta', {
     y: 35,
-    opacity: 0.4,
+    immediateRender: false,
     stagger: 0.1,
     duration: 0.7,
     scrollTrigger: { trigger: '.home-cta', start: 'top 78%', once: true },

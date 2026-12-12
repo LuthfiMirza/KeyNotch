@@ -40,10 +40,15 @@ const assetBytes = assets.reduce((sum, file) => sum + gzipSync(read(file)).lengt
 
 for (const page of ['index.html', 'id/index.html']) {
   const html = read(page);
+  assert.equal([...html.matchAll(/<svg class="header-brand-mark"[^>]*width="48" height="32" aria-hidden="true"/g)].length, 1, page);
+  assert.equal([...html.matchAll(/<svg class="brand-mark chew"[^>]*aria-hidden="true"/g)].length, 1, page);
   for (const cardClass of ['chap', 'story-card']) {
     const chapterPattern = new RegExp(`<article class="${cardClass}" data-chapter="([^"]+)"`, 'g');
     assert.deepEqual([...html.matchAll(chapterPattern)].map((match) => match[1]), chapterOrder, page);
   }
+
+  const galleryTabs = [...html.matchAll(/<article [^>]*data-gallery-panel[^>]*><h3[^>]*>([^<]+)<\/h3>/g)];
+  assert.deepEqual(galleryTabs.map((match) => match[1]), ['Controls', 'Music', 'Reminders', 'Devices', 'Shelf', 'AI'], page);
 
   let bytes = assetBytes;
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {

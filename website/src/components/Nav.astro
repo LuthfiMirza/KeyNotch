@@ -1,5 +1,6 @@
 ---
 import { localizedPath, t, type Lang, type PagePath } from '../i18n';
+import HeaderBrandMark from './HeaderBrandMark.astro';
 import LangSwitch from './LangSwitch.astro';
 
 interface Props {
@@ -22,7 +23,7 @@ const current = localizedPath(lang, path);
 <header>
   <div class="nav-bar">
     <nav aria-label={t(lang, 'mainNavigation')}>
-      <a class="logo" href={home}>{t(lang, 'brand')}</a>
+      <a class="logo" href={home}><HeaderBrandMark /><span>Key<span class="logo-accent">Notch</span></span></a>
 
       <ul class="desktop">
         {links.map(({ href, label }) => (
@@ -104,17 +105,18 @@ const current = localizedPath(lang, path);
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-sm);
+    flex: none;
+    gap: 10px;
     min-height: 44px;
-    font-weight: 700;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
 
-  .logo::before {
-    content: '';
-    width: 24px;
-    height: 9px;
-    border-radius: 0 0 var(--radius-notch) var(--radius-notch);
-    background: currentColor;
+  .logo-accent {
+    color: #c3d0ff;
   }
 
   ul {
@@ -187,6 +189,16 @@ const current = localizedPath(lang, path);
       padding: var(--space-sm) var(--gutter);
       border-bottom: 1px solid var(--line);
       background: var(--bg);
+    }
+  }
+
+  @media (max-width: 419.98px) {
+    nav {
+      padding-inline: 10px;
+    }
+
+    nav, .actions {
+      gap: 4px;
     }
   }
 

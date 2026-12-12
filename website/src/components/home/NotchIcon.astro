@@ -1,0 +1,34 @@
+---
+const paths = {
+  Controls: 'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-6 0v6',
+  Music: 'M9 18V5l11-2v13M9 18c0 4-7 4-7 1s7-4 7-1zm11-2c0 4-7 4-7 1s7-4 7-1z',
+  Reminders: 'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1',
+  Devices: 'M2 4h20v13H2zm7 17h6m-3-4v4',
+  Shelf: 'M3 14l3-9h12l3 9v6H3zm0 0h6l1 2h4l1-2h6',
+  AI: 'M7 6h10v12H7zM9 2v4m6-4v4M9 18v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4',
+  left: 'm15 5-7 7 7 7',
+  right: 'm9 5 7 7-7 7',
+  close: 'm5 15 7-7 7 7',
+  gear: 'M9 3h6l1 3 3 1 2 4-2 2 1 4-4 3-3-1-3 2-4-2v-4l-3-2 2-5 3-1zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
+  wifi: 'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.1',
+  bluetooth: 'M12 2v20l6-5L6 7m6-5 6 5L6 17',
+  volume: 'M3 9h4l5-5v16l-5-5H3zm13-1a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14',
+  battery: 'M2 6h18v12H2zm21 4v4m-12-7-3 5h6l-3 5',
+  lyrics: 'M3 4h18v12H9l-5 4v-4H3zm4 5h10',
+  airplay: 'M4 16H2V4h20v12h-2M6 20l6-8 6 8z',
+  previous: 'M12 6 4 12l8 6zm8 0-8 6 8 6z',
+  next: 'm4 6 8 6-8 6zm8 0 8 6-8 6z',
+  play: 'm7 4 13 8-13 8z',
+  file: 'M5 2h9l5 5v15H5zm9 0v6h5m-7 2v8m-3-3 3 3 3-3',
+  mirror: 'M4 3h16v14H4zm4 18h8m-4-4v4',
+  scan: 'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5m4-4h10',
+  awake: 'M4 7h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h3a2 2 0 0 1 0 4h-3M3 21h17',
+  timer: 'M9 2h6m-3 0v3m0 4v5l3 1m5-1a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
+};
+interface Props { name: keyof typeof paths }
+const { name } = Astro.props;
+---
+<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"
+  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d={paths[name]} />
+</svg>

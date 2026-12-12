@@ -1,0 +1,332 @@
+---
+import { t, type Lang } from '../../i18n';
+import NotchIcon from './NotchIcon.astro';
+import NotchPet from './NotchPet.astro';
+import { type State, type Tab } from './notch';
+
+interface Props { state: State; tab: Tab; lang: Lang }
+const { state, tab, lang } = Astro.props;
+const lyrics = state === 'lyrics';
+const shortcuts = [
+  ['mirror', 'Mirror', 'Check', '#ad2bb9'],
+  ['scan', 'OCR', '⌥⇧O', '#00add3'],
+  ['awake', 'Awake', 'Off', '#454545'],
+  ['timer', 'Timer', 'Start', '#454545'],
+] as const;
+---
+{tab === 'Music' && (
+  <div class:list={['music-content', { lyrics }]}>
+    <div class="player">
+      <div class="track-info">
+        <svg class="art" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#423086" d="M0 0h48v48H0z" />
+          <circle fill="#f0ad97" cx="32" cy="17" r="10" />
+          <path fill="#b18bd1" d="M0 34 14 19l11 10 8-4 15 10v13H0z" />
+          <path fill="#212039" d="m0 38 15-6 9 4 9-2 15 8v6H0z" />
+        </svg>
+        <div><b>{t(lang, 'sampleSong')}</b><small>{t(lang, 'sampleArtist')}</small></div>
+      </div>
+      <div class="scrubber"><small>1:42</small><div class="track"><i></i></div><small>−2:08</small></div>
+      <div class="playback">
+        <div class="transport"><NotchIcon name="previous" /><NotchIcon name="play" /><NotchIcon name="next" /></div>
+        <span class="lyrics-pill"><NotchIcon name="lyrics" /> Lyrics</span>
+        <span class="airplay"><NotchIcon name="airplay" /></span>
+      </div>
+    </div>
+    {lyrics && <div class="lyric-lines">
+      <span>{t(lang, 'sampleLyricFirst')}</span>
+      <strong>{t(lang, 'sampleLyricSecond')}</strong>
+      <span>{t(lang, 'sampleLyricThird')}</span>
+    </div>}
+  </div>
+)}
+
+{tab === 'Controls' && (
+  <div class="tab-content controls">
+    <div class="grid two">
+      <div class="card with-icon"><span class="icon blue"><NotchIcon name="wifi" /></span><div><b>Wi-Fi</b><small>Wi-Fi On</small></div><small class="trailing">● 6 ms<br />↓ 6.2 KB/s</small></div>
+      <div class="card with-icon"><span class="icon blue"><NotchIcon name="bluetooth" /></span><div><b>Bluetooth</b><small>On</small></div></div>
+    </div>
+    <div class="grid four">
+      {shortcuts.map(([icon, title, detail, color]) => (
+        <div class="card with-icon action"><span class="icon" style={{ background: color }}><NotchIcon name={icon} /></span><div><b>{title}</b><small>{detail}</small></div></div>
+      ))}
+    </div>
+    <div class="telemetry"><b><em>▣</em> CPU 12%</b><span>↓ 6.2 KB/s ↑ 2.1 KB/s</span><span>● 6 ms</span><span>Spy Guard</span><b><em>▱</em> RAM 8.4/16GB</b></div>
+    <div class="volume-bar"><span><NotchIcon name="volume" /></span><b>68%</b></div>
+  </div>
+)}
+
+{tab === 'Shelf' && (
+  <div class="tab-content shelf">
+    <div class="subtabs">
+      <span class="chosen"><NotchIcon name="Shelf" /> Files</span>
+      <span><NotchIcon name="file" /> Clipboard</span>
+      <span><NotchIcon name="Reminders" /> Queue</span>
+      <span><NotchIcon name="Devices" /> Ports</span>
+    </div>
+    <div class="drop-zone">
+      <NotchIcon name="file" />
+      <b>Drag &amp; drop files from Desktop or Finder</b>
+      <small>Instant staging area • Drag out anywhere • Image Convert &amp; OCR</small>
+    </div>
+  </div>
+)}
+
+{tab === 'Reminders' && (
+  <div class="tab-content reminders">
+    <div class="tasks">
+      <div class="section-title"><b><NotchIcon name="Reminders" /> To-Do List</b><small>2 pending</small></div>
+      <div class="task-input"><span>Add task...</span><b>Add</b></div>
+      <div class="task-list"><span>○ &nbsp; Draft the field notes</span><span>○ &nbsp; Sort the color swatches</span></div>
+    </div>
+    <div class="focus">
+      <div class="section-title"><b><NotchIcon name="timer" /> Focus Timer</b><small>Pomodoro</small></div>
+      <div class="countdown"><span><NotchIcon name="timer" /></span><div><b>25:00</b><small>▶ Start</small></div><small>↻</small></div>
+      <div class="presets"><span>25m</span><span>5m</span><span>15m</span></div>
+      <div class="presets add-time"><span>+1m</span><span>+5m</span><span>+10m</span></div>
+    </div>
+  </div>
+)}
+
+{tab === 'Devices' && (
+  <div class="tab-content devices">
+    <div class="card with-icon battery"><span class="icon"><NotchIcon name="battery" /></span><b>MacBook</b><small>AC Power</small><strong>76%</strong></div>
+    <div class="section-title"><div class="audio-modes"><span>Output</span><span>Mic</span></div><small class="cyan">Studio Display</small></div>
+    <div class="audio-outputs"><span class="selected"><NotchIcon name="Devices" /> Studio Display</span><span><NotchIcon name="volume" /> Headphones</span></div>
+    <div class="section-title"><b>Bluetooth Devices</b><small>1 connected &nbsp; ↻</small></div>
+    <div class="grid two"><div class="card with-icon"><span class="icon"><NotchIcon name="bluetooth" /></span><div><b>Headphones</b><small>Connected · 64%</small></div></div></div>
+  </div>
+)}
+
+{tab === 'AI' && (
+  <div class="tab-content ai">
+    <div class="grid two">
+      {[
+        { name: 'Claude', color: '#d79d79', mood: 'Zzz…', quotas: [['Mingguan', 71, 'Rab 13:40', '#34dc62']] },
+        { name: 'Codex', color: '#51d3bb', mood: 'Hampir habis…', quotas: [
+          ['5 jam', 12, 'Sel 15:20', '#f14645'], ['Mingguan', 42, 'Kam 13:10', '#ffa631'],
+        ] },
+      ].map(({ name, color, mood, quotas }) => (
+        <div class="card quota-card">
+          <div class="quota-title"><span><NotchPet color={color} /></span><div><b>{name}</b><small>{mood}</small></div></div>
+          {quotas.map(([label, percent, reset, bar]) => (
+            <div class="quota">
+              <div><b>{label}</b><b>sisa {percent}%</b></div>
+              <div class="quota-bar"><i style={{ width: `${percent}%`, background: bar }}></i></div>
+              <small>reset {reset}</small>
+            </div>
+          ))}
+          {name === 'Claude' && <small>Data 8 mnt lalu. Angka baru muncul saat Claude Code membalas.</small>}
+        </div>
+      ))}
+    </div>
+    <div class="section-title"><small>Data per: Claude Sel 10:08 · Codex 10:16</small><b>⟳ &nbsp; ◈</b></div>
+  </div>
+)}
+
+<style>
+  .tab-content { position: relative; height: 212em; padding: 6em 16em 0; }
+  .grid { display: grid; gap: 8em; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card { background: #151515; border-radius: 12em; }
+  .with-icon { display: flex; align-items: center; gap: 9em; padding: 9em; min-width: 0; }
+  .with-icon b, .with-icon small { display: block; }
+  .with-icon b { font-size: 12em; }
+  .with-icon small { font-size: 10em; color: #b0b0b0; }
+  .with-icon .trailing { margin-left: auto; text-align: right; font-size: 9em; }
+  .icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(34 * var(--notch-scale));
+    height: calc(34 * var(--notch-scale));
+    font-size: 17em;
+    border-radius: 50%;
+  }
+  .blue { background: #0788ff; }
+  .controls { display: grid; align-content: start; gap: 10em; }
+  .action .icon { width: calc(25 * var(--notch-scale)); height: calc(25 * var(--notch-scale)); font-size: 12em; }
+  .action b { font-size: 11em; }
+  .action small { font-size: 9em; }
+  .telemetry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9em;
+    gap: .5em;
+  }
+  .telemetry b { font-size: 1.15em; }
+  .telemetry em { color: #63ef9b; font-style: normal; }
+  .telemetry b:last-child em { color: #1798ff; }
+  .telemetry span { background: #161a20; border-radius: 1em; padding: .35em .7em; color: #a7e5ee; }
+  .volume-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 35em;
+    border-radius: 35em;
+    background: #222;
+    overflow: hidden;
+  }
+  .volume-bar span {
+    width: 68%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: 1em;
+    border-radius: 3em;
+    background: #fff;
+    color: #000;
+    font-size: 15em;
+  }
+  .volume-bar b { margin-right: 1em; font-size: 11em; }
+
+  .music-content {
+    position: relative;
+    height: 146em;
+    padding: 19em 20em 0;
+    display: flex;
+  }
+  .music-content::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: -10em 5em -44em;
+    border-radius: 7em 7em 23em 23em;
+    background: radial-gradient(ellipse at 28% 110%, #4a2879aa, transparent 76%),
+      radial-gradient(ellipse at 89% 100%, #2c134d, transparent 82%);
+  }
+  .player { display: flex; flex-direction: column; gap: 13em; width: 100%; position: relative; }
+  .lyrics { padding: 8em 25em 0 26em; }
+  .lyrics .player { width: 310em; flex: none; }
+  .track-info { display: flex; align-items: center; gap: 12em; }
+  .art { width: 48em; height: 48em; border-radius: 10em; flex: none; }
+  .track-info b { display: block; font-size: 15em; }
+  .track-info small { display: block; margin-top: .25em; font-size: 12.5em; color: #aaa; }
+  .scrubber { display: flex; align-items: center; gap: 8em; }
+  .scrubber small { font: 500 9em ui-monospace, monospace; color: #c5c5c5; }
+  .scrubber .track { flex: 1; height: 3em; background: #fff4; border-radius: 3em; }
+  .scrubber i { position: relative; display: block; width: 44%; height: 100%; background: #fff; border-radius: inherit; }
+  .scrubber i::after { content: ''; position: absolute; right: 0; top: -2.5em; width: 8em; height: 8em; border-radius: 50%; background: #fff; }
+  .playback { display: flex; align-items: center; gap: 14em; }
+  .transport { display: flex; align-items: center; gap: .8em; font-size: 17em; }
+  .transport :global(svg) { fill: currentColor; }
+  .transport :global(svg:nth-child(2)) { font-size: 1.3em; }
+  .playback .transport { margin: auto; }
+  .lyrics .transport { margin: 0 auto 0 0; }
+  .lyrics-pill {
+    order: -1;
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    border-radius: 2em;
+    padding: .45em .85em;
+    background: #fff2;
+    font-size: 11.5em;
+    font-weight: 700;
+  }
+  .lyrics .lyrics-pill { background: #f23861; order: 0; box-shadow: 0 0 .6em #f2386166; }
+  .airplay { display: grid; place-items: center; border-radius: 50%; background: #fff2; font-size: 11em; padding: .4em; }
+  .lyric-lines {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: .6em;
+    margin-left: 1.2em;
+    padding-left: 1.1em;
+    border-left: 1px solid #fff2;
+    font-size: 13em;
+    color: #b5aabf;
+  }
+  .lyric-lines strong { color: white; font-size: 1.3em; }
+
+  .subtabs { display: flex; align-items: center; gap: 7em; margin-bottom: 9em; }
+  .subtabs span {
+    font-size: 10em;
+    padding: .35em .75em;
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    color: #c2c2c2;
+  }
+  .subtabs .chosen { border-radius: 1em; background: #252525; color: #fff; font-weight: 700; }
+  .drop-zone {
+    height: 122em;
+    border: max(1px, 1em) dashed #ffffff2e;
+    border-radius: 12em;
+    background: #0e0e0e;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4em;
+  }
+  .drop-zone :global(svg) { font-size: 24em; color: #ccc; }
+  .drop-zone b { font-size: 11em; }
+  .drop-zone small { font-size: 9em; color: #aaa; }
+
+  .section-title { display: flex; justify-content: space-between; align-items: center; gap: 8em; }
+  .section-title b { font-size: 11em; }
+  .section-title small { font-size: 9.5em; color: #aaa; }
+
+  .reminders { display: grid; grid-template-columns: 1fr 220em; gap: 14em; padding-top: 4em; }
+  .tasks { padding-right: 14em; border-right: 1px solid #fff2; }
+  .tasks .section-title :global(svg) { color: #f6d54a; }
+  .focus .section-title :global(svg) { color: #45e074; }
+  .task-input {
+    margin-top: 8em;
+    padding: 5em 8em;
+    background: #151515;
+    border-radius: 8em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .task-input span { font-size: 11em; color: #aaa; }
+  .task-input b { font-size: 10em; border-radius: 2em; background: #777; color: #202020; padding: .2em .7em; }
+  .task-list { display: grid; gap: 6em; margin-top: 8em; }
+  .task-list span { font-size: 11em; background: #151515; border-radius: .6em; padding: .55em .7em; }
+  .countdown { display: flex; align-items: center; justify-content: center; gap: 10em; margin: 10em 0; }
+  .countdown > span {
+    display: grid;
+    place-items: center;
+    width: calc(40 * var(--notch-scale));
+    height: calc(40 * var(--notch-scale));
+    border: .2em solid #fff2;
+    border-radius: 50%;
+    color: #aaa;
+    font-size: 14em;
+  }
+  .countdown b { display: block; font-size: 24em; font-variant-numeric: tabular-nums; }
+  .countdown small { font-size: 10em; color: #aaa; }
+  .countdown div small { border-radius: 1em; background: #38d667; color: #000; padding: .28em .75em; font-weight: 700; }
+  .presets { display: flex; gap: 6em; margin-bottom: 7em; }
+  .presets span { flex: 1; text-align: center; border-radius: .6em; background: #151515; font-size: 10em; padding: .4em; }
+  .presets span:first-child { background: #303030; }
+  .add-time span, .add-time span:first-child { background: #0b2811; color: #59df82; }
+
+  .devices { display: grid; gap: 6em; align-content: start; }
+  .devices .icon { width: calc(24 * var(--notch-scale)); height: calc(24 * var(--notch-scale)); font-size: 12em; background: #303030; }
+  .devices .battery { padding: 7em 10em; }
+  .devices .battery .icon { border: .17em solid #2984db; background: #132743; }
+  .devices strong { margin-left: auto; font-size: 14em; }
+  .audio-modes, .audio-outputs { display: flex; gap: 5em; }
+  .audio-modes span, .audio-outputs span { background: #1c1c1c; border-radius: .65em; padding: .4em .65em; color: #ddd; font-size: 10em; }
+  .audio-modes span:first-child { background: #3a3a3a; }
+  .audio-outputs .selected { background: #29caeb; color: #000; font-weight: 700; }
+  .devices .cyan { color: #56d8f5; }
+  .devices .grid .with-icon { padding: 6em 8em; }
+
+  .ai { padding-top: 0; }
+  .quota-card { height: 166em; padding: 9em; }
+  .quota-title { display: flex; align-items: center; gap: 8em; margin-bottom: 5em; }
+  .quota-title span { height: 1.25em; font-size: 32em; }
+  .quota-title b { display: block; font-size: 12em; }
+  .quota-title small, .quota-card small { display: block; font-size: 9em; color: #a8a8a8; }
+  .quota { margin-bottom: 6em; }
+  .quota div:first-child { display: flex; justify-content: space-between; font-size: 10.5em; }
+  .quota-bar { height: 5em; background: #fff2; border-radius: 4em; margin: 3em 0; }
+  .quota-bar i { height: 100%; border-radius: inherit; display: block; }
+  .ai .section-title { margin: 7em 4em; }
+</style>
