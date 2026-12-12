@@ -70,6 +70,7 @@ diduplikasi.
 - [x] W5 Help
 - [x] W6 Privacy
 - [x] W7 Polish & peluncuran
+- [x] W8 Notch sama dengan app, enam tab interaktif, logo baru (sudah di main, diaudit)
 
 ## Fase kerja (urut)
 
