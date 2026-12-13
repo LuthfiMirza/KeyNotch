@@ -4,7 +4,7 @@ Dokumen serah terima untuk Codex. Baca ini, `AGENTS.md`, dan `docs/PLAN-widgets.
 Teks UI berbahasa Indonesia. Desain mengikuti gaya yang sudah ada (lihat `NotesTimerTabView`, `AgendaTabView`,
 `AppleRemindersTabView`: teks tipis, pemisah 0,5 pt, tanpa tombol bawaan macOS).
 
-## Keadaan sekarang (main = 0ca43fb)
+## Keadaan saat rencana ditulis (main = 0ca43fb; periksa `git log` untuk keadaan terbaru)
 - Notch memakai `NotchScreen.shared.current` untuk memilih layar (`Sources/Window/NotchScreen.swift`). Jangan kembali ke `NSScreen.main`.
 - Daftar catatan lokal = `ReminderService` (tab "Daftar"). Pengingat Apple = `AppleRemindersModule` (tab "Pengingat", `ReminderSections`
   di `Sources/Features/TaskValues.swift`). Agenda = `CalendarMeetingService` + `AgendaDay` (`Sources/Services/AgendaDay.swift`).
@@ -91,6 +91,37 @@ Selesai bila: tes lulus, render memperlihatkan kolom cari dan hasil tersaring.
 ## Paket 6: Translate
 Kerjakan sesuai "Tahap 3: Translate" di `docs/PLAN-widgets.md`, **paling akhir**. Gerbang pertama: buktikan di Mac Intel ini bahwa Apple
 Translation benar-benar jalan. Bila tidak, laporkan dan berhenti.
+
+## Paket 7: volume per aplikasi saat telepon
+Masalah pemilik: saat telepon WhatsApp di Mac, suara YouTube dan aplikasi lain tiba-tiba mengecil (audio ducking oleh macOS), dan
+tidak ada pengatur volume per aplikasi seperti Volume Mixer di Windows. Tidak bergantung pada paket lain. Kerjakan bertahap.
+
+### Tahap A: prototipe (gerbang, jangan lewati)
+- Alat terpisah di `Tools/` (bukan di `Sources/`, tidak ikut `build.sh`): memakai Core Audio process tap (`CATapDescription`,
+  `AudioHardwareCreateProcessTap`, macOS 14.2+) untuk satu aplikasi yang dipilih, lalu memutar ulang suaranya dengan gain 0-150%.
+  Izin rekam suara sistem butuh `NSAudioCaptureUsageDescription`, jadi alat dibungkus sebagai `.app` kecil.
+- Buktikan di Mac Intel pemilik, dengan telepon WhatsApp sungguhan (dijalankan pemilik):
+  1. volume satu aplikasi (YouTube di browser) bisa dinaikkan dan diturunkan tanpa gema atau suara dobel;
+  2. seberapa besar ducking tanpa prototipe, dan apakah gain bisa mengimbanginya tanpa pecah;
+  3. apakah suara yang diputar ulang prototipe ikut dikecilkan; bila ya, apakah ada cara menghindarinya (misalnya perangkat
+     keluaran agregat terpisah);
+  4. suara lawan bicara tidak berubah dan mikrofon tidak terganggu (tidak ada gema di sisi lawan bicara);
+  5. alat dimatikan paksa (`kill -9`): suara aplikasi yang di-tap kembali normal.
+- Proyek lain seperti CallGuard boleh dibaca sebagai referensi; jangan salin kode tanpa memeriksa lisensinya.
+- Tulis hasil tiap butir di "Hasil" lalu **berhenti dan lapor**. Pemilik memutuskan lanjut atau tidak. Bila ducking tidak bisa
+  dicegah, katakan begitu: volume per aplikasi saja masih boleh ditawarkan, tanpa menjanjikan anti-ducking.
+
+### Tahap B: modul (hanya bila pemilik bilang lanjut)
+- Modul `FeatureModule` "Volume aplikasi", **default mati**, `@available(macOS 14.2, *)`; di versi lebih lama tidak muncul atau
+  diberi keterangan. Target build tetap macOS 12.0.
+- Panel: satu baris per aplikasi yang sedang bersuara (nama, slider 0-150%, tombol bisu), gaya sama seperti tab lain.
+- Tap hanya dibuat untuk aplikasi yang slidernya diubah dari 100%; kembali ke 100% atau modul mati = tap dihapus.
+  Daftar aplikasi dibaca lewat pemberitahuan Core Audio, hanya saat panel terlihat, tanpa timer.
+- Audio tidak pernah disimpan atau dikirim. Izin diminta saat slider pertama digeser, bukan saat aplikasi dibuka.
+- Opsi "jangan kecilkan suara lain saat telepon" hanya ada bila Tahap A membuktikannya.
+- Ganti perangkat keluaran (speaker, earphone Bluetooth, monitor) harus tetap bersuara.
+Selesai bila: tes murni (gain, daftar aplikasi, aturan buat/hapus tap) lulus, modul mati = tanpa tap dan tanpa listener, dan uji
+telepon sungguhan oleh pemilik dicatat apa adanya.
 
 ## Tidak dikerjakan Codex (butuh keputusan atau izin pemilik)
 - Hook Codex dan pet Codex: menyentuh `~/.codex/hooks.json` dan `config.toml`; hanya dengan izin eksplisit dan cadangan dulu.
