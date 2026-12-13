@@ -125,7 +125,7 @@ export default {
   extrasBody: "Mati sampai kamu nyalakan di Pengaturan.",
   extraWidgets: "Tab Widget: cuaca, agenda minggu ini, sholat berikutnya, air minum, jam dunia, atau fase bulan",
   extraTasks: "Tab Tugas yang memakai Pengingat Apple",
-  extraAdzan: "Mode tenang saat adzan: menjeda musik yang diputar dan menahan HUD pesan beberapa menit",
+  extraAdzan: "Mode tenang saat adzan: menahan HUD pesan beberapa menit dan, kecuali kamu matikan, menjeda musik yang diputar",
   extraFasting: "Pengingat imsak dan buka puasa",
   extraTasbih: "Penghitung dzikir dengan ⌥⇧T",
   extraHydration: "Penghitung minum dan peregangan",

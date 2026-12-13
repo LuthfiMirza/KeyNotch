@@ -123,7 +123,7 @@ export default {
   extrasBody: "Off until you turn them on in Settings.",
   extraWidgets: "Widget tab: weather, week agenda, next prayer, water, world clock or moon phase",
   extraTasks: "Tasks tab backed by Apple Reminders",
-  extraAdzan: "Quiet mode at adzan: pauses playing music and holds message HUDs for a few minutes",
+  extraAdzan: "Quiet mode at adzan: holds message HUDs for a few minutes and, unless you turn it off, pauses playing music",
   extraFasting: "Imsak and iftar alerts",
   extraTasbih: "Dhikr counter on ⌥⇧T",
   extraHydration: "Water and stretch counter",
