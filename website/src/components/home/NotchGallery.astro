@@ -2,25 +2,27 @@
 import { t, type Lang } from '../../i18n';
 import NotchIcon from './NotchIcon.astro';
 import NotchMockup from './NotchMockup.astro';
-import { tabs, tabStates } from './notch';
+import { optionalTabs, tabs, tabStates, tabTitles } from './notch';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 ---
 <section class="gallery" data-notch-gallery aria-labelledby="notch-gallery-title">
   <h2 id="notch-gallery-title">{t(lang, 'notchGalleryTitle')}</h2>
-  <p>{t(lang, 'sample')}</p>
+  <p>{t(lang, 'sample')}{lang === 'en' && <> · {t(lang, 'appLanguageNote')}</>}</p>
   <div class="gallery-nav" role="group" aria-label={t(lang, 'notchGalleryTitle')} hidden>
     <button type="button" data-tab-step="-1" aria-label={t(lang, 'notchPrevious')}><NotchIcon name="left" /></button>
     {tabs.map((tab, index) => (
-      <button type="button" data-tab-name={index} aria-controls={`notch-tab-${index}`} aria-pressed="false">{tab}</button>
+      <button type="button" data-tab-name={index} aria-controls={`notch-tab-${index}`} aria-pressed="false">
+        {tabTitles[tab]}{optionalTabs.includes(tab) && <small> · {t(lang, 'notchOptional')}</small>}
+      </button>
     ))}
     <button type="button" data-tab-step="1" aria-label={t(lang, 'notchNext')}><NotchIcon name="right" /></button>
   </div>
   <div class="gallery-screen">
     {tabStates.map((state, index) => (
       <article id={`notch-tab-${index}`} class="gallery-panel" data-gallery-panel aria-labelledby={`notch-label-${index}`}>
-        <h3 id={`notch-label-${index}`}>{tabs[index]}</h3>
+        <h3 id={`notch-label-${index}`}>{tabTitles[tabs[index]]}</h3>
         <NotchMockup lang={lang} state={state} interactive />
       </article>
     ))}
@@ -90,6 +92,7 @@ const { lang } = Astro.props;
     font: inherit;
     font-size: .8125rem;
   }
+  .gallery-nav small { font-size: .85em; opacity: .7; }
   .gallery-nav :global(svg) { vertical-align: middle; }
   .gallery-nav [aria-pressed='true'] { background: var(--fg); color: var(--bg); }
   .gallery-panel {

@@ -1,8 +1,14 @@
 import type { ChapterId } from '../../scripts/chapters';
 
-export const tabs = ['Controls', 'Music', 'Reminders', 'Devices', 'Shelf', 'AI'] as const;
+export const tabs = ['Controls', 'Music', 'Reminders', 'Devices', 'Shelf', 'AI', 'Widgets', 'Tasks'] as const;
 export type Tab = typeof tabs[number];
-export type State = ChapterId | 'collapsed' | 'reminders' | 'devices' | 'ai';
+// Same names as IslandTab.title in the app. Widgets and Tasks are off until enabled in Settings.
+export const tabTitles: Record<Tab, string> = {
+  Controls: 'Kontrol', Music: 'Musik', Reminders: 'Catatan', Devices: 'Perangkat',
+  Shelf: 'Shelf', AI: 'AI', Widgets: 'Widget', Tasks: 'Tugas',
+};
+export const optionalTabs: readonly Tab[] = ['Widgets', 'Tasks'];
+export type State = ChapterId | 'collapsed' | 'reminders' | 'devices' | 'ai' | 'widgets' | 'tasks';
 
 const expanded = { width: 540, height: 282, radius: 24, shoulder: 9 };
 export const geometry = {
@@ -17,9 +23,11 @@ export const geometry = {
   reminders: expanded,
   devices: expanded,
   ai: expanded,
+  widgets: expanded,
+  tasks: expanded,
 } satisfies Record<State, typeof expanded>;
 
-export const tabStates = ['daily', 'music', 'reminders', 'devices', 'shelf', 'ai'] as const satisfies readonly State[];
+export const tabStates = ['daily', 'music', 'reminders', 'devices', 'shelf', 'ai', 'widgets', 'tasks'] as const satisfies readonly State[];
 
 export function notchPath({ width: w, height: h, radius, shoulder }: typeof expanded) {
   const r = Math.min(radius, w / 2, h);

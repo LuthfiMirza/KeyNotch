@@ -8,10 +8,10 @@ interface Props { state: State; tab: Tab; lang: Lang }
 const { state, tab, lang } = Astro.props;
 const lyrics = state === 'lyrics';
 const shortcuts = [
-  ['mirror', 'Mirror', 'Check', '#ad2bb9'],
+  ['mirror', 'Cermin', 'Cek', '#ad2bb9'],
   ['scan', 'OCR', '⌥⇧O', '#00add3'],
-  ['awake', 'Awake', 'Off', '#454545'],
-  ['timer', 'Timer', 'Start', '#454545'],
+  ['awake', 'Siaga', 'Mati', '#454545'],
+  ['timer', 'Timer', 'Mulai', '#454545'],
 ] as const;
 ---
 {tab === 'Music' && (
@@ -29,7 +29,7 @@ const shortcuts = [
       <div class="scrubber"><small>1:42</small><div class="track"><i></i></div><small>−2:08</small></div>
       <div class="playback">
         <div class="transport"><NotchIcon name="previous" /><NotchIcon name="play" /><NotchIcon name="next" /></div>
-        <span class="lyrics-pill"><NotchIcon name="lyrics" /> Lyrics</span>
+        <span class="lyrics-pill"><NotchIcon name="lyrics" /> Lirik</span>
         <span class="airplay"><NotchIcon name="airplay" /></span>
       </div>
     </div>
@@ -44,15 +44,15 @@ const shortcuts = [
 {tab === 'Controls' && (
   <div class="tab-content controls">
     <div class="grid two">
-      <div class="card with-icon"><span class="icon blue"><NotchIcon name="wifi" /></span><div><b>Wi-Fi</b><small>Wi-Fi On</small></div><small class="trailing">● 6 ms<br />↓ 6.2 KB/s</small></div>
-      <div class="card with-icon"><span class="icon blue"><NotchIcon name="bluetooth" /></span><div><b>Bluetooth</b><small>On</small></div></div>
+      <div class="card with-icon"><span class="icon blue"><NotchIcon name="wifi" /></span><div><b>Wi-Fi</b><small>Wi-Fi aktif</small></div><small class="trailing">● 6 ms<br />↓ 6.2 KB/s</small></div>
+      <div class="card with-icon"><span class="icon blue"><NotchIcon name="bluetooth" /></span><div><b>Bluetooth</b><small>Aktif</small></div></div>
     </div>
     <div class="grid four">
       {shortcuts.map(([icon, title, detail, color]) => (
         <div class="card with-icon action"><span class="icon" style={{ background: color }}><NotchIcon name={icon} /></span><div><b>{title}</b><small>{detail}</small></div></div>
       ))}
     </div>
-    <div class="telemetry"><b><em>▣</em> CPU 12%</b><span>↓ 6.2 KB/s ↑ 2.1 KB/s</span><span>● 6 ms</span><span>Spy Guard</span><b><em>▱</em> RAM 8.4/16GB</b></div>
+    <div class="telemetry"><b><em>▣</em> CPU 12%</b><span>↓ 6.2 KB/s ↑ 2.1 KB/s</span><span>● 6 ms</span><span>Privasi</span><b><em>▱</em> RAM 8.4/16GB</b></div>
     <div class="volume-bar"><span><NotchIcon name="volume" /></span><b>68%</b></div>
   </div>
 )}
@@ -60,31 +60,36 @@ const shortcuts = [
 {tab === 'Shelf' && (
   <div class="tab-content shelf">
     <div class="subtabs">
-      <span class="chosen"><NotchIcon name="Shelf" /> Files</span>
-      <span><NotchIcon name="file" /> Clipboard</span>
-      <span><NotchIcon name="Reminders" /> Queue</span>
-      <span><NotchIcon name="Devices" /> Ports</span>
+      <span class="chosen"><NotchIcon name="Shelf" /> File</span>
+      <span><NotchIcon name="file" /> Papan klip</span>
+      <span><NotchIcon name="Reminders" /> Antrean</span>
+      <span><NotchIcon name="Devices" /> Port</span>
     </div>
     <div class="drop-zone">
       <NotchIcon name="file" />
-      <b>Drag &amp; drop files from Desktop or Finder</b>
-      <small>Instant staging area • Drag out anywhere • Image Convert &amp; OCR</small>
+      <b>Seret file dari Desktop atau Finder ke sini</b>
+      <small>Tempat singgah file • Seret keluar ke mana saja • Konversi gambar dan OCR</small>
     </div>
   </div>
 )}
 
 {tab === 'Reminders' && (
   <div class="tab-content reminders">
-    <div class="tasks">
-      <div class="section-title"><b><NotchIcon name="Reminders" /> To-Do List</b><small>2 pending</small></div>
-      <div class="task-input"><span>Add task...</span><b>Add</b></div>
-      <div class="task-list"><span>○ &nbsp; Draft the field notes</span><span>○ &nbsp; Sort the color swatches</span></div>
-    </div>
-    <div class="focus">
-      <div class="section-title"><b><NotchIcon name="timer" /> Focus Timer</b><small>Pomodoro</small></div>
-      <div class="countdown"><span><NotchIcon name="timer" /></span><div><b>25:00</b><small>▶ Start</small></div><small>↻</small></div>
-      <div class="presets"><span>25m</span><span>5m</span><span>15m</span></div>
-      <div class="presets add-time"><span>+1m</span><span>+5m</span><span>+10m</span></div>
+    <div class="section-bar"><b>Daftar</b><span>Agenda</span><small>Hapus yang selesai</small></div>
+    <div class="columns">
+      <div>
+        <div class="note-input">Tambah catatan, tekan Enter</div>
+        <div class="note-list">
+          <span><i></i>Susun catatan lapangan</span>
+          <span><i></i>Rapikan contoh warna</span>
+          <span class="done"><i>✓</i><s>Siapkan sketsa</s></span>
+        </div>
+      </div>
+      <div class="timer-card">
+        <small>Fokus</small><b>25:00</b><i class="bar"></i>
+        <div class="timer-actions"><span>Mulai</span><em>↻</em></div>
+        <div class="chips"><span>5</span><span>15</span><span class="on">25</span><span>+5</span></div>
+      </div>
     </div>
   </div>
 )}
@@ -92,10 +97,10 @@ const shortcuts = [
 {tab === 'Devices' && (
   <div class="tab-content devices">
     <div class="card with-icon battery"><span class="icon"><NotchIcon name="battery" /></span><b>MacBook</b><small>AC Power</small><strong>76%</strong></div>
-    <div class="section-title"><div class="audio-modes"><span>Output</span><span>Mic</span></div><small class="cyan">Studio Display</small></div>
+    <div class="section-title"><div class="audio-modes"><span>Keluaran</span><span>Mik</span></div><small class="cyan">Studio Display</small></div>
     <div class="audio-outputs"><span class="selected"><NotchIcon name="Devices" /> Studio Display</span><span><NotchIcon name="volume" /> Headphones</span></div>
-    <div class="section-title"><b>Bluetooth Devices</b><small>1 connected &nbsp; ↻</small></div>
-    <div class="grid two"><div class="card with-icon"><span class="icon"><NotchIcon name="bluetooth" /></span><div><b>Headphones</b><small>Connected · 64%</small></div></div></div>
+    <div class="section-title"><b>Perangkat Bluetooth</b><small>1 terhubung &nbsp; ↻</small></div>
+    <div class="grid two"><div class="card with-icon"><span class="icon"><NotchIcon name="bluetooth" /></span><div><b>Headphones</b><small>Terhubung · 64%</small></div></div></div>
   </div>
 )}
 
@@ -125,8 +130,41 @@ const shortcuts = [
   </div>
 )}
 
+{tab === 'Widgets' && (
+  <div class="tab-content widgets">
+    <div class="widget weather-widget">
+      <b class="widget-title">Tanggal dan cuaca</b>
+      <strong>Selasa, 15 Desember</strong>
+      <em>24°</em>
+      <small>Jakarta</small>
+    </div>
+    <div class="widget week-widget">
+      <b class="widget-title">Minggu ini</b>
+      <div class="week">
+        {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((day, i) => (
+          <span class:list={{ today: i === 1 }}><small>{day}</small><b>{14 + i}</b></span>
+        ))}
+      </div>
+      <strong>Tinjau sketsa contoh</strong>
+      <small>Rab · 10.00</small>
+    </div>
+  </div>
+)}
+
+{tab === 'Tasks' && (
+  <div class="tab-content tasks-tab">
+    <div class="task-summary"><b>1/3</b><small>Selesai hari ini</small><span>+ Tambah</span></div>
+    <div class="task-rows">
+      <span><i></i><b>Rapikan contoh warna</b><small><em>Terlambat</em> 14 Des · Pribadi</small></span>
+      <span><i></i><b>Susun catatan lapangan</b><small>15 Des · Kerja</small></span>
+      <small class="group">Selesai hari ini</small>
+      <span class="done"><i>✓</i><b>Siapkan sketsa</b><small>15 Des · Kerja</small></span>
+    </div>
+  </div>
+)}
+
 <style>
-  .tab-content { position: relative; height: 212em; padding: 6em 16em 0; }
+  .tab-content { position: relative; height: 212em; padding: 6em 16em 0; text-align: left; }
   .grid { display: grid; gap: 8em; }
   .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -270,41 +308,29 @@ const shortcuts = [
   .section-title b { font-size: 11em; }
   .section-title small { font-size: 9.5em; color: #aaa; }
 
-  .reminders { display: grid; grid-template-columns: 1fr 220em; gap: 14em; padding-top: 4em; }
-  .tasks { padding-right: 14em; border-right: 1px solid #fff2; }
-  .tasks .section-title :global(svg) { color: #f6d54a; }
-  .focus .section-title :global(svg) { color: #45e074; }
-  .task-input {
-    margin-top: 8em;
-    padding: 5em 8em;
-    background: #151515;
-    border-radius: 8em;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .task-input span { font-size: 11em; color: #aaa; }
-  .task-input b { font-size: 10em; border-radius: 2em; background: #777; color: #202020; padding: .2em .7em; }
-  .task-list { display: grid; gap: 6em; margin-top: 8em; }
-  .task-list span { font-size: 11em; background: #151515; border-radius: .6em; padding: .55em .7em; }
-  .countdown { display: flex; align-items: center; justify-content: center; gap: 10em; margin: 10em 0; }
-  .countdown > span {
-    display: grid;
-    place-items: center;
-    width: calc(40 * var(--notch-scale));
-    height: calc(40 * var(--notch-scale));
-    border: .2em solid #fff2;
-    border-radius: 50%;
-    color: #aaa;
-    font-size: 14em;
-  }
-  .countdown b { display: block; font-size: 24em; font-variant-numeric: tabular-nums; }
-  .countdown small { font-size: 10em; color: #aaa; }
-  .countdown div small { border-radius: 1em; background: #38d667; color: #000; padding: .28em .75em; font-weight: 700; }
-  .presets { display: flex; gap: 6em; margin-bottom: 7em; }
-  .presets span { flex: 1; text-align: center; border-radius: .6em; background: #151515; font-size: 10em; padding: .4em; }
-  .presets span:first-child { background: #303030; }
-  .add-time span, .add-time span:first-child { background: #0b2811; color: #59df82; }
+  .reminders { padding-top: 2em; padding-inline: 14em; }
+  .section-bar { display: flex; align-items: center; gap: 16em; height: 20em; margin-bottom: 8em; }
+  .section-bar b, .section-bar span { font-size: 12em; }
+  .section-bar b { border-bottom: .17em solid #0a84ff; padding-bottom: .25em; }
+  .section-bar span { color: #888; }
+  .section-bar small { margin-left: auto; font-size: 10em; color: #777; }
+  .columns { display: grid; grid-template-columns: 1fr 156em; gap: 14em; align-items: start; }
+  .note-input { font-size: 11.5em; color: #8a8a8a; background: #151515; border-radius: .7em; padding: .6em .85em; }
+  .note-list { display: grid; margin-top: 7em; }
+  .note-list span { display: flex; align-items: center; gap: .8em; font-size: 11.5em; padding: .45em 0; border-bottom: 1px solid #ffffff14; }
+  .note-list i { width: 1.15em; height: 1.15em; border: 1px solid #777; border-radius: 50%; font-style: normal; display: grid; place-items: center; }
+  .note-list .done { color: #6c6c6c; border: 0; }
+  .note-list .done i { background: #32d74b; border-color: #32d74b; color: #000; font-size: .9em; }
+  .timer-card { background: #0f0f0f; border-radius: 12em; padding: 10em; text-align: center; display: grid; gap: 6em; }
+  .timer-card > small { font-size: 11em; color: #888; }
+  .timer-card > b { font-size: 30em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 4em; border-radius: 4em; background: #ffffff26; }
+  .timer-actions { display: flex; gap: 6em; }
+  .timer-actions span { flex: 1; font-size: 11em; font-weight: 700; color: #000; background: #32d74b; border-radius: .65em; padding: .4em; }
+  .timer-actions em { font-style: normal; font-size: 11em; background: #1c1c1c; border-radius: .65em; padding: .4em .7em; }
+  .chips { display: flex; gap: 4em; }
+  .chips span { flex: 1; font-size: 10.5em; color: #888; border-radius: .6em; padding: .25em 0; }
+  .chips .on { background: #ffffff2e; color: #fff; }
 
   .devices { display: grid; gap: 6em; align-content: start; }
   .devices .icon { width: calc(24 * var(--notch-scale)); height: calc(24 * var(--notch-scale)); font-size: 12em; background: #303030; }
@@ -329,4 +355,32 @@ const shortcuts = [
   .quota-bar { height: 5em; background: #fff2; border-radius: 4em; margin: 3em 0; }
   .quota-bar i { height: 100%; border-radius: inherit; display: block; }
   .ai .section-title { margin: 7em 4em; }
+  .widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 10em; padding: 8em 14em; }
+  .widget { border: 1px solid #ffffff22; border-radius: 17em; padding: 14em; display: flex; flex-direction: column; gap: 9em; min-width: 0; }
+  .weather-widget { background: linear-gradient(135deg, #2e2a12, #141414); }
+  .week-widget { background: linear-gradient(135deg, #12302b, #141414); }
+  .widget-title { font-size: 12em; color: #ffd850; }
+  .week-widget .widget-title { color: #63e6be; }
+  .widget strong { font-size: 14em; }
+  .widget em { font-style: normal; font-size: 34em; font-weight: 600; line-height: 1; }
+  .widget > small { font-size: 11em; color: #aaa; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2em; text-align: center; }
+  .week span { display: grid; gap: 2em; border-radius: 7em; padding: 3em 0; }
+  .week small { font-size: 9em; color: #999; }
+  .week b { font-size: 11em; }
+  .week .today { background: #63e6be30; }
+  .tasks-tab { display: grid; grid-template-columns: 110em 1fr; gap: 10em; padding: 5em 14em; align-items: start; }
+  .task-summary { background: #63e6be1a; border-radius: 13em; padding: 9em; display: grid; gap: 8em; justify-items: start; }
+  .task-summary b { font-size: 29em; line-height: 1; }
+  .task-summary small { font-size: 12em; color: #999; }
+  .task-summary span { font-size: 11em; font-weight: 700; color: #000; background: #63e6be; border-radius: .6em; padding: .35em .8em; }
+  .task-rows { display: grid; gap: 6em; min-width: 0; }
+  .task-rows > span { display: grid; grid-template-columns: 22em 1fr; align-items: center; background: #ffffff12; border-radius: 7em; padding: 4em 5em; }
+  .task-rows i { grid-row: span 2; width: 13em; height: 13em; border: 1px solid #888; border-radius: 50%; font-style: normal; }
+  .task-rows b { font-size: 12em; font-weight: 500; }
+  .task-rows small { font-size: 9.5em; color: #999; }
+  .task-rows em { font-style: normal; color: #ffa631; margin-right: .4em; }
+  .task-rows .group { font-size: 10em; }
+  .task-rows .done b { color: #888; }
+  .task-rows .done i { border-color: #63e6be; background: #63e6be; }
 </style>

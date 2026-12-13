@@ -48,7 +48,7 @@ for (const page of ['index.html', 'id/index.html']) {
   }
 
   const galleryTabs = [...html.matchAll(/<article [^>]*data-gallery-panel[^>]*><h3[^>]*>([^<]+)<\/h3>/g)];
-  assert.deepEqual(galleryTabs.map((match) => match[1]), ['Controls', 'Music', 'Reminders', 'Devices', 'Shelf', 'AI'], page);
+  assert.deepEqual(galleryTabs.map((match) => match[1]), ['Kontrol', 'Musik', 'Catatan', 'Perangkat', 'Shelf', 'AI', 'Widget', 'Tugas'], page);
 
   let bytes = assetBytes;
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -71,9 +71,9 @@ for (const prefix of ['', 'id/']) {
   assert.match(download, /github\.com\/LuthfiMirza\/KeyNotch\/releases/);
   assert.match(download, /xattr -dr com\.apple\.quarantine \/Applications\/KeyNotch\.app/);
   assert.match(changelog, /<h2>v1\.0\.0<\/h2>/);
-  assert.equal([...help.matchAll(/<details\b/g)].length, 9, 'Mobile nav and eight FAQ entries');
+  assert.equal([...help.matchAll(/<details\b/g)].length, 10, 'Mobile nav and nine FAQ entries');
   assert.match(help, /Option \+ Shift \+ T/);
-  assert.match(privacy, /<time datetime="2026-12-07"/);
+  assert.match(privacy, /<time datetime="2026-12-13"/);
   assert.match(privacy, /https:\/\/api\.anthropic\.com\/api\/oauth\/usage/);
   assert.match(privacy, /~\/Library\/Preferences\/com\.keynotch\.app\.plist/);
   for (const [name, html] of [['download', download], ['whats-new', changelog], ['help', help], ['privacy', privacy]]) {

@@ -3,7 +3,7 @@ import type { Lang } from '../../i18n';
 import NotchIcon from './NotchIcon.astro';
 import NotchPet from './NotchPet.astro';
 import NotchTab from './NotchTab.astro';
-import { geometry, notchPath, tabs, tabStates, type State } from './notch';
+import { geometry, notchPath, optionalTabs, tabs, tabStates, tabTitles, type State } from './notch';
 
 interface Props {
   lang: Lang;
@@ -17,6 +17,8 @@ const index = state === 'lyrics' ? 1 : tabStates.findIndex((item) => item === st
 const tab = tabs[index];
 const music = tab === 'Music';
 const opened = Boolean(tab);
+// The app shows one dot per visible tab: six by default, eight in the clickable gallery or on an optional tab.
+const dotTabs = interactive || optionalTabs.includes(tab) ? tabs : tabs.filter((name) => !optionalTabs.includes(name));
 ---
 <div class:list={['notch', { opened }]} data-notch={state}
   style={{ '--w': `${size.width}em`, '--h': `${size.height}em` }}>
@@ -27,7 +29,7 @@ const opened = Boolean(tab);
     <div class:list={['notch-body', { music }]}>
       {!music && (
         <div class="notch-header">
-          <span class="tab-title"><NotchIcon name={tab} />{tab}{tab === 'Reminders' && <b class="count">2</b>}</span>
+          <span class="tab-title"><NotchIcon name={tab} />{tabTitles[tab]}{tab === 'Reminders' && <b class="count">2</b>}</span>
           <span class:list={['weather', { highlighted: state === 'daily' && !interactive }]}>
             <i></i> 24° · Subuh 04:52 (18m)
           </span>
@@ -41,11 +43,11 @@ const opened = Boolean(tab);
       <NotchTab state={state} tab={tab} lang={lang} />
       <div class="notch-footer">
         <div class="dots" aria-hidden={interactive ? undefined : 'true'}>
-          {tabs.map((name, position) => (
+          {dotTabs.map((name, position) => (
             <>
               {interactive && (
                 <button type="button" class:list={{ active: position === index }} data-tab-dot={position}
-                  aria-label={name} aria-current={position === index ? 'true' : undefined}><i></i></button>
+                  aria-label={tabTitles[name]} aria-current={position === index ? 'true' : undefined}><i></i></button>
               )}
               <span class:list={{ active: position === index }} aria-hidden="true"><i></i></span>
             </>
