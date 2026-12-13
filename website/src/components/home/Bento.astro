@@ -40,6 +40,9 @@ const market = [
     points: '0,20 12,15 24,17 36,11 48,12 60,7 72,9 84,5 100,3',
   },
 ] as const;
+const extras = [
+  'extraWidgets', 'extraTasks', 'extraAdzan', 'extraFasting', 'extraTasbih', 'extraHydration', 'extraBreaks', 'extraWork',
+] as const;
 const metrics = [
   ['sampleClaude', 'sampleClaudeReset', '62%'],
   ['sampleCodex', 'sampleCodexReset', '35%'],
@@ -172,9 +175,20 @@ const metrics = [
       <p>{t(lang, 'monitorBody')}</p>
     </article>
   </div>
+
+  <div class="extras">
+    <h3>{t(lang, 'extrasTitle')}</h3>
+    <p>{t(lang, 'extrasBody')}</p>
+    <ul>{extras.map((key) => <li>{t(lang, key)}</li>)}</ul>
+    <p>{t(lang, 'agendaNote')}</p>
+  </div>
 </section>
 
 <style>
+  .extras { margin-top: 16px; padding: 26px; border: 1px solid var(--line); border-radius: var(--radius-card); background: #0f1116; }
+  .extras h3 { margin: 0; }
+  .extras p { margin: 6px 0 0; color: var(--mute); }
+  .extras ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 24px; margin: 16px 0; padding-left: 1.1rem; }
   .marquee {
     padding: clamp(60px, 8vw, 110px) 0 40px;
     overflow: hidden;

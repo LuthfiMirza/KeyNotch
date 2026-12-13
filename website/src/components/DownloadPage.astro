@@ -20,6 +20,7 @@ const { lang } = Astro.props;
       <DownloadButton lang={lang} />
       <h2 class="requirements-title">{t(lang, 'releaseRequirements')}</h2>
       <p>{t(lang, 'releaseCompatible')}</p>
+      {lang === 'en' && <p>{t(lang, 'appLanguageNote')}</p>}
       <p><a href="https://github.com/LuthfiMirza/KeyNotch">{t(lang, 'releaseBrowseSource')}</a></p>
     </section>
     <Steps lang={lang} />
