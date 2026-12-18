@@ -44,13 +44,17 @@ struct NotchDisplayRow: View {
         return nil
     }
 
+    /// The display that hosts the notch right now, so Otomatis / Layar utama / Ikuti kursor still show where it is.
+    private var activeID: String? { screen.current.map { NotchScreen.id(of: $0) } }
+
     var body: some View {
         SettingsRow(title: "Tampilkan notch di layar", subtitle: subtitle, showDivider: true, stacked: true) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .bottom, spacing: 14) {
                     ForEach(tiles) { tile in
                         DisplayTile(name: tile.name, size: tile.size, isBuiltIn: tile.isBuiltIn,
-                                    isMenuBar: tile.isMenuBar, selected: selectedID == tile.id)
+                                    isMenuBar: tile.isMenuBar, selected: selectedID == tile.id,
+                                    hosting: selectedID == nil && activeID == tile.id)
                             .onTapGesture { screen.placement = .display(tile.id) }
                     }
                 }
@@ -85,6 +89,8 @@ private struct DisplayTile: View {
     let isBuiltIn: Bool
     let isMenuBar: Bool
     let selected: Bool
+    /// The notch is on this display but it was not picked directly (Otomatis, Layar utama, Ikuti kursor).
+    let hosting: Bool
 
     /// Points of screen per point of card, so a portrait display stands tall and a wide one lies flat.
     private static let scale: CGFloat = 0.05
@@ -109,12 +115,17 @@ private struct DisplayTile: View {
             }
             .frame(width: width, height: height)
             .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .stroke(selected ? Color.accentColor : Color.primary.opacity(0.25), lineWidth: selected ? 2.5 : 1))
+                .stroke(selected ? Color.accentColor : (hosting ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.25)),
+                        lineWidth: selected ? 2.5 : (hosting ? 1.8 : 1)))
             Text(name)
                 .font(.system(size: 11, weight: selected ? .semibold : .regular))
-                .lineLimit(1)
-                .frame(maxWidth: max(width, 80))
-            if isMenuBar {
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: max(width, 90))
+            if hosting {
+                Text("Notch di sini").font(.system(size: 9, weight: .medium)).foregroundColor(.accentColor)
+            } else if isMenuBar {
                 Text("Utama").font(.system(size: 9)).foregroundColor(.secondary)
             }
         }
