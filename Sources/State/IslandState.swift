@@ -189,6 +189,9 @@ public final class IslandState: ObservableObject {
             UserDefaults.standard.set(useCouplePet, forKey: "keynotch_couple_pet")
         }
     }
+    @Published public var showLyricsInCompactNotch: Bool {
+        didSet { UserDefaults.standard.set(showLyricsInCompactNotch, forKey: "keynotch_show_lyrics_compact") }
+    }
     @Published public var showTimerInCompactNotch: Bool {
         didSet {
             UserDefaults.standard.set(showTimerInCompactNotch, forKey: "keynotch_show_timer_compact")
@@ -258,6 +261,7 @@ public final class IslandState: ObservableObject {
         self.characterDisabledActivities = Set(UserDefaults.standard.stringArray(forKey: "keynotch_char_disabled_activities") ?? [])
         self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
+        self.showLyricsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_lyrics_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {
             self.autoHideOnFullScreen = true

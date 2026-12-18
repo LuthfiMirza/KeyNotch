@@ -16,6 +16,7 @@ public struct CompactNotchView: View {
     @ObservedObject var agents = AgentStatusService.shared
     @ObservedObject var profile = ProfileService.shared
     @ObservedObject var daily = DailyInfoService.shared
+    @ObservedObject var lyrics = LyricsService.shared
     
     @State private var currentTime: String = ""
     @State private var clockTimer: AnyCancellable?
@@ -305,11 +306,24 @@ public struct CompactNotchView: View {
             Spacer(minLength: gap)
             
             // MARK: - Center: Dead-Center Balanced Clock
-            Text(currentTime.isEmpty ? Self.timeFormatter.string(from: Date()) : currentTime)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .monospacedDigit()
-                .fixedSize(horizontal: balanced || content.agendaEvent != nil, vertical: false)
+            if let line = content.lyricLine {
+                Text(line)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity)
+                    .id(line)
+                    .transition(.opacity)
+                    .animation(.easeInOut(duration: 0.2), value: line)
+                    .accessibilityLabel("Lirik: \(line)")
+            } else {
+                Text(currentTime.isEmpty ? Self.timeFormatter.string(from: Date()) : currentTime)
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: balanced || content.agendaEvent != nil, vertical: false)
+            }
             
             Spacer(minLength: gap)
             

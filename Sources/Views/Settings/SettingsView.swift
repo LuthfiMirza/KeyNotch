@@ -692,6 +692,16 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
+                    title: "Lirik Spotify di notch",
+                    subtitle: "Saat Spotify memutar lagu dan lirik tersinkron ketemu, notch melebar dan menampilkan baris yang sedang dinyanyikan. Hanya untuk notch virtual.",
+                    showDivider: true
+                ) {
+                    Toggle("Lirik Spotify di notch", isOn: $state.showLyricsInCompactNotch)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
                     title: "Tampilkan hitung mundur timer",
                     subtitle: "Tampilkan hitung mundur saat timer berjalan",
                     showDivider: true

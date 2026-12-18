@@ -6,6 +6,8 @@ struct CompactLayout {
     static let peekLipWidth: CGFloat = 180
     // ponytail: Budget for the 15 pt HH:mm clock. Measure intrinsic width if its format becomes configurable.
     static let clockWidth: CGFloat = 52
+    /// Width of the virtual notch while it carries a lyric line.
+    static let lyricWidth: CGFloat = 400
 
     static func showsAgenda(hasEvent: Bool, meeting: Bool, transfer: Bool, privacy: Bool, music: Bool) -> Bool {
         hasEvent && !meeting && !transfer && !privacy && !music
@@ -15,7 +17,7 @@ struct CompactLayout {
     let right: CGFloat
     let width: CGFloat
 
-    init(notchWidth: CGFloat, hasPhysicalNotch: Bool, showsTimer: Bool, characterCount: Int, hasWideRight: Bool, showsAgenda: Bool = false) {
+    init(notchWidth: CGFloat, hasPhysicalNotch: Bool, showsTimer: Bool, characterCount: Int, hasWideRight: Bool, showsAgenda: Bool = false, showsLyrics: Bool = false) {
         left = showsTimer ? 68 : (characterCount == 2 ? 64 : 48)
         if showsAgenda {
             let spaceBesideClock = notchWidth - left - Self.clockWidth - 2 * Self.edgePadding
@@ -24,6 +26,7 @@ struct CompactLayout {
             right = hasWideRight ? 84 : 48
         }
         let side = max(left, right) + Self.edgePadding
-        width = hasPhysicalNotch ? notchWidth : max(notchWidth, 2 * side + Self.clockWidth + 2 * Self.minimumGap)
+        let base = hasPhysicalNotch ? notchWidth : max(notchWidth, 2 * side + Self.clockWidth + 2 * Self.minimumGap)
+        width = showsLyrics && !hasPhysicalNotch ? max(base, Self.lyricWidth) : base
     }
 }

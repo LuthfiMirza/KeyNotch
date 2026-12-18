@@ -15,6 +15,7 @@ enum SettingsTransferBridge {
             "autoHideOnFullScreen": acc({ state.autoHideOnFullScreen }, { state.autoHideOnFullScreen = ($0 as! NSNumber).boolValue }),
             "isHoverPeekMode": acc({ state.isHoverPeekMode }, { state.isHoverPeekMode = ($0 as! NSNumber).boolValue }),
             "keynotch_show_ai_pets_compact": acc({ state.showAIPetsInCompactNotch }, { state.showAIPetsInCompactNotch = ($0 as! NSNumber).boolValue }),
+            "keynotch_show_lyrics_compact": acc({ state.showLyricsInCompactNotch }, { state.showLyricsInCompactNotch = ($0 as! NSNumber).boolValue }),
             "keynotch_show_timer_compact": acc({ state.showTimerInCompactNotch }, { state.showTimerInCompactNotch = ($0 as! NSNumber).boolValue }),
             "keynotch_char_walk_mascot": acc({ state.characterWalkMascot }, { state.characterWalkMascot = ($0 as! NSNumber).boolValue }),
             "keynotch_bt_connect_hud": acc({ BluetoothService.shared.showConnectHUD }, { BluetoothService.shared.showConnectHUD = ($0 as! NSNumber).boolValue }),

@@ -48,6 +48,26 @@ public final class LyricsService: ObservableObject {
             .store(in: &cancellables)
     }
     
+    /// Spotify is the only player whose lyrics go to the collapsed notch.
+    public var wantsCompactLyrics: Bool {
+        IslandState.shared.showLyricsInCompactNotch && !IslandState.shared.hasPhysicalNotch && Self.spotifyIsPlaying
+    }
+
+    static var spotifyIsPlaying: Bool {
+        MediaRemoteService.shared.isPlaying
+            && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty
+    }
+
+    /// The line to draw in the collapsed notch, or nil when there is nothing to show.
+    /// A gap between lines, or an intro, shows a music note.
+    public var compactLine: String? {
+        guard wantsCompactLyrics, !lyrics.isEmpty else { return nil }
+        guard lyrics.indices.contains(currentLineIndex),
+              MediaRemoteService.shared.elapsedTime + 0.22 >= lyrics[0].time else { return "♪" }
+        let text = lyrics[currentLineIndex].text.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? "♪" : text
+    }
+
     public func toggleLyrics() {
         withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
             isLyricsExpanded.toggle()
@@ -85,7 +105,7 @@ public final class LyricsService: ObservableObject {
             return
         }
         
-        if isLyricsExpanded {
+        if isLyricsExpanded || wantsCompactLyrics {
             fetchLyrics(title: title, artist: artist, duration: effectiveDuration)
         } else {
             lyrics = []
@@ -441,7 +461,7 @@ public final class LyricsService: ObservableObject {
     }
     
     private func updateCurrentLine(for elapsed: Double) {
-        guard isLyricsExpanded, !lyrics.isEmpty else { return }
+        guard isLyricsExpanded || wantsCompactLyrics, !lyrics.isEmpty else { return }
         
         // 0.22s anticipation offset compensates for Bluetooth buffer latency & vocal onset
         let adjustedElapsed = elapsed + 0.22
