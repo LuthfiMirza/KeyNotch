@@ -189,6 +189,10 @@ public final class IslandState: ObservableObject {
             UserDefaults.standard.set(useCouplePet, forKey: "keynotch_couple_pet")
         }
     }
+    /// false = lyrics only while Spotify is the active player; true = any player (YouTube, Music, ...)
+    @Published public var lyricsFromAllPlayers: Bool {
+        didSet { UserDefaults.standard.set(lyricsFromAllPlayers, forKey: "keynotch_lyrics_all_players") }
+    }
     @Published public var showLyricsInCompactNotch: Bool {
         didSet { UserDefaults.standard.set(showLyricsInCompactNotch, forKey: "keynotch_show_lyrics_compact") }
     }
@@ -261,6 +265,7 @@ public final class IslandState: ObservableObject {
         self.characterDisabledActivities = Set(UserDefaults.standard.stringArray(forKey: "keynotch_char_disabled_activities") ?? [])
         self.useCouplePet = UserDefaults.standard.object(forKey: "keynotch_couple_pet") as? Bool ?? false
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
+        self.lyricsFromAllPlayers = UserDefaults.standard.object(forKey: "keynotch_lyrics_all_players") as? Bool ?? false
         self.showLyricsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_lyrics_compact") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {

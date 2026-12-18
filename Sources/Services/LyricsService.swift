@@ -41,6 +41,21 @@ public final class LyricsService: ObservableObject {
             }
             .store(in: &cancellables)
             
+        // Re-evaluate when the player or the chosen source changes
+        MediaRemoteService.shared.$sourceBundleID.removeDuplicates()
+            .combineLatest(IslandState.shared.$lyricsFromAllPlayers.removeDuplicates())
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _, _ in
+                guard let self = self else { return }
+                self.lastFetchedTrack = ""
+                self.handleTrackChanged(title: MediaRemoteService.shared.title,
+                                        artist: MediaRemoteService.shared.artist,
+                                        duration: MediaRemoteService.shared.duration)
+                MediaRemoteService.shared.updatePace()
+            }
+            .store(in: &cancellables)
+
         // The bridge only reports progress every second when someone needs it
         MediaRemoteService.shared.$isPlaying.removeDuplicates()
             .combineLatest(IslandState.shared.$showLyricsInCompactNotch.removeDuplicates())
@@ -56,14 +71,17 @@ public final class LyricsService: ObservableObject {
             .store(in: &cancellables)
     }
     
-    /// Spotify is the only player whose lyrics go to the collapsed notch: the app that owns the
-    /// now-playing session must be Spotify itself, so a YouTube tab or Apple Music never qualifies.
-    public var wantsCompactLyrics: Bool {
-        IslandState.shared.showLyricsInCompactNotch && !IslandState.shared.hasPhysicalNotch && Self.spotifyIsPlaying
+    static let spotifyID = "com.spotify.client"
+
+    /// Lyrics are looked up only for the chosen source: Spotify itself (by default), or any player.
+    /// The owner of the now-playing session is checked, so a YouTube tab never counts as Spotify.
+    public var sourceAllowed: Bool {
+        IslandState.shared.lyricsFromAllPlayers || MediaRemoteService.shared.sourceBundleID == Self.spotifyID
     }
 
-    static var spotifyIsPlaying: Bool {
-        MediaRemoteService.shared.isPlaying && MediaRemoteService.shared.sourceBundleID == "com.spotify.client"
+    public var wantsCompactLyrics: Bool {
+        IslandState.shared.showLyricsInCompactNotch && !IslandState.shared.hasPhysicalNotch
+            && MediaRemoteService.shared.isPlaying && sourceAllowed
     }
 
     /// The line to draw in the collapsed notch, or nil when there is nothing to show.
@@ -106,6 +124,13 @@ public final class LyricsService: ObservableObject {
         guard key != lastFetchedTrack else { return }
         lastFetchedTrack = key
         
+        guard sourceAllowed else {
+            lyrics = []
+            isLoading = false
+            statusMessage = "Lirik hanya untuk Spotify. Ubah di Settings > Sumber lirik."
+            return
+        }
+        
         if let cached = cache[key] {
             self.lyrics = cached
             self.statusMessage = cached.isEmpty ? "No lyrics found" : nil
@@ -122,6 +147,12 @@ public final class LyricsService: ObservableObject {
     
     public func fetchLyrics(title: String, artist: String, duration: Double = 0) {
         guard !title.isEmpty else { return }
+        guard sourceAllowed else {
+            lyrics = []
+            isLoading = false
+            statusMessage = "Lirik hanya untuk Spotify. Ubah di Settings > Sumber lirik."
+            return
+        }
         
         let cleanedTitle = cleanTrackTitle(title)
         let cleanedArtist = cleanTrackTitle(artist)

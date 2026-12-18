@@ -692,11 +692,26 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
-                    title: "Lirik Spotify di notch",
-                    subtitle: "Saat Spotify memutar lagu dan lirik tersinkron ketemu, notch melebar dan menampilkan baris yang sedang dinyanyikan. Hanya untuk notch virtual.",
+                    title: "Sumber lirik",
+                    subtitle: state.lyricsFromAllPlayers
+                        ? "Lirik dicari untuk lagu dari pemutar apa pun, termasuk YouTube di browser. Hasilnya bisa meleset untuk video yang bukan lagu."
+                        : "Lirik hanya untuk lagu yang diputar di Spotify. YouTube dan pemutar lain tidak dicarikan lirik.",
                     showDivider: true
                 ) {
-                    Toggle("Lirik Spotify di notch", isOn: $state.showLyricsInCompactNotch)
+                    Picker("Sumber lirik", selection: $state.lyricsFromAllPlayers) {
+                        Text("Spotify saja").tag(false)
+                        Text("Semua pemutar").tag(true)
+                    }
+                    .labelsHidden()
+                    .frame(width: 160)
+                }
+                
+                SettingsRow(
+                    title: "Lirik di notch",
+                    subtitle: "Saat lagu diputar dan lirik tersinkron ketemu, notch melebar dan menampilkan baris yang sedang dinyanyikan. Mengikuti pilihan sumber lirik. Hanya untuk notch virtual.",
+                    showDivider: true
+                ) {
+                    Toggle("Lirik di notch", isOn: $state.showLyricsInCompactNotch)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
