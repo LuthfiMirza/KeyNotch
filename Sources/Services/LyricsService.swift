@@ -386,22 +386,26 @@ public final class LyricsService: ObservableObject {
         // 1. Artist & Title matching (supports swapped metadata)
         var artistMatched = false
         if !targetArt.isEmpty && targetArt != "unknown artist" {
-            if candidateArtist == targetArt || candidateArtist.contains(targetArt) || targetArt.contains(candidateArtist) {
+            if Self.sameName(candidateArtist, targetArt) {
                 artistMatched = true
-            } else if candidateTrack == targetArt || candidateTrack.contains(targetArt) || targetArt.contains(candidateTrack) {
+            } else if Self.sameName(candidateTrack, targetArt) {
                 // Inverted match: candidateTrack matches targetArtist
                 artistMatched = true
                 score += 15.0
             }
         }
         
+        // The title must match, directly or swapped with the artist. A hit that matches neither
+        // (an unrelated song found through the artist-only or loose queries) is rejected outright.
         if !targetTit.isEmpty {
-            if candidateTrack == targetTit || candidateTrack.contains(targetTit) || targetTit.contains(candidateTrack) {
+            if Self.sameName(candidateTrack, targetTit) {
                 score += 0.0
-            } else if candidateArtist == targetTit || candidateArtist.contains(targetTit) || targetTit.contains(candidateArtist) {
+            } else if Self.sameName(candidateArtist, targetTit) {
                 // Inverted match: candidateArtist matches targetTitle
                 artistMatched = true
                 score += 15.0
+            } else {
+                score += Self.rejectScore
             }
         }
         
@@ -412,7 +416,10 @@ public final class LyricsService: ObservableObject {
         // 2. Duration matching (capped to handle music video versions)
         if targetDuration > 0 && candidateDuration > 0 {
             let diff = abs(candidateDuration - targetDuration)
-            if diff <= 3.0 {
+            if diff > 40.0 {
+                // Too different to be the same recording; its timestamps would not line up anyway
+                score += Self.rejectScore
+            } else if diff <= 3.0 {
                 score += 0.0
             } else if diff <= 8.0 {
                 score += diff * 1.2
@@ -429,6 +436,17 @@ public final class LyricsService: ObservableObject {
         }
         
         return score
+    }
+    
+    /// Any score at or above this is discarded by the caller's `< 500` check.
+    private static let rejectScore: Double = 1000.0
+
+    /// Equal, or one contains the other. The shorter side needs 3+ characters so "a" or "" never matches.
+    private static func sameName(_ a: String, _ b: String) -> Bool {
+        let x = a.trimmingCharacters(in: .whitespaces)
+        let y = b.trimmingCharacters(in: .whitespaces)
+        guard x.count >= 3, y.count >= 3 else { return x == y && !x.isEmpty }
+        return x == y || x.contains(y) || y.contains(x)
     }
     
     private func parseLRCLIBResponse(data: Data) -> [LyricLine]? {
