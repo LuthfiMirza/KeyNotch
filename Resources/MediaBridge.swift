@@ -12,11 +12,15 @@ typealias MRGetInfoFunction = @convention(c) (DispatchQueue, @escaping (CFDictio
 typealias MRIsPlayingFunction = @convention(c) (DispatchQueue, @escaping (DarwinBoolean) -> Void) -> Void
 typealias MRSendCommandFunction = @convention(c) (Int, CFDictionary?) -> DarwinBoolean
 typealias MRSetElapsedFunction = @convention(c) (Double) -> Void
+typealias MRGetPIDFunction = @convention(c) (DispatchQueue, @escaping (Int32) -> Void) -> Void
 
 var mrGetInfo: MRGetInfoFunction?
 var mrIsPlaying: MRIsPlayingFunction?
 var mrSendCommand: MRSendCommandFunction?
 var mrSetElapsedTime: MRSetElapsedFunction?
+var mrGetPID: MRGetPIDFunction?
+// Which app owns the now-playing session (e.g. com.spotify.client); empty when unknown
+var currentBundleID = ""
 
 if let regSym = dlsym(handle, "MRMediaRemoteRegisterForNowPlayingNotifications") {
     let fn = unsafeBitCast(regSym, to: MRRegisterFunction.self)
@@ -33,6 +37,10 @@ if let isPlayingSym = dlsym(handle, "MRMediaRemoteGetNowPlayingApplicationIsPlay
 
 if let sendCmdSym = dlsym(handle, "MRMediaRemoteSendCommand") {
     mrSendCommand = unsafeBitCast(sendCmdSym, to: MRSendCommandFunction.self)
+}
+
+if let pidSym = dlsym(handle, "MRMediaRemoteGetNowPlayingApplicationPID") {
+    mrGetPID = unsafeBitCast(pidSym, to: MRGetPIDFunction.self)
 }
 
 if let setElapsedSym = dlsym(handle, "MRMediaRemoteSetElapsedTime") {
@@ -94,6 +102,18 @@ func cleanVideoTitle(_ str: String) -> String {
 }
 
 func updateNowPlaying() {
+    guard let mrGetPID = mrGetPID else {
+        currentBundleID = ""
+        fetchNowPlaying()
+        return
+    }
+    mrGetPID(DispatchQueue.main) { pid in
+        currentBundleID = pid > 0 ? (NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "") : ""
+        fetchNowPlaying()
+    }
+}
+
+func fetchNowPlaying() {
     guard let mrIsPlaying = mrIsPlaying, let mrGetInfo = mrGetInfo else { return }
     
     mrIsPlaying(DispatchQueue.main) { playing in
@@ -183,7 +203,7 @@ func writePayload(title: String, artist: String, album: String, duration: Double
     // Live streams report an endless or undefined length: Int() would trap and JSON cannot hold it. 0 = unknown.
     let duration = duration.isFinite && duration > 0 && duration < 1_000_000_000 ? duration : 0
     let elapsed = elapsed.isFinite && elapsed > 0 && elapsed < 1_000_000_000 ? elapsed : 0
-    let signature = "\(title)|\(artist)|\(album)|\(Int(duration))|\(isPlaying)|\(hasArtwork)"
+    let signature = "\(title)|\(artist)|\(album)|\(Int(duration))|\(isPlaying)|\(hasArtwork)|\(currentBundleID)"
     let changed = signature != lastReported
     lastReported = signature
     let shouldPublish = changed || fastPace || force
@@ -196,6 +216,7 @@ func writePayload(title: String, artist: String, album: String, duration: Double
         "isPlaying": isPlaying,
         "hasArtwork": hasArtwork,
         "artworkPath": hasArtwork ? artPath : "",
+        "bundleID": currentBundleID,
         "timestamp": Date().timeIntervalSince1970
     ]
     

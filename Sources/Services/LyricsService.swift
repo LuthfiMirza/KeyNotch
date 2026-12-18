@@ -25,6 +25,7 @@ public final class LyricsService: ObservableObject {
     
     private var cancellables = Set<AnyCancellable>()
     private var lastFetchedTrack: String = ""
+    private var nextLineTimer: Timer?
     private var cache: [String: [LyricLine]] = [:]
     
     private init() {
@@ -40,6 +41,13 @@ public final class LyricsService: ObservableObject {
             }
             .store(in: &cancellables)
             
+        // The bridge only reports progress every second when someone needs it
+        MediaRemoteService.shared.$isPlaying.removeDuplicates()
+            .combineLatest(IslandState.shared.$showLyricsInCompactNotch.removeDuplicates())
+            .receive(on: RunLoop.main)
+            .sink { _, _ in MediaRemoteService.shared.updatePace() }
+            .store(in: &cancellables)
+
         MediaRemoteService.shared.$elapsedTime
             .receive(on: RunLoop.main)
             .sink { [weak self] elapsed in
@@ -48,14 +56,14 @@ public final class LyricsService: ObservableObject {
             .store(in: &cancellables)
     }
     
-    /// Spotify is the only player whose lyrics go to the collapsed notch.
+    /// Spotify is the only player whose lyrics go to the collapsed notch: the app that owns the
+    /// now-playing session must be Spotify itself, so a YouTube tab or Apple Music never qualifies.
     public var wantsCompactLyrics: Bool {
         IslandState.shared.showLyricsInCompactNotch && !IslandState.shared.hasPhysicalNotch && Self.spotifyIsPlaying
     }
 
     static var spotifyIsPlaying: Bool {
-        MediaRemoteService.shared.isPlaying
-            && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty
+        MediaRemoteService.shared.isPlaying && MediaRemoteService.shared.sourceBundleID == "com.spotify.client"
     }
 
     /// The line to draw in the collapsed notch, or nil when there is nothing to show.
@@ -476,6 +484,22 @@ public final class LyricsService: ObservableObject {
         
         if foundIndex != currentLineIndex {
             currentLineIndex = foundIndex
+        }
+        scheduleNextLine(after: foundIndex, elapsed: adjustedElapsed)
+    }
+
+    /// Progress arrives once a second; a one-shot timer moves the collapsed notch to the next line exactly on time.
+    private func scheduleNextLine(after index: Int, elapsed: Double) {
+        nextLineTimer?.invalidate()
+        nextLineTimer = nil
+        guard wantsCompactLyrics, !IslandState.shared.isExpanded, index + 1 < lyrics.count else { return }
+        let next = lyrics[index + 1]
+        let delay = next.time - elapsed
+        guard delay > 0.02, delay < 15 else { return }
+        nextLineTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self = self, self.wantsCompactLyrics, self.lyrics.indices.contains(index + 1),
+                  self.lyrics[index + 1].id == next.id else { return }
+            self.currentLineIndex = index + 1
         }
     }
     
