@@ -811,6 +811,16 @@ private struct NotchHUDSettingsSection: View {
                 }
                 
                 SettingsRow(
+                    title: "Peringatan baterai",
+                    subtitle: "HUD saat baterai turun ke 20% dan 10% tanpa charger, dan saat baterai penuh di charger. Tiap peringatan muncul sekali.",
+                    showDivider: true
+                ) {
+                    Toggle("Peringatan baterai", isOn: $state.batteryAlertsEnabled)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
                     title: "HUD koneksi Bluetooth",
                     subtitle: "Tampilkan HUD saat perangkat Bluetooth terhubung",
                     showDivider: false

@@ -28,6 +28,7 @@ public enum SettingsTransfer {
             Entry(key: "keynotch_show_ai_pets_compact", title: "AI dan pet di notch compact", rule: .bool),
             Entry(key: "keynotch_lyrics_all_players", title: "Lirik dari semua pemutar", rule: .bool),
             Entry(key: "keynotch_show_lyrics_compact", title: "Lirik di notch", rule: .bool),
+            Entry(key: "keynotch_battery_alerts", title: "Peringatan baterai", rule: .bool),
             Entry(key: "keynotch_show_timer_compact", title: "Timer di notch compact", rule: .bool),
             Entry(key: "keynotch_char_walk_mascot", title: "Kepala saat jalan", rule: .bool),
             Entry(key: "keynotch_bt_connect_hud", title: "HUD koneksi Bluetooth", rule: .bool),
