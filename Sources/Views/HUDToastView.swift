@@ -51,7 +51,9 @@ public struct HUDToastView: View {
                     (payload.type == .bluetooth ? 48 :
                     (payload.type == .whatsapp ? (IslandState.shared.isReplyingWhatsApp ? 98 : 52) :
                     (payload.type == .incomingCall ? ((payload.iconName == "video.fill" || (payload.subtitle?.lowercased().contains("video") == true)) ? 92 : 66) : 46))),
-            alignment: .top
+            // The WhatsApp toast lays itself out from the top (reply field grows downwards); the rest are
+            // shorter than their pill and must sit in the middle of it, not against the top edge.
+            alignment: payload.type == .whatsapp ? .top : .center
         )
     }
     
