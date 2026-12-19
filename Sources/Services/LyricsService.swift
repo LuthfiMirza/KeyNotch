@@ -25,6 +25,7 @@ public final class LyricsService: ObservableObject {
     
     private var cancellables = Set<AnyCancellable>()
     private var lastFetchedTrack: String = ""
+    private var nextLineTimer: Timer?
     private var cache: [String: [LyricLine]] = [:]
     
     private init() {
@@ -40,6 +41,28 @@ public final class LyricsService: ObservableObject {
             }
             .store(in: &cancellables)
             
+        // Re-evaluate when the player or the chosen source changes
+        MediaRemoteService.shared.$sourceBundleID.removeDuplicates()
+            .combineLatest(IslandState.shared.$lyricsFromAllPlayers.removeDuplicates())
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _, _ in
+                guard let self = self else { return }
+                self.lastFetchedTrack = ""
+                self.handleTrackChanged(title: MediaRemoteService.shared.title,
+                                        artist: MediaRemoteService.shared.artist,
+                                        duration: MediaRemoteService.shared.duration)
+                MediaRemoteService.shared.updatePace()
+            }
+            .store(in: &cancellables)
+
+        // The bridge only reports progress every second when someone needs it
+        MediaRemoteService.shared.$isPlaying.removeDuplicates()
+            .combineLatest(IslandState.shared.$showLyricsInCompactNotch.removeDuplicates())
+            .receive(on: RunLoop.main)
+            .sink { _, _ in MediaRemoteService.shared.updatePace() }
+            .store(in: &cancellables)
+
         MediaRemoteService.shared.$elapsedTime
             .receive(on: RunLoop.main)
             .sink { [weak self] elapsed in
@@ -48,6 +71,29 @@ public final class LyricsService: ObservableObject {
             .store(in: &cancellables)
     }
     
+    static let spotifyID = "com.spotify.client"
+
+    /// Lyrics are looked up only for the chosen source: Spotify itself (by default), or any player.
+    /// The owner of the now-playing session is checked, so a YouTube tab never counts as Spotify.
+    public var sourceAllowed: Bool {
+        IslandState.shared.lyricsFromAllPlayers || MediaRemoteService.shared.sourceBundleID == Self.spotifyID
+    }
+
+    public var wantsCompactLyrics: Bool {
+        IslandState.shared.showLyricsInCompactNotch && !IslandState.shared.hasPhysicalNotch
+            && MediaRemoteService.shared.isPlaying && sourceAllowed
+    }
+
+    /// The line to draw in the collapsed notch, or nil when there is nothing to show.
+    /// A gap between lines, or an intro, shows a music note.
+    public var compactLine: String? {
+        guard wantsCompactLyrics, !lyrics.isEmpty else { return nil }
+        guard lyrics.indices.contains(currentLineIndex),
+              MediaRemoteService.shared.elapsedTime + 0.22 >= lyrics[0].time else { return "♪" }
+        let text = lyrics[currentLineIndex].text.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? "♪" : text
+    }
+
     public func toggleLyrics() {
         withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
             isLyricsExpanded.toggle()
@@ -78,6 +124,13 @@ public final class LyricsService: ObservableObject {
         guard key != lastFetchedTrack else { return }
         lastFetchedTrack = key
         
+        guard sourceAllowed else {
+            lyrics = []
+            isLoading = false
+            statusMessage = "Lirik hanya untuk Spotify. Ubah di Settings > Sumber lirik."
+            return
+        }
+        
         if let cached = cache[key] {
             self.lyrics = cached
             self.statusMessage = cached.isEmpty ? "No lyrics found" : nil
@@ -85,7 +138,7 @@ public final class LyricsService: ObservableObject {
             return
         }
         
-        if isLyricsExpanded {
+        if isLyricsExpanded || wantsCompactLyrics {
             fetchLyrics(title: title, artist: artist, duration: effectiveDuration)
         } else {
             lyrics = []
@@ -94,6 +147,12 @@ public final class LyricsService: ObservableObject {
     
     public func fetchLyrics(title: String, artist: String, duration: Double = 0) {
         guard !title.isEmpty else { return }
+        guard sourceAllowed else {
+            lyrics = []
+            isLoading = false
+            statusMessage = "Lirik hanya untuk Spotify. Ubah di Settings > Sumber lirik."
+            return
+        }
         
         let cleanedTitle = cleanTrackTitle(title)
         let cleanedArtist = cleanTrackTitle(artist)
@@ -327,22 +386,26 @@ public final class LyricsService: ObservableObject {
         // 1. Artist & Title matching (supports swapped metadata)
         var artistMatched = false
         if !targetArt.isEmpty && targetArt != "unknown artist" {
-            if candidateArtist == targetArt || candidateArtist.contains(targetArt) || targetArt.contains(candidateArtist) {
+            if Self.sameName(candidateArtist, targetArt) {
                 artistMatched = true
-            } else if candidateTrack == targetArt || candidateTrack.contains(targetArt) || targetArt.contains(candidateTrack) {
+            } else if Self.sameName(candidateTrack, targetArt) {
                 // Inverted match: candidateTrack matches targetArtist
                 artistMatched = true
                 score += 15.0
             }
         }
         
+        // The title must match, directly or swapped with the artist. A hit that matches neither
+        // (an unrelated song found through the artist-only or loose queries) is rejected outright.
         if !targetTit.isEmpty {
-            if candidateTrack == targetTit || candidateTrack.contains(targetTit) || targetTit.contains(candidateTrack) {
+            if Self.sameName(candidateTrack, targetTit) {
                 score += 0.0
-            } else if candidateArtist == targetTit || candidateArtist.contains(targetTit) || targetTit.contains(candidateArtist) {
+            } else if Self.sameName(candidateArtist, targetTit) {
                 // Inverted match: candidateArtist matches targetTitle
                 artistMatched = true
                 score += 15.0
+            } else {
+                score += Self.rejectScore
             }
         }
         
@@ -353,7 +416,10 @@ public final class LyricsService: ObservableObject {
         // 2. Duration matching (capped to handle music video versions)
         if targetDuration > 0 && candidateDuration > 0 {
             let diff = abs(candidateDuration - targetDuration)
-            if diff <= 3.0 {
+            if diff > 40.0 {
+                // Too different to be the same recording; its timestamps would not line up anyway
+                score += Self.rejectScore
+            } else if diff <= 3.0 {
                 score += 0.0
             } else if diff <= 8.0 {
                 score += diff * 1.2
@@ -370,6 +436,17 @@ public final class LyricsService: ObservableObject {
         }
         
         return score
+    }
+    
+    /// Any score at or above this is discarded by the caller's `< 500` check.
+    private static let rejectScore: Double = 1000.0
+
+    /// Equal, or one contains the other. The shorter side needs 3+ characters so "a" or "" never matches.
+    private static func sameName(_ a: String, _ b: String) -> Bool {
+        let x = a.trimmingCharacters(in: .whitespaces)
+        let y = b.trimmingCharacters(in: .whitespaces)
+        guard x.count >= 3, y.count >= 3 else { return x == y && !x.isEmpty }
+        return x == y || x.contains(y) || y.contains(x)
     }
     
     private func parseLRCLIBResponse(data: Data) -> [LyricLine]? {
@@ -441,7 +518,7 @@ public final class LyricsService: ObservableObject {
     }
     
     private func updateCurrentLine(for elapsed: Double) {
-        guard isLyricsExpanded, !lyrics.isEmpty else { return }
+        guard isLyricsExpanded || wantsCompactLyrics, !lyrics.isEmpty else { return }
         
         // 0.22s anticipation offset compensates for Bluetooth buffer latency & vocal onset
         let adjustedElapsed = elapsed + 0.22
@@ -456,6 +533,22 @@ public final class LyricsService: ObservableObject {
         
         if foundIndex != currentLineIndex {
             currentLineIndex = foundIndex
+        }
+        scheduleNextLine(after: foundIndex, elapsed: adjustedElapsed)
+    }
+
+    /// Progress arrives once a second; a one-shot timer moves the collapsed notch to the next line exactly on time.
+    private func scheduleNextLine(after index: Int, elapsed: Double) {
+        nextLineTimer?.invalidate()
+        nextLineTimer = nil
+        guard wantsCompactLyrics, !IslandState.shared.isExpanded, index + 1 < lyrics.count else { return }
+        let next = lyrics[index + 1]
+        let delay = next.time - elapsed
+        guard delay > 0.02, delay < 15 else { return }
+        nextLineTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self = self, self.wantsCompactLyrics, self.lyrics.indices.contains(index + 1),
+                  self.lyrics[index + 1].id == next.id else { return }
+            self.currentLineIndex = index + 1
         }
     }
     

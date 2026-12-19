@@ -12,6 +12,8 @@ public final class MediaRemoteService: ObservableObject {
     @Published public var artwork: NSImage? = nil
     @Published public var ambientColor: Color = Color(red: 0.95, green: 0.22, blue: 0.38)
     @Published public var isPlaying: Bool = false
+    /// Bundle id of the app that owns the now-playing session; empty when unknown
+    @Published public var sourceBundleID: String = ""
     @Published public var elapsedTime: Double = 0
     @Published public var duration: Double = 0
     @Published public var hasActiveMedia: Bool = false
@@ -68,7 +70,7 @@ public final class MediaRemoteService: ObservableObject {
         bridgeProcess = p
         // A freshly started bridge begins at the slow pace; tell it if the island is already open
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            if IslandState.shared.isExpanded { self?.sendPace(fast: true) }
+            self?.updatePace()
         }
     }
     
@@ -107,7 +109,7 @@ public final class MediaRemoteService: ObservableObject {
             .sink { [weak self] expanded in
                 guard let self = self else { return }
                 // The per-second progress is only needed while the island is open
-                self.sendPace(fast: expanded)
+                self.updatePace()
                 if expanded {
                     self.startTimer()
                     self.refreshNowPlaying()
@@ -118,6 +120,11 @@ public final class MediaRemoteService: ObservableObject {
             .store(in: &cancellables)
     }
     
+    /// Per-second progress is needed while the island is open, or while the collapsed notch scrolls Spotify lyrics.
+    public func updatePace() {
+        sendPace(fast: IslandState.shared.isExpanded || LyricsService.shared.wantsCompactLyrics)
+    }
+
     /// Tells the bridge whether to report playback progress every second (island open) or only on changes
     private func sendPace(fast: Bool) {
         DistributedNotificationCenter.default().postNotificationName(
@@ -209,6 +216,7 @@ public final class MediaRemoteService: ObservableObject {
         let newElapsed = json["elapsedTime"] as? Double ?? 0
         let newIsPlaying = json["isPlaying"] as? Bool ?? false
         let artworkPath = json["artworkPath"] as? String ?? ""
+        let newBundleID = json["bundleID"] as? String ?? ""
         
         var newArtwork: NSImage? = nil
         // Decode the cover only when the file actually changed
@@ -231,6 +239,7 @@ public final class MediaRemoteService: ObservableObject {
                 if self.album != newAlbum { self.album = newAlbum }
                 if self.duration != newDuration { self.duration = newDuration }
                 if self.elapsedTime != newElapsed { self.elapsedTime = newElapsed }
+                if self.sourceBundleID != newBundleID { self.sourceBundleID = newBundleID }
                 if self.isPlaying != newIsPlaying { self.isPlaying = newIsPlaying }
                 if !self.hasActiveMedia { self.hasActiveMedia = true }
                 if let newArtwork = newArtwork {
@@ -285,7 +294,7 @@ public final class MediaRemoteService: ObservableObject {
             end if
         end tell
         """
-        runMediaScript(scriptText, defaultArtist: "Spotify")
+        runMediaScript(scriptText, defaultArtist: "Spotify", bundleID: "com.spotify.client")
     }
     
     private func queryMusicViaAppleScript() {
@@ -300,10 +309,10 @@ public final class MediaRemoteService: ObservableObject {
             end if
         end tell
         """
-        runMediaScript(scriptText, defaultArtist: "Apple Music")
+        runMediaScript(scriptText, defaultArtist: "Apple Music", bundleID: "com.apple.Music")
     }
     
-    private func runMediaScript(_ scriptText: String, defaultArtist: String) {
+    private func runMediaScript(_ scriptText: String, defaultArtist: String, bundleID: String) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
             var error: NSDictionary?
@@ -328,6 +337,7 @@ public final class MediaRemoteService: ObservableObject {
                             self.album = songAlbum
                             self.duration = songDuration
                             self.elapsedTime = songElapsed
+                            self.sourceBundleID = bundleID
                             self.isPlaying = playing
                             self.hasActiveMedia = true
                             

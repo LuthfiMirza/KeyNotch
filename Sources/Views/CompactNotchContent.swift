@@ -7,6 +7,7 @@ struct CompactNotchContent {
     let showsClaude: Bool
     let characters: [CharacterProfile]
     let agendaEvent: AgendaEvent?
+    let lyricLine: String?
     let layout: CompactLayout
 
     init() {
@@ -40,10 +41,12 @@ struct CompactNotchContent {
         let hasWideRight = hasPrivacyIndicator || transfer != nil || meeting
             || (!music &&
                 (showsMarket || NetworkMonitorService.shared.showInCompactNotch || DailyInfoService.shared.compactBadgeText != nil))
+        // Only when nothing more urgent owns the notch
+        lyricLine = (meeting || transfer != nil || hasPrivacyIndicator) ? nil : LyricsService.shared.compactLine
         layout = CompactLayout(notchWidth: state.notchWidth, hasPhysicalNotch: physical,
                                showsTimer: physical ? timerEnabled : showsTimer,
                                characterCount: characters.count, hasWideRight: hasWideRight,
-                               showsAgenda: agendaEvent != nil)
+                               showsAgenda: agendaEvent != nil, showsLyrics: lyricLine != nil)
     }
 }
 
@@ -70,6 +73,8 @@ final class CompactNotchWidth: ObservableObject {
             state.$showAIPetsInCompactNotch.map { _ in () }.eraseToAnyPublisher(),
             state.$useCouplePet.map { _ in () }.eraseToAnyPublisher(),
             state.$characterRoster.map { _ in () }.eraseToAnyPublisher(),
+            state.$showLyricsInCompactNotch.map { _ in () }.eraseToAnyPublisher(),
+            LyricsService.shared.$lyrics.map { $0.isEmpty }.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             state.$showTimerInCompactNotch.map { _ in () }.eraseToAnyPublisher(),
             PomodoroService.shared.$isRunning.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             privacy.$isCameraInUse.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
