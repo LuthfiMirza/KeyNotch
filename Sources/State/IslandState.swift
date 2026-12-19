@@ -140,6 +140,9 @@ public final class IslandState: ObservableObject {
     @Published var isEditingTask = false
 
     var acceptsTaskInput: Bool { isExpanded && selectedTab == .tasks && isEditingTask && activeHUD == nil }
+    /// The clipboard search field is open, so the panel may become key to receive typing.
+    @Published var isSearchingClipboard = false
+    var acceptsClipboardSearch: Bool { isExpanded && selectedTab == .shelf && isSearchingClipboard && activeHUD == nil }
     
     // Tab Customization (Show/Hide tabs & Default tab)
     @Published public var hiddenTabRawValues: Set<String> {

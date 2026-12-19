@@ -2,38 +2,6 @@ import Cocoa
 import SwiftUI
 import Combine
 
-public struct ClipboardItem: Identifiable, Codable, Equatable {
-    public var id: UUID
-    public let content: String
-    public let timestamp: Date
-    public let isHexColor: Bool
-    public let colorHex: String?
-    
-    public init(id: UUID = UUID(), content: String, timestamp: Date = Date()) {
-        self.id = id
-        self.content = content
-        self.timestamp = timestamp
-        
-        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        if ClipboardItem.isValidHex(trimmed) {
-            self.isHexColor = true
-            self.colorHex = trimmed
-        } else {
-            self.isHexColor = false
-            self.colorHex = nil
-        }
-    }
-    
-    private static func isValidHex(_ str: String) -> Bool {
-        let pattern = "^#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$"
-        return str.range(of: pattern, options: .regularExpression) != nil
-    }
-    
-    public static func == (lhs: ClipboardItem, rhs: ClipboardItem) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
 public final class ClipboardService: ObservableObject {
     public static let shared = ClipboardService()
     
@@ -195,11 +163,7 @@ public final class ClipboardService: ObservableObject {
             guard let self = self else { return }
             let item = ClipboardItem(content: trimmed)
             
-            self.history.removeAll { $0.content == trimmed }
-            self.history.insert(item, at: 0)
-            if self.history.count > 30 {
-                self.history = Array(self.history.prefix(30))
-            }
+            self.history = ClipboardList.inserting(item, into: self.history, limit: 30)
             self.saveHistory()
             
             // If Auto-Queue mode is active, also add directly to Sequential Paste Queue
@@ -333,9 +297,17 @@ public final class ClipboardService: ObservableObject {
         )
     }
     
+    /// Clears the history but keeps pinned items.
     public func clearHistory() {
         withAnimation {
-            history.removeAll()
+            history = ClipboardList.clearingUnpinned(history)
+        }
+        saveHistory()
+    }
+    
+    public func togglePin(_ item: ClipboardItem) {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            history = ClipboardList.togglingPin(of: item.id, in: history)
         }
         saveHistory()
     }
