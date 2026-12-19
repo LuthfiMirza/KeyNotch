@@ -174,6 +174,9 @@ public final class ClipboardService: ObservableObject {
         guard currentCount != lastChangeCount else { return }
         lastChangeCount = currentCount
         
+        // Secrets marked by password managers are never read, kept or rewritten
+        guard !ClipboardPrivacy.shouldSkip(pasteboard) else { return }
+        
         guard let text = pasteboard.string(forType: .string), !text.isEmpty else {
             return
         }
