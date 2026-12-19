@@ -117,6 +117,15 @@ public final class NotchWindowController: NSObject {
             }
             .store(in: &cancellables)
             
+        state.$isSearchingClipboard
+            .receive(on: RunLoop.main)
+            .sink { [weak self] searching in
+                guard let panel = self?.panel else { return }
+                if searching && state.acceptsClipboardSearch { panel.makeKey() }
+                else if !searching && state.selectedTab != .notes && !state.isReplyingWhatsApp && !state.isEditingTask { panel.resignKey() }
+            }
+            .store(in: &cancellables)
+
         state.$isEditingTask
             .receive(on: RunLoop.main)
             .sink { [weak self] editing in
@@ -231,7 +240,8 @@ public final class NotchWindowController: NSObject {
         ) { event in
             guard IslandState.shared.isExpanded else { return event }
             // Let Notes tab handle its own typing / cursor movements
-            if IslandState.shared.selectedTab == .notes || IslandState.shared.acceptsTaskInput {
+            if IslandState.shared.selectedTab == .notes || IslandState.shared.acceptsTaskInput
+                || IslandState.shared.acceptsClipboardSearch {
                 return event
             }
             if event.keyCode == 123 { // Left Arrow

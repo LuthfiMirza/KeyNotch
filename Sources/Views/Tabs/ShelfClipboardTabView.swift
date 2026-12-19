@@ -8,6 +8,8 @@ public struct ShelfClipboardTabView: View {
     @ObservedObject var devTools = DevToolsService.shared
     @State private var subTab: Int = 0 // 0 = Files, 1 = Clipboard, 2 = Queue, 3 = Dev Ports
     @State private var isTargeted: Bool = false
+    @State private var clipboardQuery: String = ""
+    @State private var isSearching: Bool = false
     
     public init() {}
     
@@ -170,6 +172,14 @@ public struct ShelfClipboardTabView: View {
                         .buttonStyle(PlainButtonStyle())
                         
                         if !clipboard.history.isEmpty {
+                            Button(action: toggleSearch) {
+                                Image(systemName: isSearching ? "xmark.circle.fill" : "magnifyingglass")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundColor(isSearching ? .yellow : .white.opacity(0.6))
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .help("Cari di riwayat")
+                            
                             Button(action: { clipboard.clearHistory() }) {
                                 Text("Hapus")
                                     .font(.system(size: 10, weight: .medium))
@@ -242,6 +252,20 @@ public struct ShelfClipboardTabView: View {
         .onAppear {
             clipboard.checkPasteboard()
         }
+        .onDisappear { closeSearch() }
+        .onChange(of: subTab) { _ in closeSearch() }
+    }
+    
+    private func closeSearch() {
+        isSearching = false
+        clipboardQuery = ""
+        IslandState.shared.isSearchingClipboard = false
+    }
+    
+    private func toggleSearch() {
+        if isSearching { closeSearch(); return }
+        isSearching = true
+        IslandState.shared.isSearchingClipboard = true
     }
     
     // MARK: - Files Shelf View
@@ -511,21 +535,49 @@ public struct ShelfClipboardTabView: View {
                 }
                 .frame(height: 125)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 5) {
-                        ForEach(clipboard.history) { item in
-                            clipboardRow(item)
-                        }
-                    }
-                    .padding(.horizontal, 14)
+                if isSearching {
+                    TextField("Cari salinan", text: $clipboardQuery)
+                        .textFieldStyle(PlainTextFieldStyle())
+                        .font(.system(size: 11))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.08))
+                        .cornerRadius(8)
+                        .padding(.horizontal, 14)
                 }
-                .frame(height: 130)
+                let shown = ClipboardList.visible(clipboard.history, query: clipboardQuery)
+                if shown.isEmpty {
+                    Text("Tidak ada salinan yang cocok")
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.45))
+                        .frame(height: isSearching ? 90 : 125)
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 5) {
+                            ForEach(shown) { item in
+                                clipboardRow(item)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                    }
+                    .frame(height: isSearching ? 100 : 130)
+                }
             }
         }
     }
     
     private func clipboardRow(_ item: ClipboardItem) -> some View {
         HStack(spacing: 8) {
+            // Pin: keeps the item on top and out of "Hapus"
+            Button(action: { clipboard.togglePin(item) }) {
+                Image(systemName: item.isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 10))
+                    .foregroundColor(item.isPinned ? .yellow : .white.opacity(0.3))
+            }
+            .buttonStyle(PlainButtonStyle())
+            .help(item.isPinned ? "Lepas sematan" : "Sematkan di atas")
+            
             // Color Swatch if HEX code
             if item.isHexColor, let hex = item.colorHex {
                 Circle()
