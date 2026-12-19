@@ -12,6 +12,7 @@ public final class BatteryService: ObservableObject {
     
     private var runLoopSource: CFRunLoopSource?
     private var prevConnectedToAC: Bool?
+    private var alertState = BatteryAlertState()
     
     private init() {
         updateBatteryState(isInitial: true)
@@ -47,6 +48,11 @@ public final class BatteryService: ObservableObject {
             
             let percent = maxCap > 0 ? Int((Double(currentCap) / Double(maxCap)) * 100.0) : currentCap
             let connected = (state == kIOPSACPowerValue)
+            // The system reports -1 while it is still working an estimate out
+            let toFull = desc[kIOPSTimeToFullChargeKey] as? Int
+            let toEmpty = desc[kIOPSTimeToEmptyKey] as? Int
+            let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any]
+            let watts = adapter?[kIOPSPowerAdapterWattsKey] as? Int
             
             DispatchQueue.main.async {
                 self.batteryPercentage = percent
@@ -61,7 +67,7 @@ public final class BatteryService: ObservableObject {
                             HUDPayload(
                                 type: .battery,
                                 title: "Charging",
-                                subtitle: "Charger connected",
+                                subtitle: BatteryText.chargingSubtitle(watts: watts, minutesToFull: toFull),
                                 iconName: "bolt.fill",
                                 value: Float(percent) / 100.0,
                                 rightDetail: "\(percent)%",
@@ -74,7 +80,7 @@ public final class BatteryService: ObservableObject {
                             HUDPayload(
                                 type: .battery,
                                 title: "Battery",
-                                subtitle: "Using battery power",
+                                subtitle: BatteryText.unplugSubtitle(minutesToEmpty: toEmpty),
                                 iconName: "battery.75",
                                 value: Float(percent) / 100.0,
                                 rightDetail: "\(percent)%",
@@ -86,8 +92,45 @@ public final class BatteryService: ObservableObject {
                 }
                 
                 self.prevConnectedToAC = connected
+                self.announceIfNeeded(percent: percent, onAC: connected, minutesToEmpty: toEmpty, isInitial: isInitial)
             }
             break
+        }
+    }
+    
+    /// Low-battery and fully-charged HUDs. Event-driven like the rest: it runs on power-source changes only.
+    private func announceIfNeeded(percent: Int, onAC: Bool, minutesToEmpty: Int?, isInitial: Bool) {
+        let alert = BatteryAlerts.evaluate(percent: percent, onAC: onAC, state: &alertState)
+        guard IslandState.shared.batteryAlertsEnabled, let alert else { return }
+        switch alert {
+        case .low(let level):
+            IslandState.shared.triggerHUD(
+                HUDPayload(
+                    type: .battery,
+                    title: "Baterai lemah",
+                    subtitle: BatteryText.lowSubtitle(percent: percent, minutesToEmpty: minutesToEmpty),
+                    iconName: level <= 10 ? "battery.0" : "battery.25",
+                    value: Float(percent) / 100.0,
+                    rightDetail: "\(percent)%",
+                    isSuccess: false
+                ),
+                duration: 5.0
+            )
+        case .full:
+            // Not worth a HUD when the app merely starts while already full
+            guard !isInitial else { return }
+            IslandState.shared.triggerHUD(
+                HUDPayload(
+                    type: .battery,
+                    title: "Baterai penuh",
+                    subtitle: "Charger boleh dicabut",
+                    iconName: "battery.100",
+                    value: 1.0,
+                    rightDetail: "100%",
+                    isSuccess: true
+                ),
+                duration: 3.5
+            )
         }
     }
     

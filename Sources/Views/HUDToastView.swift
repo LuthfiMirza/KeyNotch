@@ -24,6 +24,11 @@ public struct HUDToastView: View {
     // Vibrant Curated Colors matching Apple Dynamic Island
     private let chargingGreen = Color(red: 0.18, green: 0.86, blue: 0.44)
     private let bluetoothBlue = Color(red: 0.28, green: 0.74, blue: 1.0)
+    private let lowRed = Color(red: 1.0, green: 0.35, blue: 0.30)
+    
+    /// A battery HUD that is not "good news" and shows 20 percent or less is a low-battery warning
+    private var isLowBatteryWarning: Bool { !payload.isSuccess && (payload.value ?? 1) <= 0.2 }
+    private var batteryTint: Color { isLowBatteryWarning ? lowRed : chargingGreen }
     
     public init(payload: HUDPayload) {
         self.payload = payload
@@ -65,13 +70,13 @@ public struct HUDToastView: View {
             ZStack {
                 // Background Track
                 Circle()
-                    .stroke(chargingGreen.opacity(0.22), lineWidth: 3.5)
+                    .stroke(batteryTint.opacity(0.22), lineWidth: 3.5)
                 
                 // Progress Stroke
                 Circle()
                     .trim(from: 0, to: CGFloat(payload.value ?? 0.70))
                     .stroke(
-                        chargingGreen,
+                        batteryTint,
                         style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
@@ -82,7 +87,7 @@ public struct HUDToastView: View {
                     .frame(width: 22, height: 22)
                 
                 // Center Bolt
-                Image(systemName: "bolt.fill")
+                Image(systemName: isLowBatteryWarning ? "exclamationmark" : "bolt.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
             }
@@ -100,6 +105,7 @@ public struct HUDToastView: View {
                     .font(.system(size: 11, weight: .regular))
                     .foregroundColor(.white.opacity(0.65))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             
             Spacer(minLength: 12)

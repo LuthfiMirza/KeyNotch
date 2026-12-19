@@ -196,6 +196,10 @@ public final class IslandState: ObservableObject {
     @Published public var lyricsFromAllPlayers: Bool {
         didSet { UserDefaults.standard.set(lyricsFromAllPlayers, forKey: "keynotch_lyrics_all_players") }
     }
+    /// Low-battery (20 and 10 percent) and fully-charged HUDs
+    @Published public var batteryAlertsEnabled: Bool {
+        didSet { UserDefaults.standard.set(batteryAlertsEnabled, forKey: "keynotch_battery_alerts") }
+    }
     @Published public var showLyricsInCompactNotch: Bool {
         didSet { UserDefaults.standard.set(showLyricsInCompactNotch, forKey: "keynotch_show_lyrics_compact") }
     }
@@ -270,6 +274,7 @@ public final class IslandState: ObservableObject {
         self.showTimerInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_timer_compact") as? Bool ?? true
         self.lyricsFromAllPlayers = UserDefaults.standard.object(forKey: "keynotch_lyrics_all_players") as? Bool ?? false
         self.showLyricsInCompactNotch = UserDefaults.standard.object(forKey: "keynotch_show_lyrics_compact") as? Bool ?? true
+        self.batteryAlertsEnabled = UserDefaults.standard.object(forKey: "keynotch_battery_alerts") as? Bool ?? true
         self.isHoverPeekMode = UserDefaults.standard.bool(forKey: "isHoverPeekMode")
         if UserDefaults.standard.object(forKey: "autoHideOnFullScreen") == nil {
             self.autoHideOnFullScreen = true
