@@ -30,7 +30,7 @@ public final class DailyInfoService: ObservableObject {
     public static let presetCities: [String] = [
         "Jakarta", "Bandung", "Surabaya", "Yogyakarta",
         "Semarang", "Medan", "Makassar", "Denpasar",
-        "Bekasi", "Tangerang", "Depok", "Bogor", "Malang", "Palembang"
+        "Bekasi", "Tangerang", "Depok", "Bogor", "Kab. Bogor", "Malang", "Palembang"
     ]
     
     // MARK: - User-Customizable Settings

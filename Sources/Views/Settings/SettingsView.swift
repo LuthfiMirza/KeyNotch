@@ -536,6 +536,16 @@ private struct DailyInfoSettingsSection: View {
                     .padding(.leading, 14)
                 
                 SettingsRow(
+                    title: "Sumber jadwal",
+                    subtitle: "Untuk Indonesia dengan metode Kemenag, jadwal diambil per kabupaten/kota lewat myQuran. Cibinong masuk Kab. Bogor. Kalau gagal, memakai Aladhan sebagai cadangan.",
+                    showDivider: true
+                ) {
+                    Text(daily.prayerSource ?? "Belum dimuat")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.secondary)
+                }
+                
+                SettingsRow(
                     title: "Negara",
                     subtitle: "Default: Indonesia (ubah jika sedang berada di luar negeri)",
                     showDivider: true
