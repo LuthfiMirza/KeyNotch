@@ -537,7 +537,7 @@ public final class DailyInfoService: ObservableObject {
             return
         }
         
-        let encoded = targetCity.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Jakarta"
+        let encoded = PrayerRegions.placeName(targetCity).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Jakarta"
         guard let geoURL = URL(string: "https://geocoding-api.open-meteo.com/v1/search?name=\(encoded)&count=1&language=id&format=json") else { return }
         
         session.dataTask(with: geoURL) { [weak self] data, _, _ in

@@ -42,6 +42,14 @@ enum PrayerRegions {
         return same.first { parts($0.name).kind == .city } ?? same.first
     }
 
+    /// "Kab. Bogor" or "Kota Depok" without the kind, for services that only know place names
+    static func placeName(_ text: String) -> String {
+        for prefix in ["kota ", "kabupaten ", "kab. ", "kab "] where text.lowercased().hasPrefix(prefix) {
+            return String(text.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+        }
+        return text
+    }
+
     /// "KAB. BOGOR" reads as "Kab. Bogor"
     static func displayName(_ region: PrayerRegion) -> String { region.name.capitalized }
 

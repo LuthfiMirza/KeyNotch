@@ -20,6 +20,12 @@ struct PrayerRegionTests {
         precondition(id("Kabupaten Depok") == nil, "jenis yang salah tidak diganti diam-diam")
         precondition(id("Cibinong") == nil && id("") == nil)
 
+        // Weather geocoding only knows the bare place name
+        precondition(PrayerRegions.placeName("Kab. Bogor") == "Bogor")
+        precondition(PrayerRegions.placeName("Kota Depok") == "Depok")
+        precondition(PrayerRegions.placeName("Kabupaten Bandung Barat") == "Bandung Barat")
+        precondition(PrayerRegions.placeName("Jakarta") == "Jakarta" && PrayerRegions.placeName("Kota") == "Kota")
+
         precondition(PrayerRegions.displayName(list[0]) == "Kab. Bogor")
         precondition(PrayerRegions.displayName(list[2]) == "Kota Depok")
 
