@@ -86,6 +86,10 @@ cat << 'EOF' > "${CONTENTS_DIR}/Info.plist"
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
+    <key>NSLocationUsageDescription</key>
+    <string>KeyNotch membaca kabupaten/kota Anda untuk memilih jadwal sholat.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>KeyNotch membaca kabupaten/kota Anda untuk memilih jadwal sholat.</string>
     <key>NSCameraUsageDescription</key>
     <string>KeyNotch uses your camera for quick video call framing mirror preview.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
@@ -119,6 +123,7 @@ swiftc \
     -target "${TARGET}" \
     -Xlinker -dead_strip \
     -framework Cocoa \
+    -framework CoreLocation \
     -framework SwiftUI \
     -framework IOKit \
     -framework Carbon \

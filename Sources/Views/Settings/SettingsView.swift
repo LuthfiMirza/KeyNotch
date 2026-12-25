@@ -487,6 +487,16 @@ private struct DailyInfoSettingsSection: View {
             // Location Customization
             SettingsCard("Lokasi & Metode Perhitungan") {
                 SettingsRow(
+                    title: "Ikuti lokasi Mac",
+                    subtitle: daily.locationStatus ?? "Kabupaten/kota dipilih otomatis dari Wi-Fi sekitar. Perlu izin lokasi. Koordinat tidak disimpan.",
+                    showDivider: true
+                ) {
+                    Toggle("Ikuti lokasi Mac", isOn: $daily.autoLocation)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                
+                SettingsRow(
                     title: "Kota (Custom / Bebas)",
                     subtitle: "Ketik nama kota Anda lalu tekan Simpan atau pilih kota cepat di bawah",
                     showDivider: true
@@ -509,6 +519,7 @@ private struct DailyInfoSettingsSection: View {
                             ForEach(DailyInfoService.presetCities, id: \.self) { preset in
                                 let active = daily.city.caseInsensitiveCompare(preset) == .orderedSame
                                 Button(action: {
+                                    daily.autoLocation = false
                                     cityDraft = preset
                                     countryDraft = "Indonesia"
                                     daily.country = "Indonesia"
@@ -674,6 +685,7 @@ private struct DailyInfoSettingsSection: View {
             daily.country = co
         }
         if !c.isEmpty {
+            if c != daily.city { daily.autoLocation = false }
             daily.city = c
         }
     }

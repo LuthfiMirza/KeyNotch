@@ -22,6 +22,7 @@ enum SettingsTransferBridge {
             "keynotch_bt_connect_hud": acc({ BluetoothService.shared.showConnectHUD }, { BluetoothService.shared.showConnectHUD = ($0 as! NSNumber).boolValue }),
             "keynotch_ocr_accurate_mode": acc({ FileConverterService.shared.ocrAccurateMode }, { FileConverterService.shared.ocrAccurateMode = ($0 as! NSNumber).boolValue }),
             "keynotch_weather_fahrenheit": acc({ DailyInfoService.shared.useFahrenheit }, { DailyInfoService.shared.useFahrenheit = ($0 as! NSNumber).boolValue }),
+            "keynotch_prayer_auto_location": acc({ DailyInfoService.shared.autoLocation }, { DailyInfoService.shared.autoLocation = ($0 as! NSNumber).boolValue }),
             "keynotch_expanded_width": acc({ state.expandedWidthPreset }, { state.expandedWidthPreset = ($0 as! NSNumber).intValue }),
             "keynotch_pomodoro_default_mins": acc({ PomodoroService.shared.defaultPomodoroMinutes }, { PomodoroService.shared.defaultPomodoroMinutes = ($0 as! NSNumber).intValue }),
             "keynotch_terminal_min_duration": acc({ DevToolsService.shared.terminalMinDuration }, { DevToolsService.shared.terminalMinDuration = ($0 as! NSNumber).intValue }),

@@ -33,6 +33,7 @@ public enum SettingsTransfer {
             Entry(key: "keynotch_bt_connect_hud", title: "HUD koneksi Bluetooth", rule: .bool),
             Entry(key: "keynotch_ocr_accurate_mode", title: "OCR mode akurat", rule: .bool),
             Entry(key: "keynotch_weather_fahrenheit", title: "Cuaca dalam Fahrenheit", rule: .bool),
+            Entry(key: "keynotch_prayer_auto_location", title: "Jadwal sholat ikuti lokasi", rule: .bool),
             Entry(key: "keynotch_expanded_width", title: "Lebar notch terbuka", rule: .ints([520, 540, 600])),
             Entry(key: "keynotch_pomodoro_default_mins", title: "Durasi pomodoro", rule: .ints([15, 20, 25, 30, 45, 50])),
             Entry(key: "keynotch_terminal_min_duration", title: "Durasi minimum notifikasi terminal", rule: .ints([5, 10, 15, 30, 60])),

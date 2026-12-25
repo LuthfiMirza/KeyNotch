@@ -120,7 +120,20 @@ public final class DailyInfoService: ObservableObject {
         }
     }
     
+    /// Follow the Mac's location instead of the typed city. Off until the user turns it on.
+    @Published public var autoLocation: Bool {
+        didSet {
+            UserDefaults.standard.set(autoLocation, forKey: "keynotch_prayer_auto_location")
+            if autoLocation && !oldValue { detectLocation() }
+            if !autoLocation { locationStatus = nil }
+        }
+    }
+    
     // MARK: - Live State
+    
+    @Published public private(set) var locationStatus: String? = nil
+    private let locator = LocationRegionService()
+    private var lastLocationCheck = Date.distantPast
     
     @Published public private(set) var prayers: [PrayerTimeItem] = []
     @Published public private(set) var nextPrayerName: String? = nil
@@ -162,6 +175,7 @@ public final class DailyInfoService: ObservableObject {
         self.prayerReminderMinutesBefore = ud.object(forKey: "keynotch_prayer_reminder_minutes") as? Int ?? 5
         self.prayerReminderSound = ud.object(forKey: "keynotch_prayer_reminder_sound") as? Bool ?? true
         self.useFahrenheit = ud.bool(forKey: "keynotch_weather_fahrenheit")
+        self.autoLocation = ud.bool(forKey: "keynotch_prayer_auto_location")
         
         loadCachedData()
         recomputeNextPrayer()
@@ -174,10 +188,19 @@ public final class DailyInfoService: ObservableObject {
                 guard let self = self, expanded else { return }
                 self.recomputeNextPrayer()
                 self.refreshIfNeeded()
+                if Date().timeIntervalSince(self.lastLocationCheck) > 6 * 3600 { self.detectLocation() }
             }
             .store(in: &cancellables)
         
+        // A Mac that was asleep may have travelled
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.detectLocation() }
+            .store(in: &cancellables)
+        
         refreshIfNeeded()
+        // Deferred: detecting touches other singletons that may still be starting up
+        DispatchQueue.main.async { [weak self] in self?.detectLocation() }
     }
     
     deinit {
@@ -238,6 +261,44 @@ public final class DailyInfoService: ObservableObject {
         }
         if showWeather {
             fetchWeather()
+        }
+    }
+    
+    /// Does nothing unless automatic location is on
+    public func detectLocation() {
+        guard autoLocation, showPrayerTimes else { return }
+        lastLocationCheck = Date()
+        locationStatus = "Mencari lokasi…"
+        locator.detect { [weak self] result in
+            guard let self = self, self.autoLocation else { return }
+            switch result {
+            case .denied:
+                self.locationStatus = "Izin lokasi ditolak. Aktifkan di Pengaturan Sistem > Privasi & Keamanan > Layanan Lokasi."
+            case .unavailable:
+                self.locationStatus = "Lokasi belum bisa dibaca. Memakai \(self.city)."
+            case .found(let names):
+                self.useDetected(names)
+            }
+        }
+    }
+    
+    private func useDetected(_ names: [String]) {
+        withRegionList { [weak self] list in
+            guard let self = self, self.autoLocation else { return }
+            guard let region = names.lazy.compactMap({ PrayerRegions.match($0, in: list) }).first else {
+                self.locationStatus = "Wilayah tidak dikenali. Memakai \(self.city)."
+                return
+            }
+            let name = PrayerRegions.displayName(region)
+            self.locationStatus = "Terdeteksi: \(name)"
+            self.country = "Indonesia"
+            guard self.city != name else { return }
+            self.city = name
+            IslandState.shared.triggerHUD(
+                HUDPayload(type: .custom, title: "Jadwal sholat", subtitle: name,
+                           iconName: "location.fill", isSuccess: true),
+                duration: 3.0, passive: true
+            )
         }
     }
     
