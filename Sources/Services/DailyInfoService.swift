@@ -453,7 +453,8 @@ public final class DailyInfoService: ObservableObject {
         prayerSource = source
         // Leaving the key empty makes the next expand try the official schedule again
         lastPrayerCacheKey = retryLater ? "" : cacheKey
-        savePrayerCache(parsed, key: retryLater ? "" : cacheKey)
+        savePrayerCache(parsed, key: cacheKey)   // kept even for the fallback, for an offline launch
+        UserDefaults.standard.set(retryLater, forKey: "keynotch_prayer_retry")
         UserDefaults.standard.set(source, forKey: "keynotch_prayer_source")
         recomputeNextPrayer()
         scheduleNextPrayerAlert()
@@ -593,7 +594,8 @@ public final class DailyInfoService: ObservableObject {
            let saved = try? JSONDecoder().decode([PrayerTimeItem].self, from: data),
            key == currentPrayerCacheKey() {
             self.prayers = saved
-            self.lastPrayerCacheKey = key
+            // A saved fallback is shown, but the official schedule is still tried again
+            self.lastPrayerCacheKey = ud.bool(forKey: "keynotch_prayer_retry") ? "" : key
             self.prayerSource = ud.string(forKey: "keynotch_prayer_source")
         }
         
