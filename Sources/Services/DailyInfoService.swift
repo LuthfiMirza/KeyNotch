@@ -133,6 +133,9 @@ public final class DailyInfoService: ObservableObject {
     @Published public var fastingBadge: String? = nil
     @Published public private(set) var weather: WeatherSnapshot? = nil
     @Published public private(set) var isRefreshing: Bool = false
+    /// Where today's prayer times came from, for the settings card
+    @Published public private(set) var prayerSource: String? = nil
+    private var regionList: [PrayerRegion] = []
     
     private var lastPrayerCacheKey: String = ""
     private var imsakCacheKey: String = ""
@@ -209,7 +212,7 @@ public final class DailyInfoService: ObservableObject {
     }
     
     private func currentPrayerCacheKey() -> String {
-        "\(todayDateKey())|\(city.lowercased())|\(country.lowercased())|\(calculationMethodRaw)"
+        "\(todayDateKey())|\(city.lowercased())|\(country.lowercased())|\(calculationMethodRaw)|v2"
     }
     
     public func refreshIfNeeded() {
@@ -302,50 +305,97 @@ public final class DailyInfoService: ObservableObject {
     
     // MARK: - Jadwal Sholat (Aladhan API)
     
+    /// Indonesia with the Kemenag method uses the official schedule (through myQuran), which includes the
+    /// safety minutes Aladhan leaves out. Everything else, and any failure, falls back to Aladhan.
     private func fetchPrayerTimes(cacheKey: String) {
-        let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Jakarta"
-        let encodedCountry = country.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Indonesia"
-        guard let url = URL(string: "https://api.aladhan.com/v1/timingsByCity?city=\(encodedCity)&country=\(encodedCountry)&method=\(calculationMethodRaw)") else { return }
-        
         isRefreshing = true
-        session.dataTask(with: url) { [weak self] data, _, _ in
-            defer {
-                DispatchQueue.main.async { self?.isRefreshing = false }
+        guard country.caseInsensitiveCompare("Indonesia") == .orderedSame,
+              calculationMethodRaw == PrayerCalculationMethod.kemenagRI.rawValue else {
+            fetchAladhan(cacheKey: cacheKey, retryLater: false)
+            return
+        }
+        let query = city
+        withRegionList { [weak self] list in
+            guard let self = self else { return }
+            guard let region = PrayerRegions.match(query, in: list),
+                  let url = URL(string: "https://api.myquran.com/v2/sholat/jadwal/\(region.id)/\(self.todayDateKey())") else {
+                // An empty list means myQuran was unreachable, so try it again next time
+                self.fetchAladhan(cacheKey: cacheKey, retryLater: list.isEmpty)
+                return
             }
-            guard let self = self,
-                  let data = data,
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let dataObj = json["data"] as? [String: Any],
-                  let timings = dataObj["timings"] as? [String: Any] else { return }
-            
-            let mapping: [(key: String, label: String)] = [
-                ("Fajr", "Subuh"),
-                ("Dhuhr", "Dzuhur"),
-                ("Asr", "Ashar"),
-                ("Maghrib", "Maghrib"),
-                ("Isha", "Isya")
-            ]
-            
-            var parsed: [PrayerTimeItem] = []
-            for entry in mapping {
-                if let raw = timings[entry.key] as? String {
-                    let clean = String(raw.prefix(5))
-                    parsed.append(PrayerTimeItem(id: entry.key, name: entry.label, timeString: clean))
+            self.session.dataTask(with: url) { [weak self] data, _, _ in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    if let timings = data.flatMap(PrayerRegions.timings(fromSchedule:)) {
+                        self.apply(timings, cacheKey: cacheKey,
+                                   source: "Kemenag · \(PrayerRegions.displayName(region))", retryLater: false)
+                    } else {
+                        self.fetchAladhan(cacheKey: cacheKey, retryLater: true)
+                    }
                 }
-            }
-            
-            guard !parsed.isEmpty else { return }
-            let imsak = Self.parseImsak(timings)
-            
+            }.resume()
+        }
+    }
+    
+    /// Regions are downloaded once per run; calls back on the main queue, with an empty list on failure
+    private func withRegionList(_ done: @escaping ([PrayerRegion]) -> Void) {
+        if !regionList.isEmpty { done(regionList); return }
+        guard let url = URL(string: "https://api.myquran.com/v2/sholat/kota/semua") else { done([]); return }
+        session.dataTask(with: url) { [weak self] data, _, _ in
+            let list = data.map(PrayerRegions.parseList) ?? []
             DispatchQueue.main.async {
-                self.storeImsak(imsak, key: cacheKey)   // before `prayers`, so observers see both
-                self.prayers = parsed
-                self.lastPrayerCacheKey = cacheKey
-                self.savePrayerCache(parsed, key: cacheKey)
-                self.recomputeNextPrayer()
-                self.scheduleNextPrayerAlert()
+                self?.regionList = list
+                done(list)
             }
         }.resume()
+    }
+    
+    private func fetchAladhan(cacheKey: String, retryLater: Bool) {
+        let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Jakarta"
+        let encodedCountry = country.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Indonesia"
+        guard let url = URL(string: "https://api.aladhan.com/v1/timingsByCity?city=\(encodedCity)&country=\(encodedCountry)&method=\(calculationMethodRaw)") else {
+            isRefreshing = false
+            return
+        }
+        session.dataTask(with: url) { [weak self] data, _, _ in
+            let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let timings = (json?["data"] as? [String: Any])?["timings"] as? [String: Any]
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                guard let timings = timings else { self.isRefreshing = false; return }
+                self.apply(timings, cacheKey: cacheKey, source: "Aladhan (cadangan)", retryLater: retryLater)
+            }
+        }.resume()
+    }
+    
+    private func apply(_ timings: [String: Any], cacheKey: String, source: String, retryLater: Bool) {
+        isRefreshing = false
+        // The city or the day may have changed while the request was out
+        guard cacheKey == currentPrayerCacheKey() else { return }
+        
+        let mapping: [(key: String, label: String)] = [
+            ("Fajr", "Subuh"),
+            ("Dhuhr", "Dzuhur"),
+            ("Asr", "Ashar"),
+            ("Maghrib", "Maghrib"),
+            ("Isha", "Isya")
+        ]
+        let parsed: [PrayerTimeItem] = mapping.compactMap { entry in
+            (timings[entry.key] as? String).map {
+                PrayerTimeItem(id: entry.key, name: entry.label, timeString: String($0.prefix(5)))
+            }
+        }
+        guard !parsed.isEmpty else { return }
+        
+        storeImsak(Self.parseImsak(timings), key: cacheKey)   // before `prayers`, so observers see both
+        prayers = parsed
+        prayerSource = source
+        // Leaving the key empty makes the next expand try the official schedule again
+        lastPrayerCacheKey = retryLater ? "" : cacheKey
+        savePrayerCache(parsed, key: retryLater ? "" : cacheKey)
+        UserDefaults.standard.set(source, forKey: "keynotch_prayer_source")
+        recomputeNextPrayer()
+        scheduleNextPrayerAlert()
     }
     
     static func parseImsak(_ timings: [String: Any]) -> String? {
@@ -483,6 +533,7 @@ public final class DailyInfoService: ObservableObject {
            key == currentPrayerCacheKey() {
             self.prayers = saved
             self.lastPrayerCacheKey = key
+            self.prayerSource = ud.string(forKey: "keynotch_prayer_source")
         }
         
         if let saved = ud.dictionary(forKey: "keynotch_imsak_cache_v1") as? [String: String],
